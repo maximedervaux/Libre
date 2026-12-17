@@ -75,7 +75,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 6. Notes et repère
 - Plusieurs notes par livre : ajouter, modifier, supprimer.
 - Une note contient quelques mots, une page, un chapitre, ou les trois. Au moins un des trois est rempli. Le chapitre est un texte libre (« 12 » ou « La plage »).
-- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche en haut de la fiche et sur l'accueil, pour reprendre facilement après une pause.
+- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche sur la fiche, juste sous « Lire », et sur l'accueil, pour reprendre facilement après une pause.
 
 ### 7. Classement
 - Seuls les livres terminés se classent. Pas d'étoiles.
