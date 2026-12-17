@@ -1,24 +1,23 @@
 import { File } from 'expo-file-system';
-import { Stack } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Platform } from 'react-native';
-import { type Backup, createBackup } from '../backup/createBackup';
-import { saveToFolder, writeToCache } from '../backup/exportFile';
-import { parseBackup } from '../backup/parseBackup';
-import { replaceMessage } from '../backup/replaceMessage';
-import { restoreBackup } from '../backup/restoreBackup';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { listBooks } from '../books/books';
 import { reloadCovers } from '../books/covers';
 import { toLocalDate } from '../shared/dates';
+import { space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
-import { Screen } from '../shared/ui/Screen';
 import { Muted } from '../shared/ui/Text';
 import { useLeaveGuard } from '../shared/useLeaveGuard';
 import { useOnce } from '../shared/useOnce';
 import { getTimer } from '../timer/timer';
 import { useTimer } from '../timer/TimerProvider';
+import { type Backup, createBackup } from './createBackup';
+import { saveToFolder, writeToCache } from './exportFile';
+import { parseBackup } from './parseBackup';
+import { replaceMessage } from './replaceMessage';
+import { restoreBackup } from './restoreBackup';
 
 /** Far above any real backup: a video picked by mistake must not fill the memory. */
 const MAX_BYTES = 50_000_000;
@@ -43,7 +42,8 @@ function confirmReplacement(current: number, incoming: number): Promise<boolean>
   });
 }
 
-export default function BackupPage() {
+/** `onImported` is called once the data has been replaced. */
+export function BackupSection({ onImported }: { onImported: () => void }) {
   const db = useSQLiteContext();
   const { reload: reloadTimer } = useTimer();
   const { busy, once } = useOnce(true);
@@ -92,14 +92,14 @@ export default function BackupPage() {
     } finally {
       setReplacing(false);
     }
+    onImported();
     void reloadCovers(db);
     await reloadTimer();
     Alert.alert('Sauvegarde importée.');
   }
 
   return (
-    <Screen scroll belowHeader>
-      <Stack.Screen options={{ title: 'Sauvegarde' }} />
+    <View style={styles.section}>
       <Button
         label="Exporter mes données"
         disabled={busy}
@@ -127,6 +127,10 @@ export default function BackupPage() {
           )
         }
       />
-    </Screen>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { gap: space.m },
+});

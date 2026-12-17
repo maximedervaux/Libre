@@ -16,7 +16,7 @@ export async function minutesByDate(db: Db, from: string): Promise<Map<string, n
   return new Map(days.map(({ date, minutes }) => [date, minutes]));
 }
 
-function mondayOf(date: string): string {
+export function mondayOf(date: string): string {
   const [year = 0, month = 0, day = 0] = date.split('-').map(Number);
   const weekday = new Date(year, month - 1, day).getDay(); // 0 is Sunday
   return addDays(date, -((weekday + 6) % 7));
