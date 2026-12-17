@@ -1,5 +1,5 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import { NoteInputs } from '../notes/NoteInputs';
 import { isBlank, noteProblem, saveNote } from '../notes/notes';
@@ -25,6 +25,8 @@ export function SessionForm({ bookId, title, measured }: Props) {
   /** The reading is in the database, its note is not: only the note remains to save. */
   const [recorded, setRecorded] = useState(false);
   const { busy, once } = useOnce();
+  /** Not a state: two quick taps would open two alerts on iOS. */
+  const asking = useRef(false);
   const leaveNow = useLeaveGuard(!isBlank(note), busy);
   const minutes = parseMinutes(text);
   const ready = recorded || minutes !== null;
@@ -62,12 +64,27 @@ export function SessionForm({ bookId, title, measured }: Props) {
   }
 
   function confirmDiscard() {
+    if (asking.current) return;
+    asking.current = true;
     const loss = isBlank(note)
       ? 'Le temps mesuré sera perdu.'
       : 'Le temps mesuré et la note seront perdus.';
     Alert.alert('Ne pas enregistrer cette lecture ?', loss, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Ne pas enregistrer', style: 'destructive', onPress: abandon },
+      {
+        text: 'Annuler',
+        style: 'cancel',
+        onPress: () => {
+          asking.current = false;
+        },
+      },
+      {
+        text: 'Ne pas enregistrer',
+        style: 'destructive',
+        onPress: () => {
+          asking.current = false;
+          abandon();
+        },
+      },
     ]);
   }
 
