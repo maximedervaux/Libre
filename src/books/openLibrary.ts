@@ -22,7 +22,8 @@ function namesOf(value: unknown): string[] {
 }
 
 function parseLookup(body: unknown, isbn: string): Lookup {
-  const entry = isRecord(body) ? body[`ISBN:${isbn}`] : undefined;
+  if (!isRecord(body)) return { status: 'unavailable' };
+  const entry = body[`ISBN:${isbn}`];
   if (!isRecord(entry) || typeof entry.title !== 'string' || entry.title === '') {
     return { status: 'notFound' };
   }

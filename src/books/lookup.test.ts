@@ -116,6 +116,14 @@ test('le livre puis sa couverture : une seule notice demandée à la BnF', async
   expect(calls.filter((call) => call === 'GET bnfBook')).toHaveLength(1);
 });
 
+test('un livre inconnu de la BnF ne lui est demandé qu’une fois', async () => {
+  web({ olBook: { body: '{}' }, bnfBook: { body: bnfEmpty } });
+  expect(await lookupBook(isbn)).toEqual({ status: 'notFound' });
+  expect(await findCover(isbn)).toBeNull();
+  expect(await findCover(isbn)).toBeNull(); // when the book is saved
+  expect(calls.filter((call) => call === 'GET bnfBook')).toHaveLength(1);
+});
+
 test('un échec de la BnF n’est pas retenu', async () => {
   web({ bnfBook: OFFLINE });
   expect(await findCover(isbn)).toBeNull();

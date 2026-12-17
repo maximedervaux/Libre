@@ -61,7 +61,7 @@ test('après un import, tout est effacé puis retéléchargé, un livre à la fo
   await reloadCovers(db);
   expect(mockDirDelete).toHaveBeenCalledTimes(1);
   expect(most).toBe(1);
-  expect(await coverOf(id)).toBe(`${id}.jpg`);
+  expect(await coverOf(id)).toBe(`${id}-web.jpg`);
   expect(await coverOf(second)).toBeNull();
 });
 

@@ -52,7 +52,8 @@ async function download(db: Db, book: Book, isbn: string): Promise<boolean> {
   if (current !== null) return current !== undefined;
   const url = await findCover(isbn);
   if (url === null) return false;
-  const name = `${book.id}.jpg`;
+  // A name only downloads use: a file saved by another part of the app is never touched.
+  const name = `${book.id}-web.jpg`;
   const started = clears;
   let file: File | null = null;
   try {
@@ -93,7 +94,8 @@ const BNF_PAUSE_MS = 1000;
 
 /**
  * After an import: forgets every cover, then downloads them again, one book at a time, with a
- * pause after those that needed the BnF: it refuses too many requests in a row. Never rejects. Stops if the database is closed or another import starts; opening a book catches up.
+ * pause after those that needed the BnF: it refuses too many requests in a row. Never rejects.
+ * Stops if the database is closed or another import starts; opening a book catches up.
  */
 export async function reloadCovers(db: Db): Promise<void> {
   clearCovers();

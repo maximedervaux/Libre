@@ -76,9 +76,19 @@ function coverUrlOf(ark: string): string {
   return `https://catalogue.bnf.fr/couverture?&appName=NE&idArk=${ark}&couverture=1`;
 }
 
-/** The genre stays empty: few records have subjects, and those of children's books say "Romans". */
-function parseRecords(xml: string): BnfLookup {
-  for (const [, attributes = '', content = ''] of xml.matchAll(/<mxc:record\b([^>]*)>(.*?)<\/mxc:record>/gs)) {
+/** True only when the catalogue really answered that it has nothing. */
+function saysNone(xml: string): boolean {
+  if (/<(\w+:)?diagnostics?\b/.test(xml)) return false; // the search itself failed
+  return /<(\w+:)?numberOfRecords>\s*0\s*</.test(xml);
+}
+
+/**
+ * Null when the answer cannot be read. The genre stays empty: few records have subjects, and
+ * those of children's books say "Romans".
+ */
+function parseRecords(xml: string): BnfLookup | null {
+  const records = [...xml.matchAll(/<mxc:record\b([^>]*)>(.*?)<\/mxc:record>/gs)];
+  for (const [, attributes = '', content = ''] of records) {
     const fields = fieldsOf(content);
     const title = titleOf(fields);
     if (title === '') continue;
@@ -91,7 +101,7 @@ function parseRecords(xml: string): BnfLookup {
       ...(ark !== undefined && { coverUrl: coverUrlOf(ark) }),
     };
   }
-  return { status: 'notFound' };
+  return records.length > 0 || saysNone(xml) ? { status: 'notFound' } : null;
 }
 
 /** The catalogue of the French national library. Never rejects. */

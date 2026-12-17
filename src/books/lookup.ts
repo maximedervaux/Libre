@@ -10,7 +10,7 @@ function bnfRecord(isbn: string): Promise<BnfLookup> {
   const asked = { isbn, answer: lookupBnf(isbn) };
   lastRecord = asked;
   void asked.answer.then(({ status }) => {
-    if (status !== 'found' && lastRecord === asked) lastRecord = null; // may be asked again
+    if (status === 'unavailable' && lastRecord === asked) lastRecord = null; // may be asked again
   });
   return asked.answer;
 }

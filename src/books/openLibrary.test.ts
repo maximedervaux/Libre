@@ -17,9 +17,13 @@ test('champs absents ou mal formés', async () => {
   reply({ [`ISBN:${isbn}`]: { title: 'T', authors: 'x', subjects: [null, {}] } });
   expect(await lookupIsbn(isbn)).toEqual({ status: 'found', title: 'T', author: '', genre: null });
 });
-test.each([{}, null, { [`ISBN:${isbn}`]: {} }])('introuvable : %j', async (body) => {
+test.each([{}, { [`ISBN:${isbn}`]: {} }])('introuvable : %j', async (body) => {
   reply(body);
   expect(await lookupIsbn(isbn)).toEqual({ status: 'notFound' });
+});
+test.each([null, 'x', 3, [[]]])('JSON qui n’est pas un objet : %j', async (body) => {
+  reply(body);
+  expect(await lookupIsbn(isbn)).toEqual({ status: 'unavailable' });
 });
 test('erreur du serveur ou hors ligne', async () => {
   reply({}, false);

@@ -74,13 +74,26 @@ test('identifiant de notice inattendu : le livre, sans adresse de couverture', a
 
 test.each([
   ['aucun résultat', read('empty')],
-  ['vide', ''],
-  ['page HTML', '<html><body>Maintenance</body></html>'],
-  ['réponse coupée', read('redRising').slice(0, 900)],
-  ['titre vide', asterixWith(' ')],
+  ['aucun résultat, autre préfixe', '<zs:numberOfRecords>0</zs:numberOfRecords>'],
+  ['aucun résultat, sans préfixe', '<numberOfRecords> 0 </numberOfRecords>'],
+  ['notice complète sans titre', asterixWith(' ')],
 ])('introuvable : %s', async (_name, body) => {
   reply(body);
   expect(await lookupBnf(isbn)).toEqual({ status: 'notFound' });
+});
+
+const diagnostic = `<srw:diagnostics><sd:diagnostic>
+<sd:uri>info:srw/diagnostic/1/10</sd:uri><sd:message>Query syntax error</sd:message>
+</sd:diagnostic></srw:diagnostics>`;
+test.each([
+  ['vide', ''],
+  ['page HTML', '<html><body>Maintenance</body></html>'],
+  ['réponse coupée', read('redRising').slice(0, 900)],
+  ['erreur SRU', `<srw:searchRetrieveResponse>${diagnostic}</srw:searchRetrieveResponse>`],
+  ['erreur SRU avec un compte à zéro', read('empty').replace('<srw:records/>', diagnostic)],
+])('la BnF n’a pas dit non : %s', async (_name, body) => {
+  reply(body);
+  expect(await lookupBnf(isbn)).toEqual({ status: 'unavailable' });
 });
 
 test('erreur du serveur ou hors ligne', async () => {

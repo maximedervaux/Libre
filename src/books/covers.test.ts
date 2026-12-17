@@ -63,7 +63,7 @@ beforeEach(async () => {
 test('enregistre la couverture', async () => {
   mockDownload.mockResolvedValue(undefined);
   expect(await ensureCover(db, await bookOf(id))).toBe(true);
-  expect((await bookOf(id)).cover).toBe(`${id}.jpg`);
+  expect((await bookOf(id)).cover).toBe(`${id}-web.jpg`);
   expect(await ensureCover(db, await bookOf(id))).toBe(false); // déjà là
   expect(mockDownload).toHaveBeenCalledTimes(1);
 });
@@ -107,6 +107,19 @@ test('livre supprimé pendant le téléchargement : le fichier est effacé', asy
   expect(mockDelete).toHaveBeenCalled();
 });
 
+test('n’écrit ni n’efface jamais un fichier <id>.jpg, qui vient d’ailleurs', async () => {
+  const book = await bookOf(id);
+  const others = `file:///covers/${id}.jpg`;
+  mockDownload.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  await ensureCover(db, book);
+  await ensureCover(db, book);
+  const written = mockDownload.mock.calls.map(([, file]) => (file as { uri: string }).uri);
+  expect(written).toHaveLength(2);
+  expect(written).not.toContain(others);
+  expect(mockDelete).toHaveBeenCalledTimes(1);
+  expect(mockDelete).not.toHaveBeenCalledWith(others);
+});
+
 test.each(['la recherche', 'le téléchargement'])(
   'couverture enregistrée pendant %s : elle reste, le fichier téléchargé est effacé',
   async (moment) => {
@@ -121,7 +134,7 @@ test.each(['la recherche', 'le téléchargement'])(
     });
     expect(await ensureCover(db, book)).toBe(true);
     expect((await bookOf(id)).cover).toBe('photo.jpg');
-    expect(mockDelete.mock.calls).toEqual([[`file:///covers/${id}.jpg`]]);
+    expect(mockDelete.mock.calls).toEqual([[`file:///covers/${id}-web.jpg`]]);
   },
 );
 
@@ -130,7 +143,7 @@ test('deux appels simultanés : un seul téléchargement, le fichier reste', asy
   const book = await bookOf(id);
   expect(await Promise.all([ensureCover(db, book), ensureCover(db, book)])).toEqual([true, true]);
   expect(mockDownload).toHaveBeenCalledTimes(1);
-  expect((await bookOf(id)).cover).toBe(`${id}.jpg`);
+  expect((await bookOf(id)).cover).toBe(`${id}-web.jpg`);
   expect(mockDelete).not.toHaveBeenCalled();
 });
 
