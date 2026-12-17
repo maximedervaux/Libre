@@ -30,3 +30,8 @@ test('lire un livre « à lire » le passe « en cours », un livre terminé le 
   expect((await getBook(db, a))!.status).toBe('reading');
   expect((await getBook(db, b))!.status).toBe('finished');
 });
+
+test('livre inconnu : refusé, rien n’est enregistré', async () => {
+  await expect(addReading(db, 'inconnu', '2026-12-17', 10, now)).rejects.toThrow('FOREIGN KEY');
+  expect(await listReadings(db, 'inconnu')).toEqual([]);
+});

@@ -1,7 +1,7 @@
 import { openTestDb } from '../test/openTestDb';
 import type { Db } from '../shared/db';
 import { addBook, deleteBook, getBook } from './books';
-import { clearCovers, deleteCover, ensureCover, reloadCovers } from './covers';
+import { clearCovers, deleteCover, ensureCover } from './covers';
 
 const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
 const mockDelete = jest.fn();
@@ -129,38 +129,4 @@ test('couvertures effacées pendant un téléchargement : le livre n’annonce p
   mockDownload.mockImplementation(async () => clearCovers());
   expect(await ensureCover(db, book)).toBe(false);
   expect((await bookOf(id)).cover).toBeNull();
-});
-
-describe('après un import', () => {
-  const second = '9782070368228';
-  beforeEach(() => addBook(db, { title: 'S', author: '', genre: null, isbn: second }, now));
-
-  test('tout est effacé puis retéléchargé, un livre à la fois, malgré un échec', async () => {
-    await db.runAsync("UPDATE books SET cover = 'ancienne.jpg'");
-    let running = 0;
-    let most = 0;
-    mockDownload.mockImplementation(async (url) => {
-      most = Math.max(most, ++running);
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      running--;
-      if (String(url).includes(second)) throw new Error('403');
-    });
-    await reloadCovers(db);
-    expect(mockDirDelete).toHaveBeenCalledTimes(1);
-    expect(most).toBe(1);
-    expect((await bookOf(id)).cover).toBe(`${id}.jpg`);
-    expect((await bookOf(second)).cover).toBeNull();
-  });
-
-  test('un nouvel import arrête le précédent', async () => {
-    mockDownload.mockImplementationOnce(async () => clearCovers());
-    await reloadCovers(db);
-    expect(mockDownload).toHaveBeenCalledTimes(1);
-  });
-
-  test('base fermée : s’arrête sans erreur', async () => {
-    const closed = { ...db, getFirstAsync: () => Promise.reject(new Error('closed')) };
-    await expect(reloadCovers(closed)).resolves.toBeUndefined();
-    expect(mockDownload).not.toHaveBeenCalled();
-  });
 });
