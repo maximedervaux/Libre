@@ -12,7 +12,7 @@ L'idée graphique : le calme d'une liseuse, réveillé par des animations modern
 
 - **Aucun compte, aucun serveur à nous, aucune pub, aucun suivi.** Les données restent sur le téléphone.
 - **Gratuite**, sans fonction payante.
-- **Utilisable hors ligne.** Seules la recherche d'un livre et sa couverture ont besoin d'internet. Seul l'ISBN est alors envoyé, à Open Library.
+- **Utilisable hors ligne.** Seules la recherche d'un livre et sa couverture ont besoin d'internet. Seul l'ISBN est alors envoyé, à Open Library puis, si besoin, à la BnF.
 - **Légère et fluide** : pas de fonction ni de dépendance qui ne serve pas la v1.
 
 ## Un livre
@@ -24,20 +24,19 @@ L'idée graphique : le calme d'une liseuse, réveillé par des animations modern
 
 ## Navigation
 
-Trois onglets :
+Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif porte son nom dans une pastille claire :
 
-1. **Accueil**, l'onglet principal, ouvert au lancement.
+1. **Accueil**, ouvert au lancement.
 2. **Bibliothèque**.
-3. **Classement**, visuellement plus discret que les deux autres.
-
-Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un compte : pas de connexion, tout reste sur le téléphone.
+3. **Classement**.
+4. **Profil** : les chiffres détaillés et les données. Ce n'est pas un compte : pas de connexion, tout reste sur le téléphone.
 
 ## Fonctionnalités
 
 ### 1. Accueil
-- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » qui lance le minuteur, et « Noter un temps ».
+- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
 - **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche.
-- **Activité récente** : les dix dernières actions (livre ajouté, lecture notée, note écrite, livre terminé, livre classé). Toucher une ligne ouvre le livre.
+- **Activité récente** : les dix dernières actions (livre ajouté, temps de lecture ajouté, note écrite, livre terminé, livre classé). Toucher une ligne ouvre le livre.
 
 ### 2. Bibliothèque
 - Tous les livres, avec couverture, titre et auteur ; le dernier ajouté en premier.
@@ -47,9 +46,10 @@ Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un 
 
 ### 3. Ajouter un livre
 - Scanner le code-barres (EAN-13 commençant par 978 ou 979).
-- Récupérer titre, auteur, genre et couverture sur Open Library. La couverture est enregistrée sur le téléphone.
+- Récupérer titre, auteur, genre et couverture sur Open Library. Ce qui y manque est cherché à la BnF, avec le même ISBN. La couverture est enregistrée sur le téléphone.
 - Le livre apparaît en 3D. L'utilisateur vérifie, corrige et enregistre.
 - Livre introuvable, hors ligne, sans réponse après 10 secondes ou caméra refusée : saisie manuelle (titre obligatoire ; auteur, genre et ISBN facultatifs). Un ISBN à 10 chiffres ou avec tirets est accepté.
+- Couverture introuvable, ou qui ne convient pas : la prendre en photo dans un cadre aux proportions d'un livre. L'app recadre l'image et l'utilise partout, en 3D comprise.
 - ISBN déjà présent : ouvrir la fiche existante, ne pas créer de doublon.
 
 ### 4. Genre
@@ -60,14 +60,16 @@ Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un 
 
 ### 5. Fiche et temps de lecture
 - Le livre en 3D, que l'on fait tourner au doigt.
+- En haut à droite, deux icônes rondes : modifier et supprimer.
 - Changer l'état du livre.
-- Deux façons de noter son temps :
-  - **À la main** : « Aujourd'hui, j'ai lu X min ». La date peut être changée pour un jour passé.
-  - **Au minuteur** : « Lire », « Pause », « Reprendre », « Terminer ».
+- Une action principale, « Lire », et une secondaire, « Ajouter un temps ».
+  - **« Lire »** lance le minuteur : pause, reprise, terminer, ou annuler sans rien enregistrer, après confirmation.
+  - **« Ajouter un temps »** ouvre un panneau : une durée (15, 30, 45, 60 min ou libre), un jour (aujourd'hui, hier ou un autre jour passé), « Enregistrer ».
+- On dit « ajouter un temps », jamais « noter » : « note » est réservé aux notes écrites.
 - Le minuteur continue quand le téléphone est verrouillé ou l'app fermée : on le lance, on verrouille, on lit son livre papier. Il repose sur l'heure de départ enregistrée, pas sur une tâche de fond.
-- Un seul minuteur à la fois, visible depuis les trois onglets.
+- Un seul minuteur à la fois, visible depuis tous les onglets.
 - À la fin, l'app montre la durée, modifiable avant d'enregistrer, pour corriger un oubli. Elle propose aussi de noter où l'on s'est arrêté. La séance compte pour le jour où elle a commencé.
-- Noter une lecture sur un livre « à lire » le passe « en cours ».
+- Ajouter un temps à un livre « à lire » le passe « en cours ».
 - Le total et l'historique ; une entrée peut être supprimée.
 
 ### 6. Notes et repère
@@ -86,7 +88,7 @@ Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un 
 - Retirer un livre d'un classement ne le supprime pas de la bibliothèque. S'il change de genre, il quitte le classement de l'ancien. S'il n'est plus « terminé », il quitte tous les classements.
 
 ### 8. Profil
-- **Vue annuelle** : une petite case par jour sur les douze derniers mois, une colonne par semaine, comme sur GitHub. Plus on a lu, plus la case est foncée, en nuances d'encre : 0, 1 à 14, 15 à 29, 30 à 59, 60 minutes et plus. Elle défile horizontalement et s'ouvre sur aujourd'hui. Toucher une case affiche le jour et les minutes lues.
+- **Vue annuelle** : une petite case par jour sur les douze derniers mois, une colonne par semaine, comme sur GitHub. Plus on a lu, plus la case est foncée, dans des nuances chaudes : 0, 1 à 14, 15 à 29, 30 à 59, 60 minutes et plus. Elle défile horizontalement et s'ouvre sur aujourd'hui. Toucher une case affiche le jour et les minutes lues.
 - **Bilan** : temps de lecture total, nombre de jours de lecture, livres terminés cette année et au total.
 - **Genres** : nombre de livres terminés par genre, le plus lu en premier.
 - **Sauvegarde** : exporter et importer ses données.
@@ -94,12 +96,13 @@ Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un 
 ### 9. Sauvegarde
 - Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone. Sur Android, on peut aussi l'enregistrer dans un dossier du téléphone.
 - Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
-- Les couvertures ne sont pas dans le fichier ; elles sont retéléchargées quand c'est possible.
+- Les couvertures ne sont pas dans le fichier ; elles sont retéléchargées quand c'est possible. Sur le même téléphone, celles prises en photo sont conservées.
 
 ## Charte graphique
 
-- **Base liseuse** : fond crème type papier, texte encre presque noir, police à empattements pour les titres et les textes, beaucoup d'espace. L'interface elle-même n'a pas de couleur vive.
-- **La couleur vient des livres** : derrière un livre en 3D, un halo dégradé à grain, tiré de sa couverture.
+- **Base liseuse** : fond crème type papier, texte encre presque noir, police à empattements pour les titres et les textes, beaucoup d'espace. La base reste calme.
+- **Une touche de peps** : quelques aplats et dégradés doux à grain (pêche, lavande, jaune beurre, sauge), sur les cartes, les chiffres et la vue annuelle. Le texte reste à l'encre. Une ou deux couleurs par écran, jamais partout.
+- **La couleur vient aussi des livres** : derrière un livre en 3D, un halo dégradé à grain, tiré de sa couverture.
 - **Typographie** : très gros titres et très gros chiffres, petits libellés techniques en capitales espacées. Cartes simples aux coins arrondis, sans ombre portée.
 - **Livre en 3D** : couverture réelle, dos et tranche de pages créés par l'app, car seule la couverture avant est disponible. Sans couverture, une couverture typographique avec titre et auteur.
 - **Mouvement** : réservé aux moments qui comptent, c'est-à-dire le scan, l'ouverture d'une fiche, le rangement dans un classement. Le reste est sobre et immédiat. Si le téléphone demande de réduire les animations, elles sont remplacées par un fondu.
@@ -107,7 +110,7 @@ Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un 
 - Contraste du texte d'au moins 4,5:1.
 - **Logo** : fourni par Maxime. En attendant, le mot « Libre » en police de titre.
 
-Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres et chiffres, les cartes arrondies, les dégradés à grain et les petits libellés techniques ; pas les fonds de couleur vive.
+Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres et chiffres, les cartes arrondies colorées, les dégradés à grain, les boutons ronds, la barre de navigation sombre et les petits libellés techniques.
 
 ## Technique
 
