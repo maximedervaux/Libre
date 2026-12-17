@@ -62,10 +62,12 @@ export async function addBook(
 
 export async function updateBook(db: Db, id: string, input: BookInput): Promise<void> {
   const { title, author, genre } = clean(input);
-  // A new genre invalidates the position inside the old one.
+  // A new genre invalidates the position inside the old one, and the date if it was the only one.
   await db.runAsync(
-    'UPDATE books SET title = ?, author = ?, genreRank = CASE WHEN genre IS ? THEN genreRank ELSE NULL END, genre = ? WHERE id = ?',
-    title, author, genre, genre, id,
+    `UPDATE books SET title = ?, author = ?,
+       rankedAt = CASE WHEN genre IS ? OR overallRank IS NOT NULL THEN rankedAt ELSE NULL END,
+       genreRank = CASE WHEN genre IS ? THEN genreRank ELSE NULL END, genre = ? WHERE id = ?`,
+    title, author, genre, genre, genre, id,
   );
 }
 

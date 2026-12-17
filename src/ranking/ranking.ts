@@ -51,6 +51,13 @@ async function checkRankable(db: Db, scope: Scope, ids: string[]): Promise<void>
   }
 }
 
+/** The date belongs to the ranks: a book ranked again later is a new action. */
+async function forgetUnranked(db: Db): Promise<void> {
+  await db.runAsync(
+    'UPDATE books SET rankedAt = NULL WHERE rankedAt IS NOT NULL AND overallRank IS NULL AND genreRank IS NULL',
+  );
+}
+
 /** `ids` is the whole ranking, best first: a book left out is no longer ranked. */
 export async function saveRanking(db: Db, scope: Scope, ids: string[], now: Date): Promise<void> {
   const { column, inScope, params } = sqlOf(scope);
@@ -58,14 +65,12 @@ export async function saveRanking(db: Db, scope: Scope, ids: string[], now: Date
     await checkRankable(db, scope, ids);
     // One statement: a screen reading at the same time never sees half an order.
     await db.runAsync(
-      `UPDATE books SET ${column} = (SELECT key + 1 FROM json_each(?) WHERE value = books.id)
+      `UPDATE books SET ${column} = (SELECT key + 1 FROM json_each(?) WHERE value = books.id),
+         rankedAt = CASE WHEN overallRank IS NULL AND genreRank IS NULL THEN ? ELSE rankedAt END
        WHERE ${inScope}`,
-      JSON.stringify(ids), ...params,
+      JSON.stringify(ids), now.toISOString(), ...params,
     );
-    await db.runAsync(
-      `UPDATE books SET rankedAt = ? WHERE ${column} IS NOT NULL AND rankedAt IS NULL`,
-      now.toISOString(),
-    );
+    await forgetUnranked(db);
   });
 }
 
@@ -73,5 +78,6 @@ export async function saveRanking(db: Db, scope: Scope, ids: string[], now: Date
 export async function removeFromRanking(db: Db, scope: Scope, id: string): Promise<void> {
   await inTransaction(db, async () => {
     await db.runAsync(`UPDATE books SET ${sqlOf(scope).column} = NULL WHERE id = ?`, id);
+    await forgetUnranked(db);
   });
 }

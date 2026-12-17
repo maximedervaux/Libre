@@ -90,6 +90,32 @@ test('la date de classement est celle de la première fois', async () => {
   expect((await getBook(db, a))!.rankedAt).toBe(now.toISOString());
   expect((await getBook(db, c))!.rankedAt).toBe(later.toISOString());
 });
+test('un livre qui n’est plus classé oublie sa date, et en reprend une neuve', async () => {
+  const rankedAt = async () => (await getBook(db, a))!.rankedAt;
+  for (const scope of [overall, novels]) await saveRanking(db, scope, [a, b], now);
+  await removeFromRanking(db, novels, a);
+  expect(await rankedAt()).toBe(now.toISOString()); // encore dans le classement général
+  await removeFromRanking(db, overall, a);
+  expect(await rankedAt()).toBeNull();
+  await saveRanking(db, overall, [a, b], later);
+  expect(await rankedAt()).toBe(later.toISOString());
+  await saveRanking(db, overall, [b], later);
+  expect(await rankedAt()).toBeNull();
+});
+test('changer de genre oublie la date si le livre n’est plus classé nulle part', async () => {
+  await saveRanking(db, novels, [a, b], now);
+  await saveRanking(db, overall, [b], now);
+  for (const id of [a, b]) await updateBook(db, id, { title: 'T', author: '', genre: 'Roman' });
+  expect((await getBook(db, a))!.rankedAt).toBe(now.toISOString());
+  for (const id of [a, b]) await updateBook(db, id, { title: 'T', author: '', genre: 'Essai' });
+  expect((await getBook(db, a))!.rankedAt).toBeNull();
+  expect((await getBook(db, b))!.rankedAt).toBe(now.toISOString());
+});
+test('date restée d’une ancienne sauvegarde : remplacée au classement suivant', async () => {
+  await db.runAsync('UPDATE books SET rankedAt = ? WHERE id = ?', now.toISOString(), a);
+  await saveRanking(db, overall, [a], later);
+  expect((await getBook(db, a))!.rankedAt).toBe(later.toISOString());
+});
 test('glissements rapides : le dernier ordre gagne, même avec une autre écriture', async () => {
   await Promise.all([
     saveRanking(db, overall, [a, b, c], now),
