@@ -1,0 +1,94 @@
+import type { Db } from '../shared/db';
+import { normalizeIsbn } from './isbn';
+
+export type Status = 'toRead' | 'reading' | 'finished';
+
+export type Book = {
+  id: string;
+  title: string;
+  author: string;
+  genre: string | null;
+  status: Status;
+  cover: string | null;
+  addedAt: string;
+  finishedAt: string | null;
+  overallRank: number | null;
+  genreRank: number | null;
+  rankedAt: string | null;
+};
+
+type BookInput = { title: string; author: string; genre: string | null };
+
+const LOCAL_PREFIX = 'local-';
+
+function clean(input: BookInput): BookInput {
+  const title = input.title.trim();
+  if (title === '') throw new Error('Le titre est obligatoire.');
+  return { title, author: input.author.trim(), genre: input.genre?.trim() || null };
+}
+
+function newLocalId(now: Date): string {
+  return `${LOCAL_PREFIX}${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** The ISBN-13 is the id when there is one; older books get a local id. */
+export function isbnOf(id: string): string | null {
+  return id.startsWith(LOCAL_PREFIX) ? null : id;
+}
+
+export async function addBook(
+  db: Db,
+  input: BookInput & { isbn: string },
+  now: Date,
+): Promise<{ id: string; existing: boolean }> {
+  const { title, author, genre } = clean(input);
+  let id = newLocalId(now);
+  if (input.isbn.trim() !== '') {
+    const isbn = normalizeIsbn(input.isbn);
+    if (isbn === null) throw new Error('Cet ISBN n’est pas valide.');
+    id = isbn;
+  }
+  const result = await db.runAsync(
+    "INSERT OR IGNORE INTO books (id, title, author, genre, status, addedAt) VALUES (?, ?, ?, ?, 'toRead', ?)",
+    id, title, author, genre, now.toISOString(),
+  );
+  return { id, existing: result.changes === 0 };
+}
+
+export async function updateBook(db: Db, id: string, input: BookInput): Promise<void> {
+  const { title, author, genre } = clean(input);
+  // A new genre invalidates the position inside the old one.
+  await db.runAsync(
+    'UPDATE books SET title = ?, author = ?, genreRank = CASE WHEN genre IS ? THEN genreRank ELSE NULL END, genre = ? WHERE id = ?',
+    title, author, genre, genre, id,
+  );
+}
+
+/** Setting the status the book already has changes nothing. */
+export async function setStatus(db: Db, id: string, status: Status, now: Date): Promise<void> {
+  if (status === 'finished') {
+    await db.runAsync(
+      "UPDATE books SET status = 'finished', finishedAt = ? WHERE id = ? AND status != 'finished'",
+      now.toISOString(), id,
+    );
+    return;
+  }
+  // Leaving "finished" drops the finish date and every ranking.
+  await db.runAsync(
+    'UPDATE books SET status = ?, finishedAt = NULL, overallRank = NULL, genreRank = NULL, rankedAt = NULL WHERE id = ? AND status != ?',
+    status, id, status,
+  );
+}
+
+/** Readings, notes and timer follow through ON DELETE CASCADE. */
+export async function deleteBook(db: Db, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM books WHERE id = ?', id);
+}
+
+export function getBook(db: Db, id: string): Promise<Book | null> {
+  return db.getFirstAsync<Book>('SELECT * FROM books WHERE id = ?', id);
+}
+
+export function listBooks(db: Db): Promise<Book[]> {
+  return db.getAllAsync<Book>('SELECT * FROM books ORDER BY addedAt DESC, rowid DESC');
+}
