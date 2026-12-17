@@ -30,15 +30,13 @@ Trois onglets :
 2. **Bibliothèque**.
 3. **Classement**, visuellement plus discret que les deux autres.
 
-La sauvegarde s'ouvre depuis une icône discrète de l'accueil.
+Le **Profil** s'ouvre depuis une icône discrète de l'accueil. Ce n'est pas un compte : pas de connexion, tout reste sur le téléphone.
 
 ## Fonctionnalités
 
 ### 1. Accueil
 - **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » qui lance le minuteur, et « Noter un temps ».
 - **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche.
-- **Vue annuelle** : une petite case par jour sur les douze derniers mois, une colonne par semaine, comme sur GitHub. Plus on a lu, plus la case est foncée, en nuances d'encre : 0, 1 à 14, 15 à 29, 30 à 59, 60 minutes et plus. Elle défile horizontalement et s'ouvre sur aujourd'hui. Toucher une case affiche le jour et les minutes lues.
-- **Bilan** : livres terminés cette année et au total.
 - **Activité récente** : les dix dernières actions (livre ajouté, lecture notée, note écrite, livre terminé, livre classé). Toucher une ligne ouvre le livre.
 
 ### 2. Bibliothèque
@@ -87,8 +85,14 @@ La sauvegarde s'ouvre depuis une icône discrète de l'accueil.
 - L'onglet affiche le classement général et un classement par genre, tous réordonnables en glissant.
 - Retirer un livre d'un classement ne le supprime pas de la bibliothèque. S'il change de genre, il quitte le classement de l'ancien. S'il n'est plus « terminé », il quitte tous les classements.
 
-### 8. Sauvegarde
-- Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone.
+### 8. Profil
+- **Vue annuelle** : une petite case par jour sur les douze derniers mois, une colonne par semaine, comme sur GitHub. Plus on a lu, plus la case est foncée, en nuances d'encre : 0, 1 à 14, 15 à 29, 30 à 59, 60 minutes et plus. Elle défile horizontalement et s'ouvre sur aujourd'hui. Toucher une case affiche le jour et les minutes lues.
+- **Bilan** : temps de lecture total, nombre de jours de lecture, livres terminés cette année et au total.
+- **Genres** : nombre de livres terminés par genre, le plus lu en premier.
+- **Sauvegarde** : exporter et importer ses données.
+
+### 9. Sauvegarde
+- Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone. Sur Android, on peut aussi l'enregistrer dans un dossier du téléphone.
 - Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
 - Les couvertures ne sont pas dans le fichier ; elles sont retéléchargées quand c'est possible.
 
@@ -128,7 +132,8 @@ Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres
 ## Hors périmètre v1
 
 - **IA (v2)** : aide à la compréhension et suggestions de livres, avec la clé API de l'utilisateur. Désactivée par défaut ; l'app reste complète sans elle.
+- **Synchronisation automatique (plus tard)** : via Google Drive ou un serveur, à choisir. Un serveur reviendrait sur le principe « aucun compte, aucun serveur ».
 - Boutons du minuteur sur l'écran verrouillé : ils demandent du code natif, incompatible avec Expo Go.
-- Lecture d'EPUB ou de PDF, compte, synchronisation, statistiques au-delà de l'accueil, rappels, mode sombre.
+- Lecture d'EPUB ou de PDF, compte, statistiques au-delà de l'accueil et du Profil, rappels, mode sombre.
 - Bouton de don dans l'app : en v1, le lien de don est sur la page de téléchargement.
 - Publication sur les stores.
