@@ -58,6 +58,8 @@ export default function Ranking() {
   return (
     <Screen>
       <RankingList
+        // A list for each ranking: a move still ending must not apply to the next one.
+        key={scope.kind === 'overall' ? '' : scope.genre}
         books={data.ranked}
         onReorder={reorder}
         onRemove={remove}
