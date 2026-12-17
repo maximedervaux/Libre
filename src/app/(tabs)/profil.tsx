@@ -47,7 +47,7 @@ export default function Profile() {
             <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.totals.minutes)}</Hero>
             <Body>{`${data.totals.days} ${data.totals.days > 1 ? 'jours' : 'jour'} de lecture`}</Body>
           </Card>
-          <Card tone="sage">
+          <Card>
             <Label accessibilityRole="header" style={styles.label}>Livres terminés</Label>
             <Title>{data.finished.year} cette année</Title>
             <Body>{data.finished.total} au total</Body>

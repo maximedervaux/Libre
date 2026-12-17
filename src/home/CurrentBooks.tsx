@@ -1,60 +1,61 @@
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { openBook } from '../books/BookRow';
-import { Bookmark } from '../notes/Bookmark';
-import { formatPlace, type Note } from '../notes/notes';
-import { AddTimeButton } from '../readings/AddTimeButton';
-import { space } from '../shared/theme';
-import { Cover } from '../shared/ui/Cover';
-import { Body, Muted } from '../shared/ui/Text';
-import { BookTimer } from '../timer/BookTimer';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { type Accent, space } from '../shared/theme';
+import { Muted } from '../shared/ui/Text';
 import type { CurrentBook } from './activity';
+import { BookCard } from './BookCard';
+import { CARD_GAP, carouselLayout } from './carousel';
+import { CarouselDots } from './CarouselDots';
 
-const COVER_WIDTH = 144;
-const TEXT_WIDTH = 160;
+/** One soft colour per card, in turn. */
+const TONES: Accent[] = ['butter', 'sage', 'lavender', 'peach'];
 
-/** The whole card is one button: its label replaces every text inside. */
-function labelOf(title: string, author: string, bookmark: Note | null): string {
-  const place = bookmark ? [`Repère : ${formatPlace(bookmark)}`, bookmark.text] : [];
-  return [title, author, ...place].filter((part) => part !== '').join(', ');
-}
-
+/** The books being read, one card each, side by side: the edge of the next one shows. */
 export function CurrentBooks({ books }: { books: CurrentBook[] }) {
-  // With a large system font, the text goes under the cover instead of being squeezed.
-  const { fontScale, width } = useWindowDimensions();
-  const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
+  // The carousel runs from one edge of the screen to the other, past the screen's margin.
+  const { width } = useWindowDimensions();
+  const { cardWidth, interval, offsets } = carouselLayout(width, space.m, books.length);
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scroll.set(event.contentOffset.x);
+  });
+
   if (books.length === 0) return <Muted>Aucun livre en cours. Prenez votre temps.</Muted>;
+  const several = books.length > 1;
+  const cards = books.map((current, index) => (
+    <BookCard
+      key={current.book.id}
+      {...current}
+      width={cardWidth}
+      tone={TONES[index % TONES.length] ?? 'butter'}
+      position={several ? `${index + 1} sur ${books.length}` : null}
+      scroll={scroll}
+      stop={offsets[index] ?? 0}
+      interval={interval}
+    />
+  ));
+  if (!several) return <View>{cards}</View>;
   return (
-    <View style={styles.books}>
-      {books.map(({ book: { id, title, author, cover }, bookmark }) => (
-        <View key={id} style={styles.book}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelOf(title, author, bookmark)}
-            onPress={() => openBook(id)}
-            style={[styles.summary, stacked && styles.stacked]}
-          >
-            <Cover name={cover} title={title} width={COVER_WIDTH} />
-            <View style={[styles.text, !stacked && styles.beside]}>
-              <View>
-                <Body numberOfLines={3}>{title}</Body>
-                {author !== '' && <Muted numberOfLines={2}>{author}</Muted>}
-              </View>
-              {bookmark && <Bookmark note={bookmark} />}
-            </View>
-          </Pressable>
-          <BookTimer bookId={id} />
-          <AddTimeButton bookId={id} />
-        </View>
-      ))}
+    <View style={styles.carousel}>
+      <Animated.ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToOffsets={offsets}
+        decelerationRate="fast"
+        disableIntervalMomentum
+        onScroll={onScroll}
+        style={styles.bleed}
+        contentContainerStyle={styles.cards}
+      >
+        {cards}
+      </Animated.ScrollView>
+      <CarouselDots scroll={scroll} offsets={offsets} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  books: { gap: space.l },
-  book: { gap: space.s },
-  summary: { flexDirection: 'row', gap: space.m, paddingBottom: space.s },
-  stacked: { flexDirection: 'column' },
-  text: { gap: space.m },
-  beside: { flex: 1 },
+  carousel: { gap: space.m },
+  bleed: { marginHorizontal: -space.m },
+  cards: { paddingHorizontal: space.m, gap: CARD_GAP },
 });

@@ -6,10 +6,17 @@ import { Card } from '../shared/ui/Card';
 import { TimerControls } from './TimerControls';
 import { useTimer } from './TimerProvider';
 
-/** On a book's page: "Lire", or the timer once this book is being read. */
-export function BookTimer({ bookId }: { bookId: string }) {
+type Props = {
+  bookId: string;
+  /** Already on a coloured card: the controls without a card of their own. */
+  inCard?: boolean;
+};
+
+/** "Lire", or the timer once this book is being read. */
+export function BookTimer({ bookId, inCard }: Props) {
   const { timer } = useTimer();
   if (timer?.bookId !== bookId) return <ReadButton bookId={bookId} />;
+  if (inCard) return <TimerControls timer={timer} />;
   return (
     <Card tone="peach">
       <TimerControls timer={timer} />

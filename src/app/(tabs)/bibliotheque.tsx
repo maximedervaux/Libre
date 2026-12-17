@@ -5,9 +5,9 @@ import { BookRow, rowHeight } from '../../books/BookRow';
 import { type Book, listBooks, type Status } from '../../books/books';
 import { filterBooks } from '../../books/search';
 import { space } from '../../shared/theme';
-import { Button } from '../../shared/ui/Button';
 import { Empty } from '../../shared/ui/Empty';
 import { Field } from '../../shared/ui/Field';
+import { IconButton } from '../../shared/ui/IconButton';
 import { Pill } from '../../shared/ui/Pill';
 import { Screen } from '../../shared/ui/Screen';
 import { Title } from '../../shared/ui/Text';
@@ -50,7 +50,12 @@ export default function Library() {
     <View style={styles.header}>
       <View style={styles.heading}>
         <Title numberOfLines={1} adjustsFontSizeToFit>Bibliothèque</Title>
-        <Button label="Ajouter" onPress={() => router.push('/scan')} />
+        <IconButton
+          icon="plus"
+          label="Ajouter un livre"
+          tone="outlined"
+          onPress={() => router.push('/scan')}
+        />
       </View>
       {books && books.length > 0 && (
         <>

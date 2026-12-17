@@ -1,0 +1,92 @@
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  clamp, type SharedValue, useAnimatedStyle, useReducedMotion,
+} from 'react-native-reanimated';
+import { openBook } from '../books/BookRow';
+import { formatPlace, type Note } from '../notes/notes';
+import { AddTimeButton } from '../readings/AddTimeButton';
+import { type Accent, colors, space } from '../shared/theme';
+import { Card } from '../shared/ui/Card';
+import { Cover } from '../shared/ui/Cover';
+import { Body, Muted } from '../shared/ui/Text';
+import { BookTimer } from '../timer/BookTimer';
+import type { CurrentBook } from './activity';
+
+const COVER_WIDTH = 112;
+const TEXT_WIDTH = 140;
+/** How far a cover turns as its card leaves the middle. */
+const MAX_TURN_DEG = 24;
+
+type Props = CurrentBook & {
+  width: number;
+  tone: Accent;
+  /** Its place among the cards, read with its label when there are several: "2 sur 3". */
+  position: string | null;
+  /** The scroll position, and where it stops for this card: the cover turns between the two. */
+  scroll: SharedValue<number>;
+  stop: number;
+  interval: number;
+};
+
+/** The whole summary is one button: its label replaces every text inside. */
+function labelOf(title: string, author: string, bookmark: Note | null, position: string | null) {
+  const place = bookmark ? [`Repère : ${formatPlace(bookmark)}`, bookmark.text] : [];
+  return [title, author, ...place, position ?? ''].filter((part) => part !== '').join(', ');
+}
+
+export function BookCard({ book, bookmark, width, tone, position, scroll, stop, interval }: Props) {
+  const { id, title, author, cover } = book;
+  const reduced = useReducedMotion();
+  // With a large system font, the text goes under the cover instead of being squeezed.
+  const { fontScale } = useWindowDimensions();
+  const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
+  const turn = useAnimatedStyle(() => {
+    if (reduced) return {};
+    const progress = clamp((scroll.get() - stop) / interval, -1, 1);
+    return { transform: [{ perspective: 800 }, { rotateY: `${-progress * MAX_TURN_DEG}deg` }] };
+  });
+
+  return (
+    <Card tone={tone} style={[styles.card, { width }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={labelOf(title, author, bookmark, position)}
+        onPress={() => openBook(id)}
+        style={({ pressed }) => [styles.summary, stacked && styles.stacked, pressed && styles.pressed]}
+      >
+        <Animated.View style={turn}>
+          <Cover name={cover} title={title} width={COVER_WIDTH} />
+        </Animated.View>
+        <View style={[styles.text, !stacked && styles.beside]}>
+          <View>
+            <Body numberOfLines={3}>{title}</Body>
+            {author !== '' && <Muted numberOfLines={2} style={styles.ink}>{author}</Muted>}
+          </View>
+          {bookmark && (
+            <View>
+              <Body numberOfLines={3} style={styles.place}>{formatPlace(bookmark)}</Body>
+              {bookmark.text !== '' && (
+                <Muted numberOfLines={2} style={styles.ink}>{bookmark.text}</Muted>
+              )}
+            </View>
+          )}
+        </View>
+      </Pressable>
+      <BookTimer bookId={id} inCard />
+      <AddTimeButton bookId={id} />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Fills the height of the tallest card; the buttons stay at the bottom.
+  card: { flexGrow: 1 },
+  summary: { flexGrow: 1, flexDirection: 'row', gap: space.m, paddingBottom: space.s },
+  stacked: { flexDirection: 'column' },
+  pressed: { opacity: 0.6 },
+  text: { gap: space.m },
+  beside: { flex: 1 },
+  // Muted is too pale on a colour: the text stays ink.
+  ink: { color: colors.ink },
+  place: { fontSize: 19, lineHeight: 26 },
+});
