@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Book3D } from '../book3d/Book3D';
 import { Halo } from '../book3d/Halo';
 import { BookForm } from '../books/BookForm';
@@ -35,6 +35,8 @@ export default function NewBook() {
 function NewBookForm({ isbn }: { isbn: string | null }) {
   const db = useSQLiteContext();
   const [lookup, setLookup] = useState<Lookup | null>(null);
+  /** Corrected during the search: its answer is about another book. */
+  const [corrected, setCorrected] = useState(false);
 
   useEffect(() => {
     if (isbn === null) return;
@@ -47,35 +49,54 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
     };
   }, [isbn]);
 
-  const initial = prefill(isbn ?? '', lookup);
-  const message = MESSAGES[lookup?.status ?? 'searching'];
+  const initial = prefill(isbn ?? '', corrected ? null : lookup);
+  const message = isbn === null || corrected ? '' : MESSAGES[lookup?.status ?? 'searching'];
+  const cover = isbn === null || corrected ? null : coverUrl(isbn);
+
+  // The live region below is for Android only.
+  useEffect(() => {
+    if (Platform.OS === 'ios' && message !== '') AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
+
   return (
     <>
       {isbn !== null && (
         <>
           <View style={styles.stage}>
-            <Halo coverUri={coverUrl(isbn)} size={380} />
+            <Halo coverUri={cover} size={380} />
             <Book3D
-              coverUri={coverUrl(isbn)}
+              coverUri={cover}
               title={initial.title || 'Nouveau livre'}
               author={initial.author}
               height={240}
               entrance="scan"
             />
           </View>
-          {/* Stays in place once empty, so that the form does not jump under the finger. */}
-          <Muted
-            accessible={message !== ''}
-            accessibilityLiveRegion="polite"
-            style={styles.message}
-          >
-            {message}
-          </Muted>
+          {/* Always as high as the longest message: the form must not jump under the finger. */}
+          <View>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.hidden}
+            >
+              <Muted style={styles.message}>{MESSAGES.notFound}</Muted>
+            </View>
+            <Muted
+              accessible={message !== ''}
+              accessibilityLiveRegion="polite"
+              style={[styles.message, StyleSheet.absoluteFill]}
+            >
+              {message}
+            </Muted>
+          </View>
         </>
       )}
       <BookForm
         initial={initial}
         isbnEditable
+        onIsbnEdit={() => {
+          if (lookup === null) setCorrected(true);
+        }}
         onSubmit={async (values) => {
           const { id, existing } = await addBook(db, values, new Date());
           const added = existing ? null : await getBook(db, id);
@@ -90,4 +111,5 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
 const styles = StyleSheet.create({
   stage: { height: 380, alignItems: 'center', justifyContent: 'center' },
   message: { textAlign: 'center' },
+  hidden: { opacity: 0 },
 });

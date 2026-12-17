@@ -14,9 +14,10 @@ type Props = {
   isbnEditable: boolean;
   /** Saves then leaves the screen. A rejection is shown under the form. */
   onSubmit: (values: BookValues) => Promise<void>;
+  onIsbnEdit?: () => void;
 };
 
-export function BookForm({ initial, isbnEditable, onSubmit }: Props) {
+export function BookForm({ initial, isbnEditable, onSubmit, onIsbnEdit }: Props) {
   const [edits, setEdits] = useState<Partial<BookValues>>({});
   const [error, setError] = useState<string | null>(null);
   const { busy, once } = useOnce();
@@ -52,7 +53,10 @@ export function BookForm({ initial, isbnEditable, onSubmit }: Props) {
         <Field
           label="ISBN (facultatif)"
           value={values.isbn}
-          onChangeText={(isbn) => change({ isbn })}
+          onChangeText={(isbn) => {
+            change({ isbn });
+            onIsbnEdit?.();
+          }}
           autoCapitalize="characters"
           autoCorrect={false}
           keyboardType="numbers-and-punctuation"
