@@ -17,7 +17,7 @@ const MONTH_HEIGHT = 18;
 
 type Props = { minutes: Map<string, number>; today: string };
 
-export const YearGrid = memo(function YearGrid({ minutes, today }: Props) {
+export function YearGrid({ minutes, today }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const { fontScale } = useWindowDimensions();
@@ -26,7 +26,9 @@ export const YearGrid = memo(function YearGrid({ minutes, today }: Props) {
     () => monthLabels(weeks, Math.ceil((MONTH_WIDTH * fontScale) / PITCH)),
     [weeks, fontScale],
   );
-  const daysRead = weeks.flat().filter((day) => day !== null && day.minutes > 0).length;
+  const days = weeks.flat();
+  const daysRead = days.filter((day) => day !== null && day.minutes > 0).length;
+  const shown = days.find((day) => day?.date === selected); // the window may have moved since
 
   // One touch area for the whole grid: a cell is too small, and there are 371 of them.
   function select({ nativeEvent: { locationX, locationY } }: GestureResponderEvent) {
@@ -67,12 +69,10 @@ export const YearGrid = memo(function YearGrid({ minutes, today }: Props) {
           </View>
         </ScrollView>
       </View>
-      {selected !== null && (
-        <Muted>{`${formatDate(selected)} : ${formatMinutes(minutes.get(selected) ?? 0)}`}</Muted>
-      )}
+      {shown && <Muted>{`${formatDate(shown.date)} : ${formatMinutes(shown.minutes)}`}</Muted>}
     </View>
   );
-});
+}
 
 const TO_COME = '-';
 
