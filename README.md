@@ -31,7 +31,7 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `app/` : les écrans, un fichier par route (Expo Router).
 - `backup/` : exporter et importer toutes les données en JSON.
 - `book3d/` : le livre en 3D et son halo.
-- `books/` : livres, ISBN, Open Library, couvertures, recherche.
+- `books/` : livres, ISBN, Open Library, BnF, couvertures, recherche.
 - `genres/` : proposer, choisir ou créer un genre.
 - `home/` : livres en cours et activité récente de l'accueil.
 - `notes/` : notes et repère de lecture.

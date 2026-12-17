@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import type { Db } from '../shared/db';
 import { getBook, isbnOf, listBooks, type Book } from './books';
-import { coverUrl } from './openLibrary';
+import { findCover } from './lookup';
 
 function coversDir(): Directory {
   return new Directory(Paths.document, 'covers');
@@ -47,13 +47,15 @@ async function download(db: Db, book: Book, isbn: string): Promise<boolean> {
   );
   if (current === null) return false;
   if (current.cover !== null) return true;
+  const url = await findCover(isbn);
+  if (url === null) return false;
   const name = `${book.id}.jpg`;
   const started = clears;
   let file: File | null = null;
   try {
     coversDir().create({ intermediates: true, idempotent: true });
     file = new File(coversDir(), name);
-    await File.downloadFileAsync(coverUrl(isbn), file, { idempotent: true });
+    await File.downloadFileAsync(url, file, { idempotent: true });
     const result = await db.runAsync('UPDATE books SET cover = ? WHERE id = ?', name, book.id);
     if (result.changes === 0 || clears !== started) {
       removeFile(file); // the book or the covers were deleted during the download

@@ -3,6 +3,9 @@ import type { Db } from '../shared/db';
 import { addBook, deleteBook, getBook } from './books';
 import { clearCovers, deleteCover, ensureCover } from './covers';
 
+const mockFindCover = jest.fn<Promise<string | null>, [string]>();
+jest.mock('./lookup', () => ({ findCover: (isbn: string) => mockFindCover(isbn) }));
+
 const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
 const mockDelete = jest.fn();
 const mockDirDelete = jest.fn();
@@ -49,6 +52,7 @@ async function bookOf(bookId: string) {
 beforeEach(async () => {
   jest.resetAllMocks();
   mockExists = true;
+  mockFindCover.mockResolvedValue('https://exemple.fr/couverture.jpg');
   db = await openTestDb();
   await addBook(db, { title: 'T', author: '', genre: null, isbn: id }, now);
 });
@@ -61,6 +65,24 @@ test('enregistre la couverture', async () => {
   expect(mockDownload).toHaveBeenCalledTimes(1);
 });
 
+test('télécharge l’image trouvée, d’où qu’elle vienne ; rien à chercher quand elle est déjà là', async () => {
+  mockDownload.mockResolvedValue(undefined);
+  const stale = await bookOf(id);
+  await ensureCover(db, stale);
+  expect(mockFindCover.mock.calls).toEqual([[id]]);
+  expect(mockDownload.mock.calls[0]![0]).toBe('https://exemple.fr/couverture.jpg');
+  await ensureCover(db, stale);
+  await ensureCover(db, await bookOf(id));
+  expect(mockFindCover).toHaveBeenCalledTimes(1);
+});
+
+test('aucune source n’a d’image : rien n’est téléchargé', async () => {
+  mockFindCover.mockResolvedValue(null);
+  expect(await ensureCover(db, await bookOf(id))).toBe(false);
+  expect((await bookOf(id)).cover).toBeNull();
+  expect(mockDownload).not.toHaveBeenCalled();
+});
+
 test('image absente ou hors ligne : pas de couverture, pas d’erreur, pas de fichier partiel', async () => {
   mockDownload.mockRejectedValue(new Error('404'));
   expect(await ensureCover(db, await bookOf(id))).toBe(false);
@@ -71,6 +93,7 @@ test('image absente ou hors ligne : pas de couverture, pas d’erreur, pas de fi
 test('sans ISBN, aucune requête', async () => {
   const local = await addBook(db, { title: 'T', author: '', genre: null, isbn: '' }, now);
   expect(await ensureCover(db, await bookOf(local.id))).toBe(false);
+  expect(mockFindCover).not.toHaveBeenCalled();
   expect(mockDownload).not.toHaveBeenCalled();
 });
 

@@ -3,6 +3,10 @@ import { openTestDb } from '../test/openTestDb';
 import { addBook, getBook } from './books';
 import { clearCovers, reloadCovers } from './covers';
 
+jest.mock('./lookup', () => ({
+  findCover: async (isbn: string) => `https://exemple.fr/${isbn}.jpg`,
+}));
+
 const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
 const mockDirDelete = jest.fn();
 

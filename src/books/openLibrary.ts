@@ -1,12 +1,11 @@
 import { guessGenre } from '../genres/guessGenre';
 import { isRecord } from '../shared/guards';
+import { request } from '../shared/request';
 
 export type Lookup =
   | { status: 'found'; title: string; author: string; genre: string | null }
   | { status: 'notFound' }
   | { status: 'unavailable' };
-
-const TIMEOUT_MS = 10_000;
 
 export function coverUrl(isbn: string): string {
   return `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
@@ -37,19 +36,10 @@ function parseLookup(body: unknown, isbn: string): Lookup {
 
 /** Never rejects: offline, server error and timeout all become "unavailable". */
 export async function lookupIsbn(isbn: string): Promise<Lookup> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const response = await fetch(
-      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`,
-      { signal: controller.signal },
-    );
-    if (!response.ok) return { status: 'unavailable' };
+  const url = `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`;
+  const found = await request(url, async (response) => {
     const body: unknown = await response.json();
     return parseLookup(body, isbn);
-  } catch {
-    return { status: 'unavailable' };
-  } finally {
-    clearTimeout(timer);
-  }
+  });
+  return found ?? { status: 'unavailable' };
 }

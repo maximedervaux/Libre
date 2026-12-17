@@ -9,15 +9,16 @@ import { addBook, getBook } from '../books/books';
 import { prefill } from '../books/bookValues';
 import { ensureCover } from '../books/covers';
 import { normalizeIsbn } from '../books/isbn';
-import { coverUrl, type Lookup, lookupIsbn } from '../books/openLibrary';
+import { findCover, lookupBook } from '../books/lookup';
+import type { Lookup } from '../books/openLibrary';
 import { Screen } from '../shared/ui/Screen';
 import { Muted } from '../shared/ui/Text';
 
 const MESSAGES = {
   searching: 'Recherche du livre…',
   found: '',
-  notFound: 'Livre introuvable sur Open Library. Saisissez-le à la main.',
-  unavailable: 'Open Library ne répond pas. Saisissez le livre à la main.',
+  notFound: 'Livre introuvable. Saisissez-le à la main.',
+  unavailable: 'La recherche ne répond pas. Saisissez le livre à la main.',
 } as const;
 
 export default function NewBook() {
@@ -35,14 +36,18 @@ export default function NewBook() {
 function NewBookForm({ isbn }: { isbn: string | null }) {
   const db = useSQLiteContext();
   const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [foundCover, setFoundCover] = useState<string | null>(null);
   /** Another ISBN was in the field when the answer came: it is about another book. */
   const [corrected, setCorrected] = useState(false);
 
   useEffect(() => {
     if (isbn === null) return;
     let active = true;
-    void lookupIsbn(isbn).then((result) => {
+    void lookupBook(isbn).then((result) => {
       if (active) setLookup(result);
+    });
+    void findCover(isbn).then((url) => {
+      if (active) setFoundCover(url);
     });
     return () => {
       active = false;
@@ -51,7 +56,7 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
 
   const initial = prefill(isbn ?? '', corrected ? null : lookup);
   const message = isbn === null || corrected ? '' : MESSAGES[lookup?.status ?? 'searching'];
-  const cover = isbn === null || corrected ? null : coverUrl(isbn);
+  const cover = corrected ? null : foundCover;
 
   // The live region below is for Android only.
   useEffect(() => {
