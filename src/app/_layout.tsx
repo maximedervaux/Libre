@@ -6,6 +6,7 @@ import { colors, fonts } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Screen } from '../shared/ui/Screen';
 import { Body, Muted } from '../shared/ui/Text';
+import { TimerProvider } from '../timer/TimerProvider';
 
 /** Also catches a database that cannot be opened or read. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -22,18 +23,20 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.paper }}>
       <SQLiteProvider databaseName="libre.db" onInit={migrate}>
-        <Stack
-          screenOptions={{
-            contentStyle: { backgroundColor: colors.paper },
-            headerStyle: { backgroundColor: colors.paper },
-            headerShadowVisible: false,
-            headerTintColor: colors.ink,
-            headerTitleStyle: { fontFamily: fonts.serif },
-            headerBackButtonDisplayMode: 'minimal',
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
-        </Stack>
+        <TimerProvider>
+          <Stack
+            screenOptions={{
+              contentStyle: { backgroundColor: colors.paper },
+              headerStyle: { backgroundColor: colors.paper },
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { fontFamily: fonts.serif },
+              headerBackButtonDisplayMode: 'minimal',
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
+          </Stack>
+        </TimerProvider>
       </SQLiteProvider>
     </GestureHandlerRootView>
   );

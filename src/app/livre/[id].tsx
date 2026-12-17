@@ -16,6 +16,8 @@ import { Empty } from '../../shared/ui/Empty';
 import { Screen } from '../../shared/ui/Screen';
 import { Body, Label, Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
+import { BookTimer } from '../../timer/BookTimer';
+import { useTimer } from '../../timer/TimerProvider';
 
 async function loadPage(db: Db, id: string) {
   const [book, readings] = await Promise.all([getBook(db, id), listReadings(db, id)]);
@@ -27,6 +29,7 @@ export default function BookPage() {
   const params = useLocalSearchParams();
   const id = typeof params.id === 'string' ? params.id : '';
   const { data, reload } = useQuery(useCallback((from: Db) => loadPage(from, id), [id]));
+  const { reload: reloadTimer } = useTimer();
   const book = data?.book;
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export default function BookPage() {
       const latest = await getBook(db, id); // its cover may have arrived since the last read
       await deleteBook(db, id);
       deleteCover(latest?.cover ?? null);
+      await reloadTimer(); // the timer goes with its book
       router.dismissTo('/bibliotheque');
     } catch {
       Alert.alert('Le livre n’a pas pu être supprimé.');
@@ -91,6 +95,7 @@ export default function BookPage() {
             value={book.status}
             onChange={(status) => void save(() => setStatus(db, id, status, new Date()))}
           />
+          <BookTimer bookId={id} />
           <ReadingForm
             onSubmit={async (date, minutes) => {
               await addReading(db, id, date, minutes, new Date());
