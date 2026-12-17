@@ -1,4 +1,5 @@
 import type { Db } from '../shared/db';
+import { inTransaction } from '../shared/transaction';
 
 export type Reading = {
   id: number;
@@ -33,7 +34,7 @@ export async function addReading(
   minutes: number,
   now: Date,
 ): Promise<void> {
-  await db.withTransactionAsync(() => insertReading(db, bookId, date, minutes, now));
+  await inTransaction(db, () => insertReading(db, bookId, date, minutes, now));
 }
 
 export function listReadings(db: Db, bookId: string): Promise<Reading[]> {

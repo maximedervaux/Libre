@@ -1,6 +1,7 @@
 import { insertReading } from '../readings/readings';
 import { toLocalDate } from '../shared/dates';
 import type { Db } from '../shared/db';
+import { inTransaction } from '../shared/transaction';
 
 /** Rests on stored times only: nothing has to run while the phone is locked or the app closed. */
 export type Timer = {
@@ -47,7 +48,7 @@ export async function resumeTimer(db: Db, now: Date): Promise<void> {
 
 /** Records the session on the local day it started, and clears the timer. */
 export async function finishTimer(db: Db, minutes: number, now: Date): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     const timer = await getTimer(db);
     const { changes } = await db.runAsync('DELETE FROM timer');
     if (!timer || changes === 0) throw new Error('Aucune lecture en cours.');

@@ -3,6 +3,7 @@ import {
   createContext, type ReactNode, useContext, useEffect, useMemo, useState,
 } from 'react';
 import type { Db } from '../shared/db';
+import { createQueue } from '../shared/transaction';
 import {
   discardTimer, finishTimer, getTimer, pauseTimer, resumeTimer, startTimer, type Timer,
 } from './timer';
@@ -22,9 +23,9 @@ type Outcome = { timer: Timer | null; failure?: { error: unknown } };
 
 const TimerContext = createContext<(TimerActions & { timer: Timer | null }) | null>(null);
 
-/** One action at a time: a second transaction on the same connection would break the first. */
+/** One action at a time, each followed by a read. */
 function createActions(db: Db, deliver: (outcome: Outcome) => void): TimerActions {
-  let last = Promise.resolve();
+  const queue = createQueue();
 
   async function read() {
     try {
@@ -34,9 +35,7 @@ function createActions(db: Db, deliver: (outcome: Outcome) => void): TimerAction
     }
   }
   function run(action: () => Promise<void>): Promise<void> {
-    const done = last.then(action).finally(read);
-    last = done.catch(() => undefined);
-    return done;
+    return queue(() => action().finally(read));
   }
 
   return {
