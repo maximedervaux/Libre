@@ -58,13 +58,14 @@ export function ReadingHistory({ readings, onDelete }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap', // with a large system font, the button goes under the date
     alignItems: 'center',
     gap: space.s,
     paddingVertical: space.s,
     borderBottomWidth: 1,
     borderBottomColor: colors.rule,
   },
-  entry: { flex: 1 },
+  entry: { flexGrow: 1 },
   more: { marginTop: space.m },
   delete: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },

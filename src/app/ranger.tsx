@@ -90,8 +90,11 @@ function PlaceForm({ book, scope, books }: Placement) {
 
   return (
     <>
-      <Label>{scope.kind === 'overall' ? 'Classement général' : `Classement ${scope.genre}`}</Label>
-      <Title>Où le placer ?</Title>
+      {/* One line each, whatever the system font: this screen does not scroll, only its list does. */}
+      <Label numberOfLines={1} adjustsFontSizeToFit>
+        {scope.kind === 'overall' ? 'Classement général' : `Classement ${scope.genre}`}
+      </Label>
+      <Title numberOfLines={1} adjustsFontSizeToFit>Où le placer ?</Title>
       <View style={styles.list}>
         <RankingList books={books} highlightedId={book.id} onReorder={setIds} />
       </View>

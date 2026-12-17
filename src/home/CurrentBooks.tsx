@@ -20,7 +20,8 @@ function labelOf(title: string, author: string, bookmark: Note | null): string {
 
 export function CurrentBooks({ books }: { books: CurrentBook[] }) {
   // With a large system font, the text goes under the cover instead of being squeezed.
-  const flexBasis = TEXT_WIDTH * useWindowDimensions().fontScale;
+  const { fontScale, width } = useWindowDimensions();
+  const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
   if (books.length === 0) return <Muted>Aucun livre en cours. Prenez votre temps.</Muted>;
   return (
     <View style={styles.books}>
@@ -30,10 +31,10 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
             accessibilityRole="button"
             accessibilityLabel={labelOf(title, author, bookmark)}
             onPress={() => openBook(id)}
-            style={styles.summary}
+            style={[styles.summary, stacked && styles.stacked]}
           >
             <Cover name={cover} title={title} width={COVER_WIDTH} />
-            <View style={[styles.text, { flexBasis }]}>
+            <View style={[styles.text, !stacked && styles.beside]}>
               <View>
                 <Body numberOfLines={3}>{title}</Body>
                 {author !== '' && <Muted numberOfLines={2}>{author}</Muted>}
@@ -52,6 +53,8 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
 const styles = StyleSheet.create({
   books: { gap: space.l },
   book: { gap: space.s },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, paddingBottom: space.s },
-  text: { flexGrow: 1, flexShrink: 1, gap: space.m },
+  summary: { flexDirection: 'row', gap: space.m, paddingBottom: space.s },
+  stacked: { flexDirection: 'column' },
+  text: { gap: space.m },
+  beside: { flex: 1 },
 });

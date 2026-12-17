@@ -65,7 +65,7 @@ export default function Ranking() {
         onRemove={remove}
         header={
           <View style={styles.header}>
-            <Title>Classement</Title>
+            <Title numberOfLines={1} adjustsFontSizeToFit>Classement</Title>
             {data.genres.length > 0 && (
               <View style={styles.scopes}>
                 <Pill
