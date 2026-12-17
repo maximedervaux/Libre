@@ -6,6 +6,8 @@ export const colors = {
   muted: '#6B6257',
   rule: '#D9D0BF',
   danger: '#8C2F1B',
+  /** Ink seen through a soft colour: the bars of the other days, at least 3:1 on any accent. */
+  faded: '#776E65',
   /** From no reading, a cell barely darker than the paper, to an hour or more, burnt orange. */
   levels: ['#EBE3D3', '#F0C48E', '#E59A58', '#CC6A2C', '#9C4116'],
 } as const;

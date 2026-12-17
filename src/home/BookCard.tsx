@@ -24,6 +24,8 @@ type Props = CurrentBook & {
   position: string | null;
   /** The scroll position, and where it stops for this card: the cover turns between the two. */
   scroll: SharedValue<number>;
+  /** False for a card alone, which never moves. */
+  turns: boolean;
   stop: number;
   interval: number;
 };
@@ -34,14 +36,15 @@ function labelOf(title: string, author: string, bookmark: Note | null, position:
   return [title, author, ...place, position ?? ''].filter((part) => part !== '').join(', ');
 }
 
-export function BookCard({ book, bookmark, width, tone, position, scroll, stop, interval }: Props) {
+export function BookCard(props: Props) {
+  const { book, bookmark, width, tone, position, scroll, turns, stop, interval } = props;
   const { id, title, author, cover } = book;
   const reduced = useReducedMotion();
   // With a large system font, the text goes under the cover instead of being squeezed.
   const { fontScale } = useWindowDimensions();
   const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
   const turn = useAnimatedStyle(() => {
-    if (reduced) return {};
+    if (reduced || !turns) return {};
     const progress = clamp((scroll.get() - stop) / interval, -1, 1);
     return { transform: [{ perspective: 800 }, { rotateY: `${-progress * MAX_TURN_DEG}deg` }] };
   });

@@ -38,3 +38,11 @@ test('chaque nuance de la vue annuelle est plus foncée que la précédente', ()
     expect(contrast(level, colors.levels[i]!)).toBeGreaterThanOrEqual(1.2);
   });
 });
+
+test('les barres des autres jours restent visibles sur le dégradé, et distinctes de l’encre', () => {
+  // The gradient runs from lavender to peach: its lightest point is one of the two.
+  for (const accent of [accents.lavender, accents.peach]) {
+    expect(contrast(colors.faded, accent)).toBeGreaterThanOrEqual(3);
+  }
+  expect(contrast(colors.faded, colors.ink)).toBeGreaterThanOrEqual(3);
+});

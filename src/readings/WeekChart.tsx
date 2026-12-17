@@ -6,8 +6,7 @@ import { Label } from '../shared/ui/Text';
 const INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const HEIGHT = 96;
 const MIN_BAR = 3;
-/** The other days, lighter than today: ink seen through the colour of the card. */
-const PAST = 'rgba(31, 27, 22, 0.35)';
+const MARK = 5;
 
 type Props = {
   /** From Monday to Sunday. */
@@ -44,7 +43,11 @@ export function WeekChart({ days, minutes, today }: Props) {
               />
             )}
           </View>
-          <Label style={[styles.initial, date === today && styles.today]}>{INITIALS[index]}</Label>
+          <View style={styles.initial}>
+            <Label style={[styles.ink, date === today && styles.today]}>{INITIALS[index]}</Label>
+            {/* Today is marked by more than a colour: a dot under its initial. */}
+            <View style={[styles.mark, date === today && styles.marked]} />
+          </View>
         </View>
       ))}
     </View>
@@ -60,11 +63,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     borderBottomWidth: 1,
-    borderBottomColor: PAST,
+    borderBottomColor: colors.faded,
   },
   bar: { width: 20, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.ink },
-  past: { backgroundColor: PAST },
+  past: { backgroundColor: colors.faded },
+  initial: { alignItems: 'center', gap: 4 },
   // Muted is too pale on a colour.
-  initial: { color: colors.ink },
+  ink: { color: colors.ink },
   today: { fontWeight: 'bold' },
+  mark: { width: MARK, height: MARK, borderRadius: MARK / 2 },
+  marked: { backgroundColor: colors.ink },
 });

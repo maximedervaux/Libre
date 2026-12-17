@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors } from '../theme';
 
 /** The icons of the app: the only file that knows the icon library. */
@@ -15,7 +15,7 @@ type Props = { name: IconName; color?: string; size?: number };
  */
 export function Icon({ name, color = colors.ink, size = 22 }: Props) {
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={[styles.box, { width: size, height: size }]}>
       <Feather
         name={name}
         color={color}
@@ -27,3 +27,8 @@ export function Icon({ name, color = colors.ink, size = 22 }: Props) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Android gives the glyph a text box taller than the icon: centred, it overflows evenly.
+  box: { alignItems: 'center', justifyContent: 'center' },
+});

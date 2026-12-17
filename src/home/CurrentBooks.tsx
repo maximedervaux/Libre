@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { type Accent, space } from '../shared/theme';
@@ -19,6 +20,11 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
   const onScroll = useAnimatedScrollHandler((event) => {
     scroll.set(event.contentOffset.x);
   });
+  // A book left or came: the carousel starts again at the first card (see `key` below), and so
+  // does the value that turns the covers and moves the dots.
+  useLayoutEffect(() => {
+    scroll.set(0);
+  }, [books.length, scroll]);
 
   if (books.length === 0) return <Muted>Aucun livre en cours. Prenez votre temps.</Muted>;
   const several = books.length > 1;
@@ -30,6 +36,7 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
       tone={TONES[index % TONES.length] ?? 'butter'}
       position={several ? `${index + 1} sur ${books.length}` : null}
       scroll={scroll}
+      turns={several}
       stop={offsets[index] ?? 0}
       interval={interval}
     />
@@ -38,6 +45,7 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
   return (
     <View style={styles.carousel}>
       <Animated.ScrollView
+        key={books.length}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToOffsets={offsets}
