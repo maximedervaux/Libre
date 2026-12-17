@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
+import { BackupLink } from '../../backup/BackupLink';
 import { listBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
@@ -51,6 +52,7 @@ export default function Home() {
   if (data.isEmpty) {
     return (
       <Screen scroll>
+        <BackupLink />
         <Empty>Il n’y a rien ici. C’est voulu.</Empty>
         <Button label="Ajouter un livre" onPress={() => router.push('/scan')} />
       </Screen>
@@ -58,7 +60,10 @@ export default function Home() {
   }
   return (
     <Screen scroll>
-      <Title>Libre</Title>
+      <View style={styles.header}>
+        <Title>Libre</Title>
+        <BackupLink />
+      </View>
       <CurrentBooks books={data.current} />
       <Section title="Cette semaine">
         <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.weekTotal)}</Hero>
@@ -88,5 +93,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center' },
   section: { gap: space.s, marginTop: space.m },
 });

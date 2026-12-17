@@ -31,6 +31,11 @@ function newLocalId(now: Date): string {
   return `${LOCAL_PREFIX}${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** For an id coming from a file: one that the app could have given. */
+export function isBookId(value: string): boolean {
+  return normalizeIsbn(value) === value || /^local-[0-9a-z]+-[0-9a-z]{0,6}$/.test(value);
+}
+
 /** The ISBN-13 is the id when there is one; older books get a local id. */
 export function isbnOf(id: string): string | null {
   return id.startsWith(LOCAL_PREFIX) ? null : id;

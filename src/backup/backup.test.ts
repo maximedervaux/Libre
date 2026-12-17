@@ -1,0 +1,113 @@
+import { addBook, setStatus } from '../books/books';
+import { saveNote } from '../notes/notes';
+import { saveRanking } from '../ranking/ranking';
+import { addReading } from '../readings/readings';
+import type { Db } from '../shared/db';
+import { openTestDb } from '../test/openTestDb';
+import { startTimer } from '../timer/timer';
+import { createBackup } from './createBackup';
+import { parseBackup } from './parseBackup';
+import { restoreBackup } from './restoreBackup';
+
+const now = new Date('2026-12-17T10:00:00Z');
+const later = new Date('2026-12-18T08:30:00Z');
+
+let db: Db;
+beforeEach(async () => {
+  db = await openTestDb();
+});
+
+/** One book in each status, one without ISBN, a genre made by the reader, gaps in the ranks. */
+async function seed(to: Db) {
+  const add = async (title: string, genre: string | null, isbn = '') =>
+    (await addBook(to, { title, author: 'Autrice', genre, isbn }, now)).id;
+  await add('À lire', null);
+  const reading = await add('L’étranger', 'Roman', '9782070360024');
+  const a = await add('Été « 1 »', 'Mangas d’Osaka');
+  const b = await add('Fini\n2', 'Mangas d’Osaka');
+  const c = await add('Retiré', 'Mangas d’Osaka');
+  for (const id of [a, b, c]) await setStatus(to, id, 'finished', later);
+  await addReading(to, reading, '2026-12-16', 30, now);
+  await addReading(to, reading, '2025-02-28', 1440, later);
+  await addReading(to, a, '2026-12-16', 1, now);
+  await saveNote(to, { bookId: reading, text: 'Un\n"mot" 📖', page: '142', chapter: 'Deux' }, now);
+  await saveNote(to, { bookId: reading, text: '', page: '99999', chapter: '' }, later);
+  await saveNote(to, { bookId: reading, text: 'Seule', page: '', chapter: '' }, later);
+  await saveRanking(to, { kind: 'overall' }, [c, b, a], now);
+  await saveRanking(to, { kind: 'genre', genre: 'Mangas d’Osaka' }, [a, c, b], later);
+  await to.runAsync('UPDATE books SET overallRank = NULL, genreRank = NULL WHERE id = ?', c);
+}
+
+test('exporter puis importer redonne les mêmes données', async () => {
+  await seed(db);
+  const backup = await createBackup(db, now);
+  const other = await openTestDb();
+  await addBook(other, { title: 'Ancien', author: '', genre: null, isbn: '' }, now);
+  await restoreBackup(other, parseBackup(JSON.stringify(backup)));
+  expect(await createBackup(other, now)).toEqual(backup);
+});
+test('l’export contient tout, sauf les couvertures', async () => {
+  await seed(db);
+  await db.runAsync("UPDATE books SET cover = 'x.jpg'");
+  const { books } = await createBackup(db, now);
+  expect(books.map((book) => [book.title, book.readings.length, book.notes.length])).toEqual([
+    ['À lire', 0, 0], ['L’étranger', 2, 3], ['Été « 1 »', 1, 0], ['Fini\n2', 0, 0], ['Retiré', 0, 0],
+  ]);
+  expect(JSON.stringify(books)).not.toContain('cover');
+});
+test('une base vide s’exporte et s’importe', async () => {
+  const backup = await createBackup(db, now);
+  expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+});
+test('importer remplace tout, minuteur et couvertures compris', async () => {
+  const empty = await createBackup(db, now);
+  await seed(db);
+  await db.runAsync("UPDATE books SET cover = 'x.jpg'");
+  const backup = await createBackup(db, now);
+  await startTimer(db, '9782070360024', now);
+  await restoreBackup(db, backup);
+  expect(await db.getAllAsync('SELECT * FROM books WHERE cover IS NOT NULL')).toEqual([]);
+  expect(await db.getAllAsync('SELECT * FROM timer')).toEqual([]);
+  await restoreBackup(db, empty);
+  for (const table of ['books', 'readings', 'notes'])
+    expect(await db.getAllAsync(`SELECT * FROM ${table}`)).toEqual([]);
+});
+
+const iso = now.toISOString();
+const book = { id: '9782070360024', title: 'T', author: '', genre: null, status: 'toRead', addedAt: iso,
+  finishedAt: null, overallRank: null, genreRank: null, rankedAt: null, readings: [], notes: [] };
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, exportedAt: iso, books });
+const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
+const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
+
+test('le modèle de test est valide', () =>
+  expect(parseBackup(file({ ...book, readings: [reading], notes: [note] })).books).toHaveLength(1));
+test.each([
+  ['pas du JSON', '{'], ['null', 'null'], ['autre fichier', '{"books":[]}'],
+  ['titre vide', file({ ...book, title: ' ' })],
+  ['identifiant faux', file({ ...book, id: '9782070360025' })],
+  ['identifiant en double', file(book, book)],
+  ['état inconnu', file({ ...book, status: 'lu' })],
+  ['livre classé sans être terminé', file({ ...book, overallRank: 1 })],
+  ['date d’ajout impossible', file({ ...book, addedAt: 'hier' })],
+  ['jour impossible', file({ ...book, readings: [{ ...reading, date: '2026-02-30' }] })],
+  ['minutes négatives', file({ ...book, readings: [{ ...reading, minutes: -1 }] })],
+  ['note vide', file({ ...book, notes: [{ ...note, text: '' }] })],
+])('refuse : %s', (_name, text) =>
+  expect(() => parseBackup(text)).toThrow('Ce fichier n’est pas une sauvegarde Libre valide.'));
+test('refuse une version plus récente', () =>
+  expect(() => parseBackup('{"app":"libre","version":2}')).toThrow('Cette sauvegarde vient d’une version plus récente de Libre.'));
+test('un échec pendant l’import ne modifie rien', async () => {
+  await seed(db);
+  const before = await createBackup(db, now);
+  await expect(restoreBackup(db, { ...before, books: [...before.books, before.books[0]!] })).rejects.toThrow();
+  expect(await createBackup(db, now)).toEqual(before);
+});
+test('un échec après l’insertion des livres ne modifie rien non plus', async () => {
+  await seed(db);
+  const before = await createBackup(db, now);
+  const [first, ...others] = before.books;
+  const broken = { ...first!, readings: [{ date: '2026-12-01', minutes: 0, createdAt: iso }] };
+  await expect(restoreBackup(db, { ...before, books: [broken, ...others] })).rejects.toThrow();
+  expect(await createBackup(db, now)).toEqual(before);
+});

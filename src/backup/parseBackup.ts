@@ -1,0 +1,127 @@
+import { isBookId, type Status } from '../books/books';
+import { noteProblem } from '../notes/notes';
+import { isValidDate, parseMinutes } from '../shared/dates';
+import { isRecord } from '../shared/guards';
+import type { Backup } from './createBackup';
+
+type BackupBook = Backup['books'][number];
+
+const VERSION = 1;
+
+function check(valid: boolean): asserts valid {
+  if (!valid) throw new Error('Ce fichier n’est pas une sauvegarde Libre valide.');
+}
+
+/** Trimmed, like what the forms save. */
+function parseText(value: unknown): string {
+  check(typeof value === 'string');
+  return value.trim();
+}
+
+function parseOptionalText(value: unknown): string | null {
+  return value === null ? null : parseText(value) || null;
+}
+
+/** Exactly what `toISOString` writes: dates are sorted as text. */
+function parseTime(value: unknown): string {
+  check(typeof value === 'string');
+  const time = Date.parse(value);
+  check(!Number.isNaN(time) && new Date(time).toISOString() === value);
+  return value;
+}
+
+function parseOptionalTime(value: unknown): string | null {
+  return value === null ? null : parseTime(value);
+}
+
+function parseStatus(value: unknown): Status {
+  check(value === 'toRead' || value === 'reading' || value === 'finished');
+  return value;
+}
+
+function parseRank(value: unknown): number | null {
+  if (value === null) return null;
+  check(typeof value === 'number' && Number.isSafeInteger(value) && value > 0);
+  return value;
+}
+
+function parseList<T>(value: unknown, parse: (item: unknown) => T): T[] {
+  check(Array.isArray(value));
+  const items: unknown[] = value;
+  return items.map((item) => parse(item));
+}
+
+function checkUnique(values: string[]): void {
+  check(new Set(values).size === values.length);
+}
+
+function parseReading(value: unknown): BackupBook['readings'][number] {
+  check(isRecord(value) && typeof value.date === 'string' && typeof value.minutes === 'number');
+  const minutes = parseMinutes(String(value.minutes));
+  check(isValidDate(value.date) && minutes !== null);
+  return { date: value.date, minutes, createdAt: parseTime(value.createdAt) };
+}
+
+function parseNote(value: unknown): BackupBook['notes'][number] {
+  check(isRecord(value) && (value.page === null || typeof value.page === 'number'));
+  const text = parseText(value.text);
+  const chapter = parseOptionalText(value.chapter);
+  check(noteProblem({ text, page: String(value.page ?? ''), chapter: chapter ?? '' }) === null);
+  return {
+    text,
+    page: value.page,
+    chapter,
+    createdAt: parseTime(value.createdAt),
+    updatedAt: parseTime(value.updatedAt),
+  };
+}
+
+function parseBook(value: unknown): BackupBook {
+  check(isRecord(value));
+  const book: BackupBook = {
+    id: parseText(value.id),
+    title: parseText(value.title),
+    author: parseText(value.author),
+    genre: parseOptionalText(value.genre),
+    status: parseStatus(value.status),
+    addedAt: parseTime(value.addedAt),
+    finishedAt: parseOptionalTime(value.finishedAt),
+    overallRank: parseRank(value.overallRank),
+    genreRank: parseRank(value.genreRank),
+    rankedAt: parseOptionalTime(value.rankedAt),
+    readings: parseList(value.readings, parseReading),
+    notes: parseList(value.notes, parseNote),
+  };
+  check(isBookId(book.id) && book.title !== '');
+  const finished = book.status === 'finished';
+  check(finished === (book.finishedAt !== null));
+  check(finished || (book.overallRank ?? book.genreRank ?? book.rankedAt) === null);
+  check(book.genreRank === null || book.genre !== null);
+  return book;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Rebuilds every object from its known fields. Throws a message for the reader. */
+export function parseBackup(text: string): Backup {
+  const file = parseJson(text);
+  check(isRecord(file) && file.app === 'libre' && typeof file.version === 'number');
+  if (file.version > VERSION) {
+    throw new Error('Cette sauvegarde vient d’une version plus récente de Libre.');
+  }
+  check(file.version === VERSION);
+  const exportedAt = parseTime(file.exportedAt);
+  const books = parseList(file.books, parseBook);
+  checkUnique(books.map((book) => book.id));
+  checkUnique(books.flatMap(({ overallRank }) => (overallRank === null ? [] : String(overallRank))));
+  checkUnique(
+    books.flatMap(({ genre, genreRank }) => (genreRank === null ? [] : `${genreRank} ${genre}`)),
+  );
+  return { app: 'libre', version: VERSION, exportedAt, books };
+}
