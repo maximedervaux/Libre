@@ -90,7 +90,7 @@ test('erreur du serveur ou hors ligne', async () => {
   expect(await lookupBnf(isbn)).toEqual({ status: 'unavailable' });
 });
 
-test('abandonne après 10 secondes, même si la réponse a commencé', async () => {
+test('abandonne après 20 secondes, même si la réponse a commencé', async () => {
   jest.useFakeTimers();
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => ({
     ok: true,
@@ -98,6 +98,10 @@ test('abandonne après 10 secondes, même si la réponse a commencé', async () 
       init!.signal!.addEventListener('abort', () => reject(new Error('abort')))),
   }) as Response);
   const result = lookupBnf(isbn);
-  await jest.advanceTimersByTimeAsync(10_000);
+  const ended = jest.fn();
+  void result.then(ended);
+  await jest.advanceTimersByTimeAsync(19_999);
+  expect(ended).not.toHaveBeenCalled();
+  await jest.advanceTimersByTimeAsync(1);
   expect(await result).toEqual({ status: 'unavailable' });
 });

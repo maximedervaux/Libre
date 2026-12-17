@@ -4,8 +4,15 @@ import { addBook, getBook } from './books';
 import { clearCovers, reloadCovers } from './covers';
 
 jest.mock('./lookup', () => ({
-  findCover: async (isbn: string) => `https://exemple.fr/${isbn}.jpg`,
+  findCover: async (isbn: string) => {
+    if (mockNeedsBnf(isbn)) mockSearches++;
+    return `https://exemple.fr/${isbn}.jpg`;
+  },
+  bnfSearches: () => mockSearches,
 }));
+
+let mockSearches = 0;
+const mockNeedsBnf = jest.fn<boolean, [string]>();
 
 const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
 const mockDirDelete = jest.fn();
@@ -56,6 +63,22 @@ test('après un import, tout est effacé puis retéléchargé, un livre à la fo
   expect(most).toBe(1);
   expect(await coverOf(id)).toBe(`${id}.jpg`);
   expect(await coverOf(second)).toBeNull();
+});
+
+test('une seconde d’attente après un livre cherché à la BnF, aucune après les autres', async () => {
+  const third = '9782266320481';
+  await addBook(db, { title: 'T', author: '', genre: null, isbn: third }, new Date('2026-12-18T10:00:00Z'));
+  mockNeedsBnf.mockImplementation((isbn) => isbn !== third); // the last added goes first
+  mockDownload.mockResolvedValue(undefined);
+  const wait = jest.spyOn(globalThis, 'setTimeout').mockImplementation((then) => {
+    then();
+    return 0 as unknown as ReturnType<typeof setTimeout>;
+  });
+  await reloadCovers(db);
+  const waits = wait.mock.calls.map(([, ms]) => ms);
+  wait.mockRestore();
+  expect(mockDownload).toHaveBeenCalledTimes(3);
+  expect(waits).toEqual([1000]); // between the two last ones, not after
 });
 
 test('un nouvel import arrête le précédent', async () => {

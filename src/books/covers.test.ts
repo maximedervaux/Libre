@@ -4,7 +4,10 @@ import { addBook, deleteBook, getBook } from './books';
 import { clearCovers, deleteCover, ensureCover } from './covers';
 
 const mockFindCover = jest.fn<Promise<string | null>, [string]>();
-jest.mock('./lookup', () => ({ findCover: (isbn: string) => mockFindCover(isbn) }));
+jest.mock('./lookup', () => ({
+  findCover: (isbn: string) => mockFindCover(isbn),
+  bnfSearches: () => 0,
+}));
 
 const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
 const mockDelete = jest.fn();
@@ -24,7 +27,7 @@ jest.mock('expo-file-system', () => ({
       return mockExists;
     }
     delete() {
-      mockDelete();
+      mockDelete(this.uri);
     }
   },
   Directory: class {
@@ -103,6 +106,24 @@ test('livre supprimé pendant le téléchargement : le fichier est effacé', asy
   expect(await ensureCover(db, book)).toBe(false);
   expect(mockDelete).toHaveBeenCalled();
 });
+
+test.each(['la recherche', 'le téléchargement'])(
+  'couverture enregistrée pendant %s : elle reste, le fichier téléchargé est effacé',
+  async (moment) => {
+    const book = await bookOf(id);
+    const savePhoto = () => db.runAsync("UPDATE books SET cover = 'photo.jpg' WHERE id = ?", id);
+    mockFindCover.mockImplementation(async () => {
+      if (moment === 'la recherche') await savePhoto();
+      return 'https://exemple.fr/couverture.jpg';
+    });
+    mockDownload.mockImplementation(async () => {
+      if (moment === 'le téléchargement') await savePhoto();
+    });
+    expect(await ensureCover(db, book)).toBe(true);
+    expect((await bookOf(id)).cover).toBe('photo.jpg');
+    expect(mockDelete.mock.calls).toEqual([[`file:///covers/${id}.jpg`]]);
+  },
+);
 
 test('deux appels simultanés : un seul téléchargement, le fichier reste', async () => {
   mockDownload.mockResolvedValue(undefined);

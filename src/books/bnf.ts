@@ -5,6 +5,9 @@ export type BnfLookup = Lookup & { coverUrl?: string };
 
 type Field = { tag: string; subfields: { code: string; value: string }[] };
 
+/** It often needs 2 to 5 seconds, and more than 10 at times. */
+export const BNF_TIMEOUT_MS = 20_000;
+
 const AUTHOR_ROLE = '070';
 const ENTITIES = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 
@@ -95,6 +98,8 @@ function parseRecords(xml: string): BnfLookup {
 export async function lookupBnf(isbn: string): Promise<BnfLookup> {
   const query = encodeURIComponent(`bib.isbn adj "${isbn}"`);
   const url = `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&query=${query}`;
-  const found = await request(url, async (response) => parseRecords(await response.text()));
+  const found = await request(url, async (response) => parseRecords(await response.text()), {
+    timeoutMs: BNF_TIMEOUT_MS,
+  });
   return found ?? { status: 'unavailable' };
 }

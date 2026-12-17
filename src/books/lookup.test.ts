@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { findCover as FindCover, lookupBook as LookupBook } from './lookup';
+import type { bnfSearches as BnfSearches, findCover as FindCover, lookupBook as LookupBook } from './lookup';
 
 const isbn = '9782017080114';
 const bnfRecord = readFileSync(join(__dirname, '../test/bnf/redRising.xml'), 'utf8');
@@ -19,6 +19,7 @@ const olBook: Answer = {
 let calls: string[];
 let lookupBook: typeof LookupBook;
 let findCover: typeof FindCover;
+let bnfSearches: typeof BnfSearches;
 
 type Source = 'olBook' | 'olCover' | 'bnfBook' | 'bnfCover';
 function sourceOf(url: string): Source {
@@ -45,7 +46,7 @@ function web(answers: Partial<Record<Source, Answer>>) {
 beforeEach(() => {
   calls = [];
   jest.resetModules(); // nothing remembered from the previous test
-  ({ lookupBook, findCover } = jest.requireActual<typeof import('./lookup')>('./lookup'));
+  ({ lookupBook, findCover, bnfSearches } = jest.requireActual<typeof import('./lookup')>('./lookup'));
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -68,8 +69,8 @@ describe('lookupBook', () => {
 
   test.each([
     ['notFound', { body: '{}' }, { body: bnfEmpty }],
-    ['notFound', { body: '{}' }, OFFLINE],
-    ['notFound', OFFLINE, { body: bnfEmpty }],
+    ['unavailable', { body: '{}' }, OFFLINE],
+    ['unavailable', OFFLINE, { body: bnfEmpty }],
     ['unavailable', OFFLINE, { status: 500 }],
   ])('%s', async (status, ol, bnf) => {
     web({ olBook: ol, bnfBook: bnf });
@@ -82,6 +83,7 @@ describe('findCover', () => {
     web({ olCover: IMAGE });
     expect(await findCover(isbn)).toBe(olCover);
     expect(calls).toEqual(['HEAD olCover']);
+    expect(bnfSearches()).toBe(0);
   });
 
   test.each([['absente', MISSING], ['hors ligne', OFFLINE], ['qui n’est pas une image', {}]])(
@@ -100,6 +102,7 @@ describe('findCover', () => {
   ])('aucune couverture : %s', async (_name, answers) => {
     web(answers);
     expect(await findCover(isbn)).toBeNull();
+    expect(bnfSearches()).toBe(1);
   });
 });
 
