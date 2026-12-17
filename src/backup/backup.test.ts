@@ -55,6 +55,19 @@ test('l’export contient tout, sauf les couvertures', async () => {
   ]);
   expect(JSON.stringify(books)).not.toContain('cover');
 });
+test('un livre supprimé pendant l’export n’y reste pas sans ses notes', async () => {
+  await seed(db);
+  let reads = 0;
+  const busy: Db = {
+    ...db,
+    getAllAsync: async <T>(sql: string) => {
+      if (reads++ === 1) await db.runAsync("DELETE FROM books WHERE id = '9782070360024'");
+      return db.getAllAsync<T>(sql);
+    },
+  };
+  const { books } = await createBackup(busy, now);
+  expect(books.map((book) => book.title)).not.toContain('L’étranger');
+});
 test('une base vide s’exporte et s’importe', async () => {
   const backup = await createBackup(db, now);
   expect(parseBackup(JSON.stringify(backup))).toEqual(backup);

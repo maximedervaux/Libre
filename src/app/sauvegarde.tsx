@@ -1,10 +1,11 @@
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { Stack } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { type Backup, createBackup } from '../backup/createBackup';
+import { saveToFolder, writeToCache } from '../backup/exportFile';
 import { parseBackup } from '../backup/parseBackup';
 import { replaceMessage } from '../backup/replaceMessage';
 import { restoreBackup } from '../backup/restoreBackup';
@@ -21,6 +22,8 @@ import { useTimer } from '../timer/TimerProvider';
 
 /** Far above any real backup: a video picked by mistake must not fill the memory. */
 const MAX_BYTES = 50_000_000;
+
+const fileName = (now: Date) => `libre-${toLocalDate(now)}.json`;
 
 /** Empty, which is not a valid backup, when the file cannot be read. */
 async function readText(file: File): Promise<string> {
@@ -47,11 +50,20 @@ export default function BackupPage() {
   const [replacing, setReplacing] = useState(false);
   useLeaveGuard(false, replacing);
 
+  async function backupText(now: Date) {
+    return JSON.stringify(await createBackup(db, now));
+  }
+
   async function exportAll() {
     const now = new Date();
-    const file = new File(Paths.cache, `libre-${toLocalDate(now)}.json`);
-    await file.write(JSON.stringify(await createBackup(db, now))); // replaces the one of the same day
+    const file = await writeToCache(await backupText(now), fileName(now), now);
     await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
+  }
+
+  async function saveOnPhone() {
+    const now = new Date();
+    const saved = await saveToFolder(() => backupText(now), fileName(now));
+    if (saved) Alert.alert('Sauvegarde enregistrée.');
   }
 
   async function isTimerSet() {
@@ -95,6 +107,16 @@ export default function BackupPage() {
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))
         }
       />
+      {/* The share sheet of Android may have no app that keeps a file. */}
+      {Platform.OS === 'android' && (
+        <Button
+          label="Enregistrer sur le téléphone"
+          disabled={busy}
+          onPress={() =>
+            void once(saveOnPhone, () => Alert.alert('La sauvegarde n’a pas pu être enregistrée.'))
+          }
+        />
+      )}
       <Muted>Les couvertures ne sont pas dans le fichier.</Muted>
       <Button
         label="Importer une sauvegarde"
