@@ -1,20 +1,40 @@
-import { Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { colors } from '../shared/theme';
+import { migrate } from '../shared/db';
+import { colors, fonts } from '../shared/theme';
+import { Button } from '../shared/ui/Button';
+import { Screen } from '../shared/ui/Screen';
+import { Body, Muted } from '../shared/ui/Text';
+
+/** Also catches a database that cannot be opened or read. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <Screen scroll>
+      <Body>Un problème empêche d’afficher l’app.</Body>
+      <Muted>{error.message}</Muted>
+      <Button label="Réessayer" onPress={() => void retry()} />
+    </Screen>
+  );
+}
 
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.paper }}>
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.paper },
-          headerStyle: { backgroundColor: colors.paper },
-          headerShadowVisible: false,
-          headerTintColor: colors.ink,
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <SQLiteProvider databaseName="libre.db" onInit={migrate}>
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.paper },
+            headerStyle: { backgroundColor: colors.paper },
+            headerShadowVisible: false,
+            headerTintColor: colors.ink,
+            headerTitleStyle: { fontFamily: fonts.serif },
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
+        </Stack>
+      </SQLiteProvider>
     </GestureHandlerRootView>
   );
 }

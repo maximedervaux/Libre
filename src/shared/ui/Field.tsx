@@ -11,6 +11,8 @@ export function Field({ label, style, ...props }: Props) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
+        cursorColor={colors.ink}
+        selectionColor={colors.muted}
         {...props}
         style={[styles.input, style]}
       />
