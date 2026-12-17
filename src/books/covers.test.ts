@@ -81,6 +81,33 @@ test('livre supprimé pendant le téléchargement : le fichier est effacé', asy
   expect(mockDelete).toHaveBeenCalled();
 });
 
+test('deux appels simultanés : un seul téléchargement, le fichier reste', async () => {
+  mockDownload.mockResolvedValue(undefined);
+  const book = await bookOf(id);
+  expect(await Promise.all([ensureCover(db, book), ensureCover(db, book)])).toEqual([true, true]);
+  expect(mockDownload).toHaveBeenCalledTimes(1);
+  expect((await bookOf(id)).cover).toBe(`${id}.jpg`);
+  expect(mockDelete).not.toHaveBeenCalled();
+});
+
+test('un appel en échec ne bloque pas le suivant', async () => {
+  mockDownload.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const book = await bookOf(id);
+  expect(await ensureCover(db, book)).toBe(false);
+  expect(await ensureCover(db, book)).toBe(true);
+  expect(mockDownload).toHaveBeenCalledTimes(2);
+});
+
+test('livre périmé dont la couverture est déjà enregistrée : rien n’est retéléchargé ni effacé', async () => {
+  mockDownload.mockResolvedValue(undefined);
+  const stale = await bookOf(id);
+  expect(await ensureCover(db, stale)).toBe(true);
+  mockDownload.mockRejectedValue(new Error('offline'));
+  expect(await ensureCover(db, stale)).toBe(true);
+  expect(mockDownload).toHaveBeenCalledTimes(1);
+  expect(mockDelete).not.toHaveBeenCalled();
+});
+
 test('effacer une couverture ou le dossier absents ne lève rien', () => {
   mockExists = false;
   expect(() => deleteCover(`${id}.jpg`)).not.toThrow();

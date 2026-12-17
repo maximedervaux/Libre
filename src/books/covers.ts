@@ -34,10 +34,15 @@ export function clearCovers(): void {
   }
 }
 
-/** True when an image was just saved. Never rejects: offline or missing image is not an error. */
-export async function ensureCover(db: Db, book: Book): Promise<boolean> {
-  const isbn = isbnOf(book.id);
-  if (book.cover !== null || isbn === null) return false;
+const inFlight = new Map<string, Promise<boolean>>();
+
+async function download(db: Db, book: Book, isbn: string): Promise<boolean> {
+  // The caller's object may be stale: the database decides.
+  const current = await db.getFirstAsync<{ cover: string | null }>(
+    'SELECT cover FROM books WHERE id = ?', book.id,
+  );
+  if (current === null) return false;
+  if (current.cover !== null) return true;
   const name = `${book.id}.jpg`;
   let file: File | null = null;
   try {
@@ -54,4 +59,20 @@ export async function ensureCover(db: Db, book: Book): Promise<boolean> {
     if (file !== null) removeFile(file); // Android can leave a partial file
     return false;
   }
+}
+
+/**
+ * True when an image is saved for the book (just now or already). Never rejects: offline or
+ * missing image is not an error. Overlapping calls for one book share a single download.
+ */
+export function ensureCover(db: Db, book: Book): Promise<boolean> {
+  const isbn = isbnOf(book.id);
+  if (book.cover !== null || isbn === null) return Promise.resolve(false);
+  const running = inFlight.get(book.id);
+  if (running) return running;
+  const task = download(db, book, isbn)
+    .catch(() => false)
+    .finally(() => inFlight.delete(book.id));
+  inFlight.set(book.id, task);
+  return task;
 }
