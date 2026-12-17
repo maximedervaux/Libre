@@ -7,6 +7,9 @@ import { Halo } from '../../book3d/Halo';
 import { deleteBook, getBook, setStatus } from '../../books/books';
 import { coverUri, deleteCover, ensureCover } from '../../books/covers';
 import { StatusPicker } from '../../books/StatusPicker';
+import { Bookmark } from '../../notes/Bookmark';
+import { NoteList } from '../../notes/NoteList';
+import { getBookmark, listNotes } from '../../notes/notes';
 import { ReadingForm } from '../../readings/ReadingForm';
 import { ReadingHistory } from '../../readings/ReadingHistory';
 import { addReading, deleteReading, listReadings } from '../../readings/readings';
@@ -20,8 +23,10 @@ import { BookTimer } from '../../timer/BookTimer';
 import { useTimer } from '../../timer/TimerProvider';
 
 async function loadPage(db: Db, id: string) {
-  const [book, readings] = await Promise.all([getBook(db, id), listReadings(db, id)]);
-  return { book, readings };
+  const [book, readings, notes, bookmark] = await Promise.all([
+    getBook(db, id), listReadings(db, id), listNotes(db, id), getBookmark(db, id),
+  ]);
+  return { book, readings, notes, bookmark };
 }
 
 export default function BookPage() {
@@ -78,6 +83,7 @@ export default function BookPage() {
       {book === null && <Empty>Ce livre n’existe plus.</Empty>}
       {data && book && (
         <>
+          {data.bookmark && <Bookmark note={data.bookmark} />}
           <View style={styles.stage}>
             <Halo coverUri={cover} size={380} />
             <Book3D
@@ -102,6 +108,7 @@ export default function BookPage() {
               reload();
             }}
           />
+          <NoteList bookId={id} notes={data.notes} />
           <ReadingHistory
             readings={data.readings}
             onDelete={(reading) => void save(() => deleteReading(db, reading))}

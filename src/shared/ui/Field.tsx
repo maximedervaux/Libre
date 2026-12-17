@@ -1,8 +1,9 @@
-import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { colors, fonts, space } from '../theme';
 import { Label } from './Text';
 
-type Props = TextInputProps & { label: string };
+type Props = ComponentProps<typeof TextInput> & { label: string };
 
 export function Field({ label, style, ...props }: Props) {
   return (
