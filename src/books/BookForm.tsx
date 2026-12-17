@@ -5,23 +5,24 @@ import { colors, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Field } from '../shared/ui/Field';
 import { Muted } from '../shared/ui/Text';
-
-type Values = { title: string; author: string; genre: string | null; isbn: string };
+import { type BookValues, withEdits } from './bookValues';
 
 type Props = {
-  initial: Values;
+  /** May change while the form is open: only the fields not edited yet follow. */
+  initial: BookValues;
   isbnEditable: boolean;
   /** Saves then leaves the screen. A rejection is shown under the form. */
-  onSubmit: (values: Values) => Promise<void>;
+  onSubmit: (values: BookValues) => Promise<void>;
 };
 
 export function BookForm({ initial, isbnEditable, onSubmit }: Props) {
-  const [values, setValues] = useState(initial);
+  const [edits, setEdits] = useState<Partial<BookValues>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const values = withEdits(initial, edits);
 
-  function change(patch: Partial<Values>) {
-    setValues((current) => ({ ...current, ...patch }));
+  function change(patch: Partial<BookValues>) {
+    setEdits((current) => ({ ...current, ...patch }));
   }
 
   async function submit() {

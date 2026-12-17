@@ -50,7 +50,7 @@ export default function Library() {
     <View style={styles.header}>
       <View style={styles.heading}>
         <Title>Bibliothèque</Title>
-        <Button label="Ajouter" onPress={() => router.push('/nouveau')} />
+        <Button label="Ajouter" onPress={() => router.push('/scan')} />
       </View>
       {books && books.length > 0 && (
         <>

@@ -71,10 +71,11 @@ function Front({ coverUri, coverLoaded, title, author, height, onRatio }: Props)
   );
 }
 
-function Binding({ face, coverUri, title, height, thickness }: Props) {
+function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Props) {
   return (
     <View style={styles.binding}>
-      {coverUri && (
+      {/* After the front: a remote image is then in the cache, and the spine never takes colour first. */}
+      {coverUri && coverLoaded && (
         <Image source={{ uri: coverUri }} blurRadius={20} style={[StyleSheet.absoluteFill, styles.veiled]} />
       )}
       {face === 'spine' && (
