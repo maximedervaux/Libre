@@ -5,33 +5,36 @@ import { space } from '../shared/theme';
 import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
 
-export const ROW_HEIGHT = 88;
-// Beyond this, two lines of text no longer fit in the fixed height.
-const MAX_FONT_SCALE = 1.6;
+const MIN_HEIGHT = 88;
+// Line heights of Body (title) and Muted (author).
+const TEXT_HEIGHT = 25 + 22;
 
-type Props = { id: string; title: string; author: string; cover: string | null };
+/** The list needs the height of a row before drawing it; it follows the system font size. */
+export function rowHeight(fontScale: number): number {
+  return Math.max(MIN_HEIGHT, Math.ceil(TEXT_HEIGHT * fontScale) + space.m);
+}
+
+type Props = { id: string; title: string; author: string; cover: string | null; height: number };
 
 /** Takes plain values, not the book: reading the list again does not render every row again. */
-export const BookRow = memo(function BookRow({ id, title, author, cover }: Props) {
+export const BookRow = memo(function BookRow({ id, title, author, cover, height }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={author === '' ? title : `${title}, ${author}`}
       onPress={() => router.push({ pathname: '/livre/[id]', params: { id } })}
-      style={styles.row}
+      style={[styles.row, { height }]}
     >
       <Cover name={cover} title={title} width={48} />
       <View style={styles.text}>
-        <Body numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{title}</Body>
-        {author !== '' && (
-          <Muted numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{author}</Muted>
-        )}
+        <Body numberOfLines={1}>{title}</Body>
+        {author !== '' && <Muted numberOfLines={1}>{author}</Muted>}
       </View>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { height: ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: space.m },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   text: { flex: 1 },
 });

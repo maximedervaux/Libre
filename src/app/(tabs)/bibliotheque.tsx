@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { BookRow, ROW_HEIGHT } from '../../books/BookRow';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BookRow, rowHeight } from '../../books/BookRow';
 import { type Book, listBooks, type Status } from '../../books/books';
 import { filterBooks } from '../../books/search';
 import { space } from '../../shared/theme';
@@ -20,29 +20,38 @@ const FILTERS: { label: string; status: Status | null }[] = [
   { label: 'Terminés', status: 'finished' },
 ];
 
-const renderBook = ({ item }: { item: Book }) => (
-  <BookRow id={item.id} title={item.title} author={item.author} cover={item.cover} />
-);
-
-const rowLayout = (_: unknown, index: number) => ({
-  length: ROW_HEIGHT,
-  offset: ROW_HEIGHT * index,
-  index,
-});
-
 export default function Library() {
   const { data: books } = useQuery(listBooks);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
   const found = useMemo(() => filterBooks(books ?? [], query, status), [books, query, status]);
 
-  return (
-    <Screen>
-      <View style={styles.header}>
+  const height = rowHeight(useWindowDimensions().fontScale);
+  const renderBook = useCallback(
+    ({ item }: { item: Book }) => (
+      <BookRow
+        id={item.id}
+        title={item.title}
+        author={item.author}
+        cover={item.cover}
+        height={height}
+      />
+    ),
+    [height],
+  );
+  // Offsets leave the header out: good enough to pick the rows to draw, not for scrollToIndex.
+  const rowLayout = useCallback(
+    (_: unknown, index: number) => ({ length: height, offset: height * index, index }),
+    [height],
+  );
+
+  // Scrolls with the rows: with a large system font it can fill the screen on its own.
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.heading}>
         <Title>Bibliothèque</Title>
         <Button label="Ajouter" onPress={() => router.push('/nouveau')} />
       </View>
-      {books?.length === 0 && <Empty>Il n’y a rien ici. C’est voulu.</Empty>}
       {books && books.length > 0 && (
         <>
           <Field
@@ -63,23 +72,40 @@ export default function Library() {
               />
             ))}
           </View>
-          <FlatList
-            data={found}
-            keyExtractor={(book) => book.id}
-            renderItem={renderBook}
-            getItemLayout={rowLayout}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            ListEmptyComponent={<Empty>Aucun livre ne correspond.</Empty>}
-          />
         </>
       )}
+    </View>
+  );
+
+  return (
+    <Screen>
+      <FlatList
+        data={found}
+        keyExtractor={(book) => book.id}
+        renderItem={renderBook}
+        getItemLayout={rowLayout}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          books && (
+            <Empty>
+              {books.length === 0
+                ? 'Il n’y a rien ici. C’est voulu.'
+                : 'Aucun livre ne correspond.'}
+            </Empty>
+          )
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  list: { flexGrow: 1 },
+  header: { gap: space.m, paddingBottom: space.m },
+  heading: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
