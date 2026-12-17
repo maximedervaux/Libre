@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BookRow, rowHeight } from '../../books/BookRow';
 import {
@@ -28,24 +28,14 @@ async function loadRanking(db: Db, wanted: Scope) {
 export default function Ranking() {
   const db = useSQLiteContext();
   const [wanted, setWanted] = useState(OVERALL);
-  const { data, reload } = useQuery(useCallback((from: Db) => loadRanking(from, wanted), [wanted]));
-  const pending = useRef(0);
+  const { data, change } = useQuery(useCallback((from: Db) => loadRanking(from, wanted), [wanted]));
   const height = rowHeight(useWindowDimensions().fontScale);
   const scope = data?.scope ?? OVERALL;
 
-  /** Reads again once the last change is written: before that, an older order would come back. */
   const write = useCallback(
-    async (change: () => Promise<void>) => {
-      pending.current++;
-      try {
-        await change();
-      } catch {
-        Alert.alert('Le classement n’a pas pu être enregistré.');
-      }
-      pending.current--;
-      if (pending.current === 0) reload();
-    },
-    [reload],
+    (action: () => Promise<void>) =>
+      change(action).catch(() => Alert.alert('Le classement n’a pas pu être enregistré.')),
+    [change],
   );
   const reorder = useCallback(
     (ids: string[]) => void write(() => saveRanking(db, scope, ids, new Date())),

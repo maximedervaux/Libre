@@ -8,52 +8,67 @@ type Outcome<T> = { data?: T; failure?: { error: unknown } };
 
 /** Delivers the outcome of the latest load only, and nothing once stopped. */
 export function createLoader<T>(deliver: (outcome: Outcome<T>) => void) {
-  let active = false;
+  let current: (() => Promise<T>) | null = null;
   let latest = 0;
+  let changes = 0;
+
+  async function run(): Promise<void> {
+    if (current === null || changes > 0) return;
+    const request = ++latest;
+    let outcome: Outcome<T>;
+    try {
+      outcome = { data: await current() };
+    } catch (error) {
+      outcome = { failure: { error } };
+    }
+    if (request === latest) deliver(outcome);
+  }
+
   return {
-    start() {
-      active = true;
+    start(load: () => Promise<T>) {
+      current = load;
+      void run();
     },
     stop() {
-      active = false;
+      current = null;
       latest++;
     },
-    async run(load: () => Promise<T>): Promise<void> {
-      if (!active) return;
-      const request = ++latest;
-      let outcome: Outcome<T>;
+    reload: () => void run(),
+    /** Reads again once the last change has ended: before that, older data would come back. */
+    change: async (write: () => Promise<void>): Promise<void> => {
+      changes++;
+      latest++;
       try {
-        outcome = { data: await load() };
-      } catch (error) {
-        outcome = { failure: { error } };
+        await write();
+      } finally {
+        changes--;
+        void run();
       }
-      if (request === latest) deliver(outcome);
     },
   };
 }
 
 /**
  * Reads the database on every focus. `load` must be stable (`useCallback`). `reload` does nothing
- * while the screen is not focused: the next focus reads again. A failed read is thrown while
- * rendering, for the ErrorBoundary.
+ * while the screen is not focused: the next focus reads again. `change` is for data already shown
+ * as changed, before it is written. A failed read is thrown while rendering, for the ErrorBoundary.
  */
 export function useQuery<T>(load: (db: Db) => Promise<T>): {
   data: T | undefined;
   reload: () => void;
+  change: (write: () => Promise<void>) => Promise<void>;
 } {
   const db = useSQLiteContext();
   const [outcome, setOutcome] = useState<Outcome<T>>({});
   const [loader] = useState(() => createLoader<T>(setOutcome));
-  const reload = useCallback(() => void loader.run(() => load(db)), [db, load, loader]);
 
   useFocusEffect(
     useCallback(() => {
-      loader.start();
-      reload();
+      loader.start(() => load(db));
       return () => loader.stop();
-    }, [loader, reload]),
+    }, [db, load, loader]),
   );
 
   if (outcome.failure) throw outcome.failure.error;
-  return { data: outcome.data, reload };
+  return { data: outcome.data, reload: loader.reload, change: loader.change };
 }
