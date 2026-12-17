@@ -33,8 +33,10 @@ export function BookFace(props: Props) {
     const { matrix, visible } = faceTransform(face, pose, FLATTEN);
     return { opacity: visible ? 1 : 0, transform: [{ matrix }] };
   });
+  // Android lisse chaque calque à part, d'où un filet clair aux arêtes : une seule texture par face l'évite.
   return (
     <Animated.View
+      renderToHardwareTextureAndroid
       style={[styles.face, { width: faceWidth, height, left: (width - faceWidth) / 2 }, transform]}
     >
       {face === 'pages' ? <Pages /> : face === 'front' ? <Front {...props} /> : <Binding {...props} />}
@@ -73,10 +75,7 @@ function Binding({ face, coverUri, title, height, thickness }: Props) {
   return (
     <View style={styles.binding}>
       {coverUri && (
-        <>
-          <Image source={{ uri: coverUri }} blurRadius={20} style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, styles.veil]} />
-        </>
+        <Image source={{ uri: coverUri }} blurRadius={20} style={[StyleSheet.absoluteFill, styles.veiled]} />
       )}
       {face === 'spine' && (
         <Body
@@ -112,7 +111,8 @@ const styles = StyleSheet.create({
   typographic: { flex: 1, justifyContent: 'space-between', padding: space.m, backgroundColor: colors.ink },
   onInk: { color: colors.paper },
   binding: { flex: 1, backgroundColor: colors.ink },
-  veil: { backgroundColor: colors.ink, opacity: 0.65 },
+  // Voile d'encre à 65 % : l'image à 35 % sur l'encre, sans calque de plus.
+  veiled: { opacity: 0.35 },
   spineTitle: {
     position: 'absolute',
     paddingHorizontal: space.m,
