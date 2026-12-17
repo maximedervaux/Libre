@@ -4,7 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Book3D } from '../../book3d/Book3D';
 import { Halo } from '../../book3d/Halo';
-import { deleteBook, getBook, setStatus } from '../../books/books';
+import { deleteBook, getBook, setStatus, type Status } from '../../books/books';
 import { coverUri, deleteCover, ensureCover } from '../../books/covers';
 import { StatusPicker } from '../../books/StatusPicker';
 import { Bookmark } from '../../notes/Bookmark';
@@ -43,6 +43,13 @@ export default function BookPage() {
       if (saved) reload();
     });
   }, [db, book, reload]);
+
+  async function changeStatus(status: Status) {
+    const changed = await setStatus(db, id, status, new Date());
+    if (changed && status === 'finished') {
+      router.push({ pathname: '/ranger', params: { id, etape: 'general' } });
+    }
+  }
 
   async function save(write: () => Promise<void>) {
     try {
@@ -99,7 +106,7 @@ export default function BookPage() {
           {book.genre !== null && <Label>{book.genre}</Label>}
           <StatusPicker
             value={book.status}
-            onChange={(status) => void save(() => setStatus(db, id, status, new Date()))}
+            onChange={(status) => void save(() => changeStatus(status))}
           />
           <BookTimer bookId={id} />
           <ReadingForm

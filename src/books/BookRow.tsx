@@ -9,20 +9,37 @@ const MIN_HEIGHT = 88;
 // Line heights of Body (title) and Muted (author).
 const TEXT_HEIGHT = 25 + 22;
 
-/** The list needs the height of a row before drawing it; it follows the system font size. */
-export function rowHeight(fontScale: number): number {
-  return Math.max(MIN_HEIGHT, Math.ceil(TEXT_HEIGHT * fontScale) + space.m);
+/**
+ * The list needs the height of a row before drawing it; it follows the system font size.
+ * `extra` is the line height of what is written under the author.
+ */
+export function rowHeight(fontScale: number, extra = 0): number {
+  return Math.max(MIN_HEIGHT, Math.ceil((TEXT_HEIGHT + extra) * fontScale) + space.m);
 }
 
-type Props = { id: string; title: string; author: string; cover: string | null; height: number };
+function openBook(id: string) {
+  router.push({ pathname: '/livre/[id]', params: { id } });
+}
+
+type Props = {
+  id: string;
+  title: string;
+  author: string;
+  cover: string | null;
+  height: number;
+  /** Opens the book by default. */
+  onPress?: (id: string) => void;
+};
 
 /** Takes plain values, not the book: reading the list again does not render every row again. */
-export const BookRow = memo(function BookRow({ id, title, author, cover, height }: Props) {
+export const BookRow = memo(function BookRow({
+  id, title, author, cover, height, onPress = openBook,
+}: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={author === '' ? title : `${title}, ${author}`}
-      onPress={() => router.push({ pathname: '/livre/[id]', params: { id } })}
+      onPress={() => onPress(id)}
       style={[styles.row, { height }]}
     >
       <Cover name={cover} title={title} width={48} />

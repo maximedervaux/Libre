@@ -64,20 +64,21 @@ export async function updateBook(db: Db, id: string, input: BookInput): Promise<
   );
 }
 
-/** Setting the status the book already has changes nothing. */
-export async function setStatus(db: Db, id: string, status: Status, now: Date): Promise<void> {
+/** Setting the status the book already has changes nothing. Tells whether it changed. */
+export async function setStatus(db: Db, id: string, status: Status, now: Date): Promise<boolean> {
   if (status === 'finished') {
-    await db.runAsync(
+    const finished = await db.runAsync(
       "UPDATE books SET status = 'finished', finishedAt = ? WHERE id = ? AND status != 'finished'",
       now.toISOString(), id,
     );
-    return;
+    return finished.changes > 0;
   }
   // Leaving "finished" drops the finish date and every ranking.
-  await db.runAsync(
+  const { changes } = await db.runAsync(
     'UPDATE books SET status = ?, finishedAt = NULL, overallRank = NULL, genreRank = NULL, rankedAt = NULL WHERE id = ? AND status != ?',
     status, id, status,
   );
+  return changes > 0;
 }
 
 /** Readings, notes and timer follow through ON DELETE CASCADE. */

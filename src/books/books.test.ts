@@ -56,8 +56,8 @@ test('terminer puis reprendre un livre', async () => {
 
 test('terminer un livre déjà terminé ne change rien', async () => {
   const { id } = await addBook(db, camus, now);
-  await setStatus(db, id, 'finished', now);
-  await setStatus(db, id, 'finished', new Date('2027-01-01T00:00:00Z'));
+  expect(await setStatus(db, id, 'finished', now)).toBe(true);
+  expect(await setStatus(db, id, 'finished', new Date('2027-01-01T00:00:00Z'))).toBe(false);
   expect((await getBook(db, id))?.finishedAt).toBe(now.toISOString());
 });
 
