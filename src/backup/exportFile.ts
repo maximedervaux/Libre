@@ -3,13 +3,21 @@ import { isRecord } from '../shared/guards';
 
 const DAY_MS = 86_400_000;
 
+function deleteOld(exports: Directory, now: Date): void {
+  try {
+    for (const old of exports.list()) {
+      if (now.getTime() - Number(old.name) > DAY_MS) old.delete();
+    }
+  } catch {
+    // Nothing more to do: a leftover file is only wasted space.
+  }
+}
+
 /** A folder for each export: an app may still be sending the previous one, of the same name. */
 export async function writeToCache(text: string, name: string, now: Date): Promise<File> {
   const exports = new Directory(Paths.cache, 'exports');
   exports.create({ intermediates: true, idempotent: true });
-  for (const old of exports.list()) {
-    if (now.getTime() - Number(old.name) > DAY_MS) old.delete();
-  }
+  deleteOld(exports, now);
   const folder = new Directory(exports, String(now.getTime()));
   folder.create({ idempotent: true });
   const file = new File(folder, name);

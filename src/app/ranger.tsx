@@ -66,6 +66,8 @@ export default function PlaceBook() {
 function PlaceForm({ book, scope, books }: Placement) {
   const db = useSQLiteContext();
   const [ids, setIds] = useState(() => books.map((other) => other.id));
+  /** A row is dragged or settling: `ids` is not yet the order on screen. */
+  const [moving, setMoving] = useState(false);
   const [openedAt] = useState(() => performance.now());
   const { busy, once } = useOnce();
   // Going back while saving would show the ranking tab without this change.
@@ -96,13 +98,13 @@ function PlaceForm({ book, scope, books }: Placement) {
       </Label>
       <Title numberOfLines={1} adjustsFontSizeToFit>Où le placer ?</Title>
       <View style={styles.list}>
-        <RankingList books={books} highlightedId={book.id} onReorder={setIds} />
+        <RankingList books={books} highlightedId={book.id} onReorder={setIds} onMoving={setMoving} />
       </View>
       <View style={styles.actions}>
-        <Button label="Plus tard" disabled={busy} onPress={() => next(() => Promise.resolve())} />
+        <Button label="Plus tard" disabled={busy || moving} onPress={() => next(() => Promise.resolve())} />
         <Button
           label="Valider"
-          disabled={busy}
+          disabled={busy || moving}
           onPress={() => next(() => saveRanking(db, scope, ids, new Date()))}
         />
       </View>

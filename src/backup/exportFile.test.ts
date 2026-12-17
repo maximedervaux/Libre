@@ -4,6 +4,7 @@ import { saveToFolder, writeToCache } from './exportFile';
 const mockDisk = new Map<string, string | null>();
 const mockPick = jest.fn<Promise<unknown>, []>();
 let mockWriteFails = false;
+let mockDeleteFails = false;
 
 jest.mock('expo-file-system', () => {
   class Entry {
@@ -18,6 +19,7 @@ jest.mock('expo-file-system', () => {
       return mockDisk.get(this.uri)?.length ?? 0;
     }
     delete() {
+      if (mockDeleteFails) throw new Error('locked');
       for (const uri of mockDisk.keys()) if (uri.startsWith(this.uri)) mockDisk.delete(uri);
     }
   }
@@ -55,6 +57,7 @@ const files = () => [...mockDisk].filter(([, text]) => text !== null);
 beforeEach(() => {
   mockDisk.clear();
   mockWriteFails = false;
+  mockDeleteFails = false;
   mockPick.mockReset().mockResolvedValue(new Directory('docs'));
 });
 
@@ -68,6 +71,12 @@ test('les exports de plus d’un jour sont effacés', async () => {
   await writeToCache('a', name, now);
   await writeToCache('b', name, new Date('2026-12-18T10:00:01Z'));
   expect(files().map(([, text]) => text)).toEqual(['b']);
+});
+test('un ancien export impossible à effacer n’empêche pas le nouveau', async () => {
+  await writeToCache('a', name, now);
+  mockDeleteFails = true;
+  await writeToCache('b', name, new Date('2026-12-18T10:00:01Z'));
+  expect(files().map(([, text]) => text)).toEqual(['a', 'b']);
 });
 
 const read = () => Promise.resolve('données');

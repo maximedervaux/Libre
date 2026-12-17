@@ -35,7 +35,7 @@ export default function NewBook() {
 function NewBookForm({ isbn }: { isbn: string | null }) {
   const db = useSQLiteContext();
   const [lookup, setLookup] = useState<Lookup | null>(null);
-  /** Corrected during the search: its answer is about another book. */
+  /** Another ISBN was in the field when the answer came: it is about another book. */
   const [corrected, setCorrected] = useState(false);
 
   useEffect(() => {
@@ -72,14 +72,15 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
               entrance="scan"
             />
           </View>
-          {/* Always as high as the longest message: the form must not jump under the finger. */}
+          {/* Always as high as the tallest message: the form must not jump under the finger. */}
           <View>
             <View
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={styles.hidden}
             >
-              <Muted style={styles.message}>{MESSAGES.notFound}</Muted>
+              <Muted style={styles.reserved}>{MESSAGES.notFound}</Muted>
+              <Muted style={styles.reserved}>{MESSAGES.unavailable}</Muted>
             </View>
             <Muted
               accessible={message !== ''}
@@ -94,8 +95,9 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
       <BookForm
         initial={initial}
         isbnEditable
-        onIsbnEdit={() => {
-          if (lookup === null) setCorrected(true);
+        onIsbnEdit={(typed) => {
+          // An answer already shown stays.
+          if (lookup === null || corrected) setCorrected(normalizeIsbn(typed) !== isbn);
         }}
         onSubmit={async (values) => {
           const { id, existing } = await addBook(db, values, new Date());
@@ -111,5 +113,7 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
 const styles = StyleSheet.create({
   stage: { height: 380, alignItems: 'center', justifyContent: 'center' },
   message: { textAlign: 'center' },
-  hidden: { opacity: 0 },
+  // Side by side, each as wide as the screen: the row is as high as the taller one.
+  hidden: { opacity: 0, flexDirection: 'row' },
+  reserved: { width: '100%', textAlign: 'center' },
 });

@@ -2,6 +2,7 @@ import { type ReactElement, useCallback, useEffect, useRef, useState } from 'rea
 import { AccessibilityInfo, type FlatList, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
+import { scheduleOnRN } from 'react-native-worklets';
 import { rowHeight } from '../books/BookRow';
 import type { Book } from '../books/books';
 import { space } from '../shared/theme';
@@ -12,6 +13,8 @@ type Props = {
   books: Book[];
   highlightedId?: string;
   onReorder: (ids: string[]) => void;
+  /** True from the start of a drag until its new order, if any, was given to `onReorder`. */
+  onMoving?: (moving: boolean) => void;
   onRemove?: (id: string) => void;
   header?: ReactElement;
   footer?: ReactElement;
@@ -21,7 +24,7 @@ type Props = {
 const OPAQUE = { opacity: 1 };
 
 export function RankingList({
-  books, highlightedId, onReorder, onRemove, header, footer, empty,
+  books, highlightedId, onReorder, onMoving, onRemove, header, footer, empty,
 }: Props) {
   // The order on screen changes at once, without waiting for the database.
   const [shown, setShown] = useState({ source: books, items: books });
@@ -104,7 +107,19 @@ export function RankingList({
       keyExtractor={(book) => book.id}
       renderItem={renderBook}
       getItemLayout={rowLayout}
-      onReorder={({ from, to }) => move(from, to)}
+      onDragStart={() => {
+        'worklet';
+        if (onMoving) scheduleOnRN(onMoving, true);
+      }}
+      onDragEnd={({ from, to }) => {
+        'worklet';
+        // Otherwise `onReorder` follows, once the row has settled.
+        if (onMoving && from === to) scheduleOnRN(onMoving, false);
+      }}
+      onReorder={({ from, to }) => {
+        move(from, to);
+        onMoving?.(false);
+      }}
       cellAnimations={OPAQUE}
       // @ts-expect-error The library uses the builder class, but its type now names the one of the hooks.
       panGesture={pan}

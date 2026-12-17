@@ -14,7 +14,7 @@ type Props = {
   isbnEditable: boolean;
   /** Saves then leaves the screen. A rejection is shown under the form. */
   onSubmit: (values: BookValues) => Promise<void>;
-  onIsbnEdit?: () => void;
+  onIsbnEdit?: (isbn: string) => void;
 };
 
 export function BookForm({ initial, isbnEditable, onSubmit, onIsbnEdit }: Props) {
@@ -55,7 +55,7 @@ export function BookForm({ initial, isbnEditable, onSubmit, onIsbnEdit }: Props)
           value={values.isbn}
           onChangeText={(isbn) => {
             change({ isbn });
-            onIsbnEdit?.();
+            onIsbnEdit?.(isbn);
           }}
           autoCapitalize="characters"
           autoCorrect={false}
