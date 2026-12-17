@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openBook } from '../books/BookRow';
 import { Bookmark } from '../notes/Bookmark';
+import { formatPlace, type Note } from '../notes/notes';
 import { space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Cover } from '../shared/ui/Cover';
@@ -10,6 +11,12 @@ import type { CurrentBook } from './activity';
 
 const COVER_WIDTH = 144;
 const TEXT_WIDTH = 160;
+
+/** The whole card is one button: its label replaces every text inside. */
+function labelOf(title: string, author: string, bookmark: Note | null): string {
+  const place = bookmark ? [`Repère : ${formatPlace(bookmark)}`, bookmark.text] : [];
+  return [title, author, ...place].filter((part) => part !== '').join(', ');
+}
 
 export function CurrentBooks({ books }: { books: CurrentBook[] }) {
   // With a large system font, the text goes under the cover instead of being squeezed.
@@ -21,7 +28,7 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
         <View key={id} style={styles.book}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={author === '' ? title : `${title}, ${author}`}
+            accessibilityLabel={labelOf(title, author, bookmark)}
             onPress={() => openBook(id)}
             style={styles.summary}
           >

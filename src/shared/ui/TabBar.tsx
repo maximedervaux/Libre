@@ -18,6 +18,10 @@ export function TabBar({ state, descriptors, navigateToTab, insets }: BottomTabB
             style={styles.tab}
           >
             <Body
+              // Like the tab bars of iOS and Android, which do not follow the largest fonts.
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={[
                 secondary && styles.secondary,
                 focused && styles.active,

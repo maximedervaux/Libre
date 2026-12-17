@@ -49,7 +49,7 @@ export default function Library() {
   const header = (
     <View style={styles.header}>
       <View style={styles.heading}>
-        <Title>Bibliothèque</Title>
+        <Title numberOfLines={1} adjustsFontSizeToFit>Bibliothèque</Title>
         <Button label="Ajouter" onPress={() => router.push('/scan')} />
       </View>
       {books && books.length > 0 && (
