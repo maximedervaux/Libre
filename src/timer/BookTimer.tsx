@@ -11,7 +11,7 @@ export function BookTimer({ bookId }: { bookId: string }) {
   const { timer } = useTimer();
   if (timer?.bookId !== bookId) return <ReadButton bookId={bookId} />;
   return (
-    <Card>
+    <Card tone="peach">
       <TimerControls timer={timer} />
     </Card>
   );
@@ -42,5 +42,7 @@ function ReadButton({ bookId }: { bookId: string }) {
     setStarting(false);
   }
 
-  return <Button label="Lire" disabled={starting} onPress={() => void read()} />;
+  return (
+    <Button label="Lire" tone="filled" icon="play" disabled={starting} onPress={() => void read()} />
+  );
 }

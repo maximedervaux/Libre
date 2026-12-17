@@ -3,10 +3,20 @@ import { StyleSheet, View } from 'react-native';
 import { space } from '../theme';
 import { Label } from './Text';
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+type Props = {
+  title: string;
+  children: ReactNode;
+  /** A round button at the end of the title line. */
+  action?: ReactNode;
+};
+
+export function Section({ title, children, action }: Props) {
   return (
     <View style={styles.section}>
-      <Label accessibilityRole="header">{title}</Label>
+      <View style={styles.heading}>
+        <Label accessibilityRole="header">{title}</Label>
+        {action}
+      </View>
       {children}
     </View>
   );
@@ -14,4 +24,5 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 const styles = StyleSheet.create({
   section: { gap: space.s, marginTop: space.m },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

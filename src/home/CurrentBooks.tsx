@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openBook } from '../books/BookRow';
 import { Bookmark } from '../notes/Bookmark';
 import { formatPlace, type Note } from '../notes/notes';
+import { AddTimeButton } from '../readings/AddTimeButton';
 import { space } from '../shared/theme';
-import { Button } from '../shared/ui/Button';
 import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
 import { BookTimer } from '../timer/BookTimer';
@@ -43,7 +43,7 @@ export function CurrentBooks({ books }: { books: CurrentBook[] }) {
             </View>
           </Pressable>
           <BookTimer bookId={id} />
-          <Button label="Noter un temps" onPress={() => openBook(id)} />
+          <AddTimeButton bookId={id} />
         </View>
       ))}
     </View>

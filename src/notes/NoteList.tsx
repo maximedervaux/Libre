@@ -1,14 +1,25 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { colors, space } from '../shared/theme';
-import { Button } from '../shared/ui/Button';
+import { IconButton } from '../shared/ui/IconButton';
+import { Section } from '../shared/ui/Section';
 import { Body, Muted } from '../shared/ui/Text';
 import { formatPlace, type Note } from './notes';
 
 /** `navigate`, unlike `push`, opens the note once on a double tap. */
 export function NoteList({ bookId, notes }: { bookId: string; notes: Note[] }) {
   return (
-    <View style={styles.list}>
+    <Section
+      title="Notes"
+      action={
+        <IconButton
+          icon="plus"
+          label="Ajouter une note"
+          tone="outlined"
+          onPress={() => router.navigate({ pathname: '/note', params: { bookId } })}
+        />
+      }
+    >
       {notes.length === 0 && <Muted>Aucune note.</Muted>}
       {notes.map((note) => {
         const place = formatPlace(note);
@@ -27,16 +38,11 @@ export function NoteList({ bookId, notes }: { bookId: string; notes: Note[] }) {
           </Pressable>
         );
       })}
-      <Button
-        label="Ajouter une note"
-        onPress={() => router.navigate({ pathname: '/note', params: { bookId } })}
-      />
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.s },
   row: {
     minHeight: 44,
     justifyContent: 'center',

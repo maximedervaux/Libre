@@ -7,7 +7,8 @@ type Props = {
   /** Read by screen readers: the button shows no text. */
   label: string;
   onPress: () => void;
-  tone?: 'filled' | 'outlined';
+  /** Bare: no outline, for a small action repeated down a list. */
+  tone?: 'filled' | 'outlined' | 'bare';
   disabled?: boolean;
 };
 
@@ -25,10 +26,11 @@ export function IconButton({ icon, label, onPress, tone = 'filled', disabled }: 
       style={({ pressed }) => [
         styles.button,
         filled && styles.filled,
+        tone === 'bare' && styles.bare,
         { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 },
       ]}
     >
-      <Icon name={icon} color={filled ? colors.paper : colors.ink} />
+      <Icon name={icon} color={filled ? colors.paper : colors.ink} size={tone === 'bare' ? 18 : 22} />
     </Pressable>
   );
 }
@@ -44,4 +46,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filled: { backgroundColor: colors.ink },
+  bare: { borderWidth: 0 },
 });

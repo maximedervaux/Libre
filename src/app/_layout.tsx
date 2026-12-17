@@ -35,6 +35,16 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
+            <Stack.Screen
+              name="temps"
+              options={{
+                presentation: 'formSheet',
+                sheetAllowedDetents: 'fitToContents',
+                sheetGrabberVisible: true,
+                sheetCornerRadius: 24,
+                headerShown: false,
+              }}
+            />
           </Stack>
         </TimerProvider>
       </SQLiteProvider>

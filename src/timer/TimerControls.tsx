@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { formatMinutes } from '../shared/dates';
 import { fonts, space } from '../shared/theme';
-import { Button } from '../shared/ui/Button';
+import { IconButton } from '../shared/ui/IconButton';
 import { Body } from '../shared/ui/Text';
 import { elapsed, formatElapsed, type Timer } from './timer';
 import { useTimer } from './TimerProvider';
@@ -13,9 +13,11 @@ const MIN_WIDTH = 96;
 type Props = { timer: Timer; title?: string };
 
 export function TimerControls({ timer, title }: Props) {
-  const { pause, resume } = useTimer();
+  const { pause, resume, discard } = useTimer();
   // Room for "10:00:00" at any font size: below it, the buttons go to their own line.
   const minWidth = MIN_WIDTH * useWindowDimensions().fontScale;
+  /** Not a state: two quick taps would open two alerts on iOS. */
+  const asking = useRef(false);
 
   async function attempt(action: () => Promise<void>) {
     try {
@@ -30,6 +32,26 @@ export function TimerControls({ timer, title }: Props) {
     router.navigate('/seance'); // unlike `push`, a double tap opens it once
   }
 
+  function confirmCancel() {
+    if (asking.current) return;
+    asking.current = true;
+    const answered = () => {
+      asking.current = false;
+    };
+    Alert.alert('Annuler cette lecture ?', 'Le temps mesuré ne sera pas enregistré.', [
+      { text: 'Continuer la lecture', style: 'cancel', onPress: answered },
+      {
+        text: 'Annuler la lecture',
+        style: 'destructive',
+        onPress: () => {
+          answered();
+          void attempt(discard);
+        },
+      },
+    ]);
+  }
+
+  const running = timer.runningSince !== null;
   return (
     <View style={styles.controls}>
       <View style={[styles.reading, { minWidth }]}>
@@ -37,12 +59,18 @@ export function TimerControls({ timer, title }: Props) {
         <Elapsed timer={timer} />
       </View>
       <View style={styles.actions}>
-        {timer.runningSince === null ? (
-          <Button label="Reprendre" onPress={() => void attempt(resume)} />
-        ) : (
-          <Button label="Pause" onPress={() => void attempt(pause)} />
-        )}
-        <Button label="Terminer" onPress={() => void attempt(end)} />
+        <IconButton
+          icon={running ? 'pause' : 'play'}
+          label={running ? 'Mettre en pause' : 'Reprendre la lecture'}
+          onPress={() => void attempt(running ? pause : resume)}
+        />
+        <IconButton
+          icon="square"
+          label="Terminer la lecture"
+          tone="outlined"
+          onPress={() => void attempt(end)}
+        />
+        <IconButton icon="x" label="Annuler la lecture" tone="outlined" onPress={confirmCancel} />
       </View>
     </View>
   );
@@ -81,5 +109,5 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s },
   reading: { flexGrow: 1, flexShrink: 1, flexBasis: MIN_WIDTH },
   elapsed: { fontFamily: fonts.mono },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  actions: { flexDirection: 'row', gap: space.s },
 });
