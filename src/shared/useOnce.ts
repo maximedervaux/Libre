@@ -1,25 +1,25 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
-/**
- * For an action that ends by leaving the screen: runs it once, and again only if it failed.
- * The state alone comes too late: two quick taps can both run before the next render.
- */
-export function useOnce() {
-  const locked = useRef(false);
-  const [busy, setBusy] = useState(false);
-
-  async function once(action: () => Promise<void>, onFailure: () => void) {
-    if (locked.current) return;
-    locked.current = true;
-    setBusy(true);
+/** Not a state: two quick taps can both run before the next render. */
+export function createOnce(onBusy: (busy: boolean) => void) {
+  let locked = false;
+  return async function once(action: () => Promise<void>, onFailure: () => void) {
+    if (locked) return;
+    locked = true;
+    onBusy(true);
     try {
       await action();
     } catch {
-      locked.current = false;
-      setBusy(false);
+      locked = false;
+      onBusy(false);
       onFailure();
     }
-  }
+  };
+}
 
+/** For an action that ends by leaving the screen: runs it once, and again only if it failed. */
+export function useOnce() {
+  const [busy, setBusy] = useState(false);
+  const [once] = useState(() => createOnce(setBusy));
   return { busy, once };
 }

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
@@ -10,6 +10,7 @@ import { leave } from '../shared/leave';
 import { Button } from '../shared/ui/Button';
 import { Empty } from '../shared/ui/Empty';
 import { Screen } from '../shared/ui/Screen';
+import { useLeaveGuard } from '../shared/useLeaveGuard';
 import { useOnce } from '../shared/useOnce';
 import { useQuery } from '../shared/useQuery';
 
@@ -58,34 +59,18 @@ function NoteForm({ bookId, note }: { bookId: string; note: Note | null }) {
   const [fields, setFields] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const { busy, once } = useOnce();
-  const [leaving, setLeaving] = useState(false);
   const edited =
     fields.text !== initial.text ||
     fields.page !== initial.page ||
     fields.chapter !== initial.chapter;
 
-  const allowLeaving = usePreventRemove(edited && !leaving, ({ repeat }) => {
-    if (busy) return; // the screen leaves by itself once saved
-    Alert.alert('Abandonner les modifications ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Abandonner',
-        style: 'destructive',
-        onPress: () => {
-          setLeaving(true);
-          repeat();
-        },
-      },
-    ]);
-  });
+  const leaveNow = useLeaveGuard(edited, busy);
 
   function close(write: () => Promise<void>, failure: string) {
     void once(
       async () => {
         await write();
-        setLeaving(true);
-        allowLeaving();
-        leave();
+        leaveNow();
       },
       () => Alert.alert(failure),
     );
