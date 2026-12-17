@@ -1,0 +1,50 @@
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { openBook } from '../books/BookRow';
+import { Bookmark } from '../notes/Bookmark';
+import { space } from '../shared/theme';
+import { Button } from '../shared/ui/Button';
+import { Cover } from '../shared/ui/Cover';
+import { Body, Muted } from '../shared/ui/Text';
+import { BookTimer } from '../timer/BookTimer';
+import type { CurrentBook } from './activity';
+
+const COVER_WIDTH = 144;
+const TEXT_WIDTH = 160;
+
+export function CurrentBooks({ books }: { books: CurrentBook[] }) {
+  // With a large system font, the text goes under the cover instead of being squeezed.
+  const flexBasis = TEXT_WIDTH * useWindowDimensions().fontScale;
+  if (books.length === 0) return <Muted>Aucun livre en cours. Prenez votre temps.</Muted>;
+  return (
+    <View style={styles.books}>
+      {books.map(({ book: { id, title, author, cover }, bookmark }) => (
+        <View key={id} style={styles.book}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={author === '' ? title : `${title}, ${author}`}
+            onPress={() => openBook(id)}
+            style={styles.summary}
+          >
+            <Cover name={cover} title={title} width={COVER_WIDTH} />
+            <View style={[styles.text, { flexBasis }]}>
+              <View>
+                <Body numberOfLines={3}>{title}</Body>
+                {author !== '' && <Muted numberOfLines={2}>{author}</Muted>}
+              </View>
+              {bookmark && <Bookmark note={bookmark} />}
+            </View>
+          </Pressable>
+          <BookTimer bookId={id} />
+          <Button label="Noter un temps" onPress={() => openBook(id)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  books: { gap: space.l },
+  book: { gap: space.s },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, paddingBottom: space.s },
+  text: { flexGrow: 1, flexShrink: 1, gap: space.m },
+});

@@ -2,6 +2,10 @@ const MONTHS = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
   'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
 ];
+const SHORT_MONTHS = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+];
 const MAX_MINUTES = 24 * 60;
 
 /** Day on the phone's calendar, as YYYY-MM-DD: the only date format stored for a reading. */
@@ -27,6 +31,11 @@ export function isValidDate(value: string): boolean {
 export function formatDate(value: string): string {
   const [year = 0, month = 0, day = 0] = value.split('-').map(Number);
   return `${day === 1 ? '1er' : day} ${MONTHS[month - 1] ?? ''} ${year}`;
+}
+
+/** Expects a valid date. */
+export function shortMonth(value: string): string {
+  return SHORT_MONTHS[Number(value.slice(5, 7)) - 1] ?? '';
 }
 
 /** Whole minutes, from 1 to a full day. */

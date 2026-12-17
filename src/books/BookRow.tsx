@@ -17,7 +17,7 @@ export function rowHeight(fontScale: number, extra = 0): number {
   return Math.max(MIN_HEIGHT, Math.ceil((TEXT_HEIGHT + extra) * fontScale) + space.m);
 }
 
-function openBook(id: string) {
+export function openBook(id: string) {
   router.push({ pathname: '/livre/[id]', params: { id } });
 }
 
