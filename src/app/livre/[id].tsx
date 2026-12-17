@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Book3D } from '../../book3d/Book3D';
 import { Halo } from '../../book3d/Halo';
@@ -37,8 +37,10 @@ export default function BookPage() {
   const { reload: reloadTimer } = useTimer();
   const book = data?.book;
 
+  const triedCover = useRef<string | null>(null);
   useEffect(() => {
-    if (!book) return;
+    if (!book || triedCover.current === book.id) return;
+    triedCover.current = book.id; // once per opening, not on every reload
     void ensureCover(db, book).then((saved) => {
       if (saved) reload();
     });
