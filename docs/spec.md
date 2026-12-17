@@ -1,0 +1,134 @@
+# Libre : spec v1
+
+> **Libre.** Vos livres. Aucun compte. Aucun abonnement. Aucun serveur.
+
+## But
+
+Une app mobile légère et belle pour scanner ses livres papier, les retrouver, noter son temps de lecture, prendre des notes et classer ses lectures. On ne lit pas de livres dans l'app.
+
+L'idée graphique : le calme d'une liseuse, réveillé par des animations modernes. Un livre scanné apparaît en 3D, comme si on le tenait.
+
+## Principes
+
+- **Aucun compte, aucun serveur à nous, aucune pub, aucun suivi.** Les données restent sur le téléphone.
+- **Gratuite**, sans fonction payante.
+- **Utilisable hors ligne.** Seules la recherche d'un livre et sa couverture ont besoin d'internet. Seul l'ISBN est alors envoyé, à Open Library.
+- **Légère et fluide** : pas de fonction ni de dépendance qui ne serve pas la v1.
+
+## Un livre
+
+- **Identifiant** : son ISBN-13. Un livre sans ISBN reçoit un identifiant local, invisible pour l'utilisateur.
+- **Infos** : titre, auteur, couverture, genre.
+- **État** : à lire, en cours ou terminé. Un livre ajouté est « à lire ».
+- Titre, auteur et genre restent modifiables. L'ISBN ne l'est pas.
+
+## Navigation
+
+Trois onglets :
+
+1. **Accueil**, l'onglet principal, ouvert au lancement.
+2. **Bibliothèque**.
+3. **Classement**, visuellement plus discret que les deux autres.
+
+La sauvegarde s'ouvre depuis une icône discrète de l'accueil.
+
+## Fonctionnalités
+
+### 1. Accueil
+- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » qui lance le minuteur, et « Noter un temps ».
+- **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche.
+- **Vue annuelle** : une petite case par jour sur les douze derniers mois, une colonne par semaine, comme sur GitHub. Plus on a lu, plus la case est foncée, en nuances d'encre : 0, 1 à 14, 15 à 29, 30 à 59, 60 minutes et plus. Elle défile horizontalement et s'ouvre sur aujourd'hui. Toucher une case affiche le jour et les minutes lues.
+- **Bilan** : livres terminés cette année et au total.
+- **Activité récente** : les dix dernières actions (livre ajouté, lecture notée, note écrite, livre terminé, livre classé). Toucher une ligne ouvre le livre.
+
+### 2. Bibliothèque
+- Tous les livres, avec couverture, titre et auteur ; le dernier ajouté en premier.
+- Recherche par titre ou auteur, sans tenir compte des accents ni des majuscules. Filtre par état.
+- « Ajouter » ouvre directement le scanner.
+- Supprimer un livre, après confirmation, supprime aussi ses lectures, ses notes, sa couverture et sa place dans les classements.
+
+### 3. Ajouter un livre
+- Scanner le code-barres (EAN-13 commençant par 978 ou 979).
+- Récupérer titre, auteur, genre et couverture sur Open Library. La couverture est enregistrée sur le téléphone.
+- Le livre apparaît en 3D. L'utilisateur vérifie, corrige et enregistre.
+- Livre introuvable, hors ligne, sans réponse après 10 secondes ou caméra refusée : saisie manuelle (titre obligatoire ; auteur, genre et ISBN facultatifs). Un ISBN à 10 chiffres ou avec tirets est accepté.
+- ISBN déjà présent : ouvrir la fiche existante, ne pas créer de doublon.
+
+### 4. Genre
+- Un seul genre par livre.
+- L'app en propose un, déduit des sujets d'Open Library : Roman, Science-fiction, Fantasy, Policier, Horreur, BD et manga, Jeunesse, Poésie, Théâtre, Biographie, Essai.
+- Sans certitude, elle ne propose rien plutôt que de se tromper. L'utilisateur choisit alors d'un geste, ou laisse vide.
+- Il peut créer un genre en tapant son nom, à l'endroit où il le choisit. Pas d'écran de gestion.
+
+### 5. Fiche et temps de lecture
+- Le livre en 3D, que l'on fait tourner au doigt.
+- Changer l'état du livre.
+- Deux façons de noter son temps :
+  - **À la main** : « Aujourd'hui, j'ai lu X min ». La date peut être changée pour un jour passé.
+  - **Au minuteur** : « Lire », « Pause », « Reprendre », « Terminer ».
+- Le minuteur continue quand le téléphone est verrouillé ou l'app fermée : on le lance, on verrouille, on lit son livre papier. Il repose sur l'heure de départ enregistrée, pas sur une tâche de fond.
+- Un seul minuteur à la fois, visible depuis les trois onglets.
+- À la fin, l'app montre la durée, modifiable avant d'enregistrer, pour corriger un oubli. Elle propose aussi de noter où l'on s'est arrêté. La séance compte pour le jour où elle a commencé.
+- Noter une lecture sur un livre « à lire » le passe « en cours ».
+- Le total et l'historique ; une entrée peut être supprimée.
+
+### 6. Notes et repère
+- Plusieurs notes par livre : ajouter, modifier, supprimer.
+- Une note contient quelques mots, une page, un chapitre, ou les trois. Au moins un des trois est rempli. Le chapitre est un texte libre (« 12 » ou « La plage »).
+- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche en haut de la fiche et sur l'accueil, pour reprendre facilement après une pause.
+
+### 7. Classement
+- Seuls les livres terminés se classent. Pas d'étoiles.
+- **Quand un livre passe à « terminé »**, l'app demande où le placer :
+  1. dans le classement général ;
+  2. puis dans le classement de son genre, s'il en a un. La place proposée suit le classement général, et reste libre.
+- On place le livre en le glissant ; les autres s'écartent et il vient se ranger entre eux.
+- Chaque étape peut être passée. Un livre non classé reste proposé dans l'onglet Classement.
+- L'onglet affiche le classement général et un classement par genre, tous réordonnables en glissant.
+- Retirer un livre d'un classement ne le supprime pas de la bibliothèque. S'il change de genre, il quitte le classement de l'ancien. S'il n'est plus « terminé », il quitte tous les classements.
+
+### 8. Sauvegarde
+- Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone.
+- Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
+- Les couvertures ne sont pas dans le fichier ; elles sont retéléchargées quand c'est possible.
+
+## Charte graphique
+
+- **Base liseuse** : fond crème type papier, texte encre presque noir, police à empattements pour les titres et les textes, beaucoup d'espace. L'interface elle-même n'a pas de couleur vive.
+- **La couleur vient des livres** : derrière un livre en 3D, un halo dégradé à grain, tiré de sa couverture.
+- **Typographie** : très gros titres et très gros chiffres, petits libellés techniques en capitales espacées. Cartes simples aux coins arrondis, sans ombre portée.
+- **Livre en 3D** : couverture réelle, dos et tranche de pages créés par l'app, car seule la couverture avant est disponible. Sans couverture, une couverture typographique avec titre et auteur.
+- **Mouvement** : réservé aux moments qui comptent, c'est-à-dire le scan, l'ouverture d'une fiche, le rangement dans un classement. Le reste est sobre et immédiat. Si le téléphone demande de réduire les animations, elles sont remplacées par un fondu.
+- **Écrans vides** : ils assument le vide, dans l'esprit « il n'y a rien, et c'est voulu ».
+- Contraste du texte d'au moins 4,5:1.
+- **Logo** : fourni par Maxime. En attendant, le mot « Libre » en police de titre.
+
+Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres et chiffres, les cartes arrondies, les dégradés à grain et les petits libellés techniques ; pas les fonds de couleur vive.
+
+## Technique
+
+- Expo et TypeScript, iOS et Android, un seul code.
+- Développement dans Expo Go : uniquement des bibliothèques compatibles avec Expo Go. SDK 58, la version prise en charge par l'Expo Go de l'App Store (58.0.9, vérifié le 17/12/2026).
+- Node 26 (LTS).
+- Données dans SQLite (`expo-sqlite`), scan avec `expo-camera`, animations avec `react-native-reanimated`.
+- Pas de moteur 3D : le livre est fait de faces placées en perspective. Essai concluant le 17/12/2026 dans Expo Go, sur simulateur iPhone et émulateur Android.
+- Interface en français.
+
+### Code
+- **Éclaté et lisible** : un dossier par domaine (livres, lectures, notes, genres, classements, sauvegarde), un fichier par responsabilité, des noms explicites. Les écrans affichent ; la logique et le SQL vivent ailleurs. Viser moins de 150 lignes par fichier.
+- **Tout est typé** : TypeScript strict, `any` et les conversions forcées interdits par le linter. Toute donnée extérieure (Open Library, fichier importé) est validée avant d'être typée.
+- **Vérifié automatiquement** : types, linter et tests passent avant chaque commit.
+- Tests sur la logique : ISBN, réponses Open Library, genres, base de données, minuteur, statistiques, classements, export/import.
+
+### Performance
+- Animations et gestes à 60 images par seconde, calculés hors du fil JavaScript.
+- Bibliothèque fluide avec 1 000 livres : liste virtualisée, couvertures affichées en petite taille.
+- Aucun écran n'attend le réseau pour s'afficher.
+
+## Hors périmètre v1
+
+- **IA (v2)** : aide à la compréhension et suggestions de livres, avec la clé API de l'utilisateur. Désactivée par défaut ; l'app reste complète sans elle.
+- Boutons du minuteur sur l'écran verrouillé : ils demandent du code natif, incompatible avec Expo Go.
+- Lecture d'EPUB ou de PDF, compte, synchronisation, statistiques au-delà de l'accueil, rappels, mode sombre.
+- Bouton de don dans l'app : en v1, le lien de don est sur la page de téléchargement.
+- Publication sur les stores.
