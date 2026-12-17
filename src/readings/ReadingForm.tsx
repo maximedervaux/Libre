@@ -6,6 +6,7 @@ import { colors, fonts, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { Body, Muted } from '../shared/ui/Text';
+import { useOnce } from '../shared/useOnce';
 
 type Props = {
   /** A rejection is shown in the form, which keeps what was typed. */
@@ -18,8 +19,8 @@ export function ReadingForm({ onSubmit }: Props) {
   const [pastDay, setPastDay] = useState<Date | null>(null);
   /** When the picker was opened, null while it is closed. */
   const [openedAt, setOpenedAt] = useState<Date | null>(null);
-  const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { busy, once } = useOnce(true);
   const minutes = parseMinutes(text);
 
   // Stable callbacks: on Android, new ones would open the dialog again.
@@ -33,20 +34,19 @@ export function ReadingForm({ onSubmit }: Props) {
     [close],
   );
 
-  async function submit() {
-    if (minutes === null || saving) return;
-    setSaving(true);
+  function submit() {
+    if (minutes === null) return;
     setFailed(false);
-    try {
-      await onSubmit(toLocalDate(pastDay ?? new Date()), minutes);
-      Keyboard.dismiss();
-      setText('');
-      setPastDay(null);
-      close();
-    } catch {
-      setFailed(true);
-    }
-    setSaving(false);
+    void once(
+      async () => {
+        await onSubmit(toLocalDate(pastDay ?? new Date()), minutes);
+        Keyboard.dismiss();
+        setText('');
+        setPastDay(null);
+        close();
+      },
+      () => setFailed(true),
+    );
   }
 
   return (
@@ -59,7 +59,7 @@ export function ReadingForm({ onSubmit }: Props) {
           accessibilityLabel="Minutes lues"
           value={text}
           onChangeText={setText}
-          onSubmitEditing={() => void submit()}
+          onSubmitEditing={submit}
           keyboardType="number-pad"
           // The number pad hides "Noter" and has no return key on iOS: this adds one above it.
           returnKeyType="done"
@@ -98,8 +98,8 @@ export function ReadingForm({ onSubmit }: Props) {
         />
         <Button
           label="Noter"
-          disabled={minutes === null || saving}
-          onPress={() => void submit()}
+          disabled={minutes === null || busy}
+          onPress={submit}
         />
       </View>
     </Card>

@@ -5,6 +5,7 @@ import { colors, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Field } from '../shared/ui/Field';
 import { Muted } from '../shared/ui/Text';
+import { useOnce } from '../shared/useOnce';
 import { type BookValues, withEdits } from './bookValues';
 
 type Props = {
@@ -17,24 +18,23 @@ type Props = {
 
 export function BookForm({ initial, isbnEditable, onSubmit }: Props) {
   const [edits, setEdits] = useState<Partial<BookValues>>({});
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { busy, once } = useOnce();
   const values = withEdits(initial, edits);
 
   function change(patch: Partial<BookValues>) {
     setEdits((current) => ({ ...current, ...patch }));
   }
 
-  async function submit() {
-    setSaving(true);
+  function submit() {
     setError(null);
-    try {
-      await onSubmit(values);
-    } catch (reason) {
-      Keyboard.dismiss(); // it could hide the message
-      setError(reason instanceof Error ? reason.message : 'L’enregistrement a échoué.');
-      setSaving(false);
-    }
+    void once(
+      () => onSubmit(values),
+      (reason) => {
+        Keyboard.dismiss(); // it could hide the message
+        setError(reason instanceof Error ? reason.message : 'L’enregistrement a échoué.');
+      },
+    );
   }
 
   return (
@@ -63,7 +63,7 @@ export function BookForm({ initial, isbnEditable, onSubmit }: Props) {
           {error}
         </Muted>
       )}
-      <Button label="Enregistrer" disabled={saving} onPress={() => void submit()} />
+      <Button label="Enregistrer" disabled={busy} onPress={submit} />
     </View>
   );
 }
