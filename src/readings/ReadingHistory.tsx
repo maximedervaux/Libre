@@ -1,17 +1,20 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { formatDate, formatMinutes } from '../shared/dates';
 import { colors, space } from '../shared/theme';
+import { Button } from '../shared/ui/Button';
 import { Body, Muted } from '../shared/ui/Text';
 import type { Reading } from './readings';
 
 /** The next row slides under the finger: a double tap must not delete it too. */
 const DOUBLE_TAP_MS = 600;
+const LATEST = 10;
 
 type Props = { readings: Reading[]; onDelete: (id: number) => void };
 
 export function ReadingHistory({ readings, onDelete }: Props) {
   const locked = useRef(false);
+  const [all, setAll] = useState(false);
 
   function remove(id: number) {
     if (locked.current) return;
@@ -27,7 +30,7 @@ export function ReadingHistory({ readings, onDelete }: Props) {
   return (
     <View>
       <Body>Total : {formatMinutes(total)}</Body>
-      {readings.map(({ id, date, minutes }) => (
+      {(all ? readings : readings.slice(0, LATEST)).map(({ id, date, minutes }) => (
         <View key={id} style={styles.row}>
           <View style={styles.entry}>
             <Body>{formatMinutes(minutes)}</Body>
@@ -43,6 +46,11 @@ export function ReadingHistory({ readings, onDelete }: Props) {
           </Pressable>
         </View>
       ))}
+      {!all && readings.length > LATEST && (
+        <View style={styles.more}>
+          <Button label="Tout afficher" onPress={() => setAll(true)} />
+        </View>
+      )}
     </View>
   );
 }
@@ -57,6 +65,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.rule,
   },
   entry: { flex: 1 },
+  more: { marginTop: space.m },
   delete: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   danger: { color: colors.danger },
