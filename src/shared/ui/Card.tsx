@@ -1,17 +1,37 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { colors, space } from '../theme';
+import { Image, StyleSheet, View } from 'react-native';
+import grain from '../../../assets/grain.png';
+import { type Accent, accents, colors, space, sunset } from '../theme';
 
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+type Props = {
+  children: ReactNode;
+  /** A soft grainy colour instead of the outline. Text on it stays ink. */
+  tone?: Accent | 'sunset';
+};
+
+export function Card({ children, tone }: Props) {
+  if (!tone) return <View style={[styles.card, styles.outlined]}>{children}</View>;
+  return (
+    <View
+      style={[
+        styles.card,
+        styles.toned,
+        tone === 'sunset'
+          ? { experimental_backgroundImage: sunset }
+          : { backgroundColor: accents[tone] },
+      ]}
+    >
+      <Image source={grain} resizeMode="repeat" style={styles.grain} />
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: space.m,
-    gap: space.s,
-    borderWidth: 1,
-    borderColor: colors.rule,
-    borderRadius: 20,
-  },
+  card: { padding: space.m, gap: space.s, borderRadius: 20 },
+  outlined: { borderWidth: 1, borderColor: colors.rule },
+  toned: { overflow: 'hidden' },
+  // Larger than any card, which cuts it: Android repeats whole tiles only, and a stretched image
+  // draws its tile once.
+  grain: { position: 'absolute', top: 0, left: 0, width: 1024, height: 1024, opacity: 0.5 },
 });

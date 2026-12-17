@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getBook } from '../books/books';
 import type { Db } from '../shared/db';
-import { colors, space } from '../shared/theme';
+import { accents, space } from '../shared/theme';
 import { useQuery } from '../shared/useQuery';
 import type { Timer } from './timer';
 import { TimerControls } from './TimerControls';
@@ -28,8 +28,7 @@ const styles = StyleSheet.create({
   bar: {
     paddingHorizontal: space.m,
     paddingVertical: space.s,
-    backgroundColor: colors.paper,
-    borderTopWidth: 1,
-    borderTopColor: colors.rule,
+    borderRadius: 24,
+    backgroundColor: accents.peach,
   },
 });

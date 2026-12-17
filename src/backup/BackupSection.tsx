@@ -6,6 +6,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { listBooks } from '../books/books';
 import { reloadCovers } from '../books/covers';
 import { toLocalDate } from '../shared/dates';
+import { useTabLock } from '../shared/tabLock';
 import { space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Muted } from '../shared/ui/Text';
@@ -49,6 +50,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
   const { busy, once } = useOnce(true);
   const [replacing, setReplacing] = useState(false);
   useLeaveGuard(false, replacing);
+  useTabLock(replacing);
 
   async function backupText(now: Date) {
     return JSON.stringify(await createBackup(db, now));
@@ -102,6 +104,8 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     <View style={styles.section}>
       <Button
         label="Exporter mes données"
+        tone="filled"
+        icon="share"
         disabled={busy}
         onPress={() =>
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))

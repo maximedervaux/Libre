@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 import { listBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
 import { CurrentBooks } from '../../home/CurrentBooks';
-import { ProfileLink } from '../../profile/ProfileLink';
 import { minutesByDate, mondayOf, weekDays } from '../../readings/stats';
 import { WeekChart } from '../../readings/WeekChart';
 import { formatMinutes, toLocalDate } from '../../shared/dates';
@@ -41,7 +39,6 @@ export default function Home() {
   if (data.isEmpty) {
     return (
       <Screen scroll>
-        <ProfileLink />
         <Empty>Il n’y a rien ici. C’est voulu.</Empty>
         <Button label="Ajouter un livre" onPress={() => router.push('/scan')} />
       </Screen>
@@ -49,10 +46,7 @@ export default function Home() {
   }
   return (
     <Screen scroll>
-      <View style={styles.header}>
-        <Title>Libre</Title>
-        <ProfileLink />
-      </View>
+      <Title>Libre</Title>
       <CurrentBooks books={data.current} />
       <Section title="Cette semaine">
         <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.weekTotal)}</Hero>
@@ -64,7 +58,3 @@ export default function Home() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center' },
-});

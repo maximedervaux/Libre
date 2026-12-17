@@ -1,0 +1,21 @@
+import Feather from '@expo/vector-icons/Feather';
+import { colors } from '../theme';
+
+/** The icons of the app: the only file that knows the icon library. */
+export type IconName = 'home' | 'book-open' | 'bar-chart-2' | 'user' | 'share';
+
+type Props = { name: IconName; color?: string; size?: number };
+
+/** Decorative: what it means is said by the label of its button. */
+export function Icon({ name, color = colors.ink, size = 22 }: Props) {
+  return (
+    <Feather
+      name={name}
+      color={color}
+      size={size}
+      allowFontScaling={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
+}
