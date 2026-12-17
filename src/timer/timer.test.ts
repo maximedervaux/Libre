@@ -81,9 +81,17 @@ test('enregistrement refusé : le minuteur reste', async () => {
 });
 test('abandonner n’enregistre rien', async () => {
   await startTimer(db, book, at('10:00:00'));
-  await discardTimer(db);
+  await discardTimer(db, at('10:00:00').toISOString());
   expect(await getTimer(db)).toBeNull();
   expect(await listReadings(db, book)).toEqual([]);
+});
+test('abandonner ne touche pas un minuteur lancé depuis', async () => {
+  await startTimer(db, book, at('10:00:00'));
+  const seen = (await getTimer(db))!.startedAt;
+  await finishTimer(db, 5, at('10:05:00'));
+  await startTimer(db, other, at('10:06:00'));
+  await discardTimer(db, seen);
+  expect((await getTimer(db))!.bookId).toBe(other);
 });
 test('supprimer le livre arrête son minuteur', async () => {
   await startTimer(db, book, at('10:00:00'));

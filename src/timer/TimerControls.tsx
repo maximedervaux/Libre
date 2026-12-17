@@ -39,13 +39,14 @@ export function TimerControls({ timer, title }: Props) {
       asking.current = false;
     };
     Alert.alert('Annuler cette lecture ?', 'Le temps mesuré ne sera pas enregistré.', [
-      { text: 'Continuer la lecture', style: 'cancel', onPress: answered },
+      { text: 'Continuer', style: 'cancel', onPress: answered },
       {
-        text: 'Annuler la lecture',
+        // Short: Android cuts longer buttons at large font sizes. The title says what is cancelled.
+        text: 'Annuler',
         style: 'destructive',
         onPress: () => {
           answered();
-          void attempt(discard);
+          void attempt(() => discard(timer.startedAt));
         },
       },
     ]);

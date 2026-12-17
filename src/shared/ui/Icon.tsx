@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { View } from 'react-native';
 import { colors } from '../theme';
 
 /** The icons of the app: the only file that knows the icon library. */
@@ -8,16 +9,21 @@ export type IconName =
 
 type Props = { name: IconName; color?: string; size?: number };
 
-/** Decorative: what it means is said by the label of its button. */
+/**
+ * Decorative: what it means is said by the label of its button. In a box of its own size, so that
+ * nothing moves when the icon font arrives.
+ */
 export function Icon({ name, color = colors.ink, size = 22 }: Props) {
   return (
-    <Feather
-      name={name}
-      color={color}
-      size={size}
-      allowFontScaling={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-    />
+    <View style={{ width: size, height: size }}>
+      <Feather
+        name={name}
+        color={color}
+        size={size}
+        allowFontScaling={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+    </View>
   );
 }

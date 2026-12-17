@@ -19,14 +19,16 @@ test('un autre jour reste le jour choisi', () => {
   expect(dayOf({ day: '2026-11-02' }, afterMidnight)).toBe('2026-11-02');
 });
 
-test('le jour pris dans le calendrier redevient « Aujourd’hui » ou « Hier »', () => {
-  expect(dayChoice(new Date(2026, 11, 17, 8), lateEvening)).toBe('today');
-  expect(dayChoice(new Date(2026, 11, 16, 8), lateEvening)).toBe('yesterday');
+test('le jour pris dans le calendrier reste cette date, même aujourd’hui ou hier', () => {
+  expect(dayChoice(new Date(2026, 11, 17, 8), lateEvening)).toEqual({ day: '2026-12-17' });
+  expect(dayChoice(new Date(2026, 11, 16, 8), lateEvening)).toEqual({ day: '2026-12-16' });
   expect(dayChoice(new Date(2026, 11, 2, 8), lateEvening)).toEqual({ day: '2026-12-02' });
+  // Picked before midnight, saved after: the date does not move.
+  expect(dayOf(dayChoice(new Date(2026, 11, 17, 8), lateEvening), afterMidnight)).toBe('2026-12-17');
 });
 
-test('un jour futur ne peut pas être choisi', () => {
-  expect(dayChoice(new Date(2026, 11, 20), lateEvening)).toBe('today');
+test('un jour futur ne peut pas être choisi : il devient la date du jour', () => {
+  expect(dayChoice(new Date(2026, 11, 20), lateEvening)).toEqual({ day: '2026-12-17' });
 });
 
 test('durée : une pastille, ou le champ libre dans les limites', () => {

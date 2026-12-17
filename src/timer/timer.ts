@@ -56,8 +56,9 @@ export async function finishTimer(db: Db, minutes: number, now: Date): Promise<v
   });
 }
 
-export async function discardTimer(db: Db): Promise<void> {
-  await db.runAsync('DELETE FROM timer');
+/** Only the timer started at `startedAt`: a timer started since is left alone. */
+export async function discardTimer(db: Db, startedAt: string): Promise<void> {
+  await db.runAsync('DELETE FROM timer WHERE startedAt = ?', startedAt);
 }
 
 /** In milliseconds. A clock moved back adds nothing, and takes nothing away. */

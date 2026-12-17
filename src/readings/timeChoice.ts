@@ -16,13 +16,14 @@ export function dayOf(choice: DayChoice, now: Date): string {
   return choice.day;
 }
 
-/** A day picked in the calendar. A future day, which the calendar forbids, counts as today. */
+/**
+ * A day picked in the calendar stays that date, even today's or yesterday's. A future day, which
+ * the calendar forbids, becomes today's date.
+ */
 export function dayChoice(picked: Date, now: Date): DayChoice {
   const day = toLocalDate(picked);
   const today = toLocalDate(now);
-  if (day >= today) return 'today';
-  if (day === addDays(today, -1)) return 'yesterday';
-  return { day };
+  return { day: day > today ? today : day };
 }
 
 export function minutesOf(choice: DurationChoice, typed: string): number | null {

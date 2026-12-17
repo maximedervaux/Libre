@@ -14,9 +14,10 @@ import { useTimer } from './TimerProvider';
 
 const LONG_SESSION_MINUTES = 3 * 60;
 
-type Props = { bookId: string; title: string; measured: number };
+/** `startedAt` names the timer shown: abandoning never stops another. */
+type Props = { bookId: string; title: string; measured: number; startedAt: string };
 
-export function SessionForm({ bookId, title, measured }: Props) {
+export function SessionForm({ bookId, title, measured, startedAt }: Props) {
   const db = useSQLiteContext();
   const { finish, discard } = useTimer();
   const [text, setText] = useState(String(measured));
@@ -56,7 +57,7 @@ export function SessionForm({ bookId, title, measured }: Props) {
   function abandon() {
     void once(
       async () => {
-        await discard();
+        await discard(startedAt);
         leaveNow();
       },
       () => Alert.alert('Le minuteur n’a pas pu être arrêté.'),

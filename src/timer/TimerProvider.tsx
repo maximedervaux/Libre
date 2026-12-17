@@ -14,7 +14,8 @@ type TimerActions = {
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   finish: (minutes: number) => Promise<void>;
-  discard: () => Promise<void>;
+  /** Only the timer started at `startedAt`, the one the reader saw. */
+  discard: (startedAt: string) => Promise<void>;
   /** For a change made elsewhere: book deleted, backup restored. */
   reload: () => Promise<void>;
 };
@@ -43,7 +44,7 @@ function createActions(db: Db, deliver: (outcome: Outcome) => void): TimerAction
     pause: () => run(() => pauseTimer(db, new Date())),
     resume: () => run(() => resumeTimer(db, new Date())),
     finish: (minutes) => run(() => finishTimer(db, minutes, new Date())),
-    discard: () => run(() => discardTimer(db)),
+    discard: (startedAt) => run(() => discardTimer(db, startedAt)),
     reload: () => run(() => Promise.resolve()),
   };
 }

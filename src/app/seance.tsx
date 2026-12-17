@@ -19,6 +19,7 @@ async function loadSession(db: Db) {
       bookId: book.id,
       title: book.title,
       measured: sessionMinutes(elapsed(timer, new Date())),
+      startedAt: timer.startedAt,
     }
   );
 }

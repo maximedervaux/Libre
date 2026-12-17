@@ -40,7 +40,12 @@ export function ReadingHistory({ readings, onDelete }: Props) {
             <Body>{formatMinutes(minutes)}</Body>
             <Muted>{formatDate(date)}</Muted>
           </View>
-          <IconButton icon="trash-2" label="Supprimer ce temps" tone="bare" onPress={() => remove(id)} />
+          <IconButton
+            icon="trash-2"
+            label={`Supprimer ${formatMinutes(minutes)} du ${formatDate(date)}`}
+            tone="bare"
+            onPress={() => remove(id)}
+          />
         </View>
       ))}
       {!all && readings.length > LATEST && (
