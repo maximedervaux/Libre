@@ -103,6 +103,12 @@ export async function savedCover(db: Db, id: string): Promise<string | null | un
   return row?.cover;
 }
 
+/** Without loading them: the home screen only needs to know if the library is empty. */
+export async function hasBooks(db: Db): Promise<boolean> {
+  const row = await db.getFirstAsync<{ found: number }>('SELECT EXISTS (SELECT 1 FROM books) AS found');
+  return row?.found === 1;
+}
+
 export function listBooks(db: Db): Promise<Book[]> {
   return db.getAllAsync<Book>('SELECT * FROM books ORDER BY addedAt DESC, rowid DESC');
 }

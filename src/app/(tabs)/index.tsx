@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
-import { listBooks } from '../../books/books';
+import { hasBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
 import { CurrentBooks } from '../../home/CurrentBooks';
@@ -20,12 +20,12 @@ import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 
 async function loadHome(db: Db) {
   const today = toLocalDate(new Date());
-  const [books, current, minutes, activity] = await Promise.all([
-    listBooks(db), listCurrentBooks(db), minutesByDate(db, mondayOf(today)), listActivity(db),
+  const [anyBook, current, minutes, activity] = await Promise.all([
+    hasBooks(db), listCurrentBooks(db), minutesByDate(db, mondayOf(today)), listActivity(db),
   ]);
   const week = weekDays(today);
   return {
-    isEmpty: books.length === 0,
+    isEmpty: !anyBook,
     current,
     minutes,
     week,

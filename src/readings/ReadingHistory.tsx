@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { formatDate, formatMinutes } from '../shared/dates';
 import { colors, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
@@ -27,6 +27,13 @@ export function ReadingHistory({ readings, onDelete }: Props) {
     onDelete(id);
   }
 
+  function confirmRemoval(id: number) {
+    Alert.alert('Supprimer ce temps ?', undefined, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: () => remove(id) },
+    ]);
+  }
+
   const total = readings.reduce((sum, reading) => sum + reading.minutes, 0);
   return (
     <Section title="Temps de lecture">
@@ -44,7 +51,7 @@ export function ReadingHistory({ readings, onDelete }: Props) {
             icon="trash-2"
             label={`Supprimer ${formatMinutes(minutes)} du ${formatDate(date)}`}
             tone="bare"
-            onPress={() => remove(id)}
+            onPress={() => confirmRemoval(id)}
           />
         </View>
       ))}

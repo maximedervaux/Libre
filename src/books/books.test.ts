@@ -1,6 +1,6 @@
 import { openTestDb } from '../test/openTestDb';
 import type { Db } from '../shared/db';
-import { addBook, deleteBook, getBook, isbnOf, listBooks, setStatus, updateBook } from './books';
+import { addBook, deleteBook, getBook, hasBooks, isbnOf, listBooks, setStatus, updateBook } from './books';
 
 const now = new Date('2026-12-17T10:00:00Z');
 const camus = { title: ' L’étranger ', author: ' Albert Camus ', genre: 'Roman', isbn: '2-07-036002-4' };
@@ -86,4 +86,10 @@ test('supprimer un livre supprime lectures, notes et minuteur', async () => {
   await deleteBook(db, id);
   for (const table of ['books', 'readings', 'notes', 'timer'])
     expect(await db.getAllAsync(`SELECT * FROM ${table}`)).toEqual([]);
+});
+
+test('savoir s’il y a des livres sans tous les charger', async () => {
+  expect(await hasBooks(db)).toBe(false);
+  await addBook(db, plain('A'), now);
+  expect(await hasBooks(db)).toBe(true);
 });
