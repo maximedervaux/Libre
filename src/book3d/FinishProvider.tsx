@@ -6,7 +6,7 @@ import type { AchievementId } from '../achievements/catalog';
 import { computeUnlocked } from '../achievements/compute';
 import type { Db } from '../shared/db';
 import { useReloadOnReturn } from '../shared/useReloadOnReturn';
-import { chosenFinish, DEFAULT_FINISH, type Finish, type FinishPart, setFinish } from './finish';
+import { chosenFinish, DEFAULT_FINISH, type Finish, type FinishPart, sameWorn, setFinish } from './finish';
 
 type FinishState = {
   finish: Finish;
@@ -52,7 +52,10 @@ function createActions(db: Db, deliver: (worn: Worn) => void) {
 export function FinishProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [worn, setWorn] = useState<Worn>({ finish: DEFAULT_FINISH, unlocked: new Set() });
-  const [actions] = useState(() => createActions(db, setWorn));
+  // An unchanged read keeps the same state: no new context value, no book redrawn.
+  const [actions] = useState(() =>
+    createActions(db, (next) => setWorn((previous) => (sameWorn(previous, next) ? previous : next))),
+  );
   useEffect(() => actions.reload(), [actions]);
   useReloadOnReturn(actions.reload);
 

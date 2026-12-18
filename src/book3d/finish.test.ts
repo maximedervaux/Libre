@@ -1,8 +1,8 @@
-import type { AchievementId } from '../achievements/catalog';
+import { ACHIEVEMENTS, type AchievementId } from '../achievements/catalog';
 import type { Db } from '../shared/db';
 import { getSetting, setSetting } from '../shared/settings';
 import { openTestDb } from '../test/openTestDb';
-import { chosenFinish, DEFAULT_FINISH, finishOptions, setFinish } from './finish';
+import { chosenFinish, DEFAULT_FINISH, finishOptions, sameWorn, setFinish } from './finish';
 
 let db: Db;
 beforeEach(async () => {
@@ -59,4 +59,17 @@ test('les choix possibles, dans l’ordre du catalogue, avec leur succès', () =
   ]);
   expect(finishOptions('ribbon').map(({ id }) => id))
     .toEqual(['red', 'tricolor', 'midnight', 'sage', 'gold']);
+});
+
+test('sameWorn : rien de changé, ou la tranche, le ruban, un succès', () => {
+  const worn = (edge: 'paper' | 'marbled', ribbon: 'none' | 'red', ids: AchievementId[]) => ({
+    finish: { edge, ribbon }, unlocked: new Set(ids),
+  });
+  const [first, second] = ACHIEVEMENTS.map(({ id }) => id);
+  if (!first || !second) throw new Error('catalog');
+  expect(sameWorn(worn('paper', 'none', [first]), worn('paper', 'none', [first]))).toBe(true);
+  expect(sameWorn(worn('paper', 'none', [first]), worn('marbled', 'none', [first]))).toBe(false);
+  expect(sameWorn(worn('paper', 'none', [first]), worn('paper', 'red', [first]))).toBe(false);
+  expect(sameWorn(worn('paper', 'none', [first]), worn('paper', 'none', [first, second]))).toBe(false);
+  expect(sameWorn(worn('paper', 'none', [first]), worn('paper', 'none', [second]))).toBe(false);
 });

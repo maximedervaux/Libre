@@ -47,3 +47,12 @@ function owned<T extends string>(
 export async function setFinish<P extends FinishPart>(db: Db, part: P, id: Finish[P]): Promise<void> {
   await setSetting(db, KEYS[part], id === DEFAULT_FINISH[part] ? null : id);
 }
+
+/** Same edge, same ribbon, same achievements unlocked: nothing for a book to redraw. */
+export function sameWorn(
+  a: { finish: Finish; unlocked: Set<AchievementId> },
+  b: { finish: Finish; unlocked: Set<AchievementId> },
+): boolean {
+  if (a.finish.edge !== b.finish.edge || a.finish.ribbon !== b.finish.ribbon) return false;
+  return a.unlocked.size === b.unlocked.size && [...a.unlocked].every((id) => b.unlocked.has(id));
+}
