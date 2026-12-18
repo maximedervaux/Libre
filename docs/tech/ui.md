@@ -16,7 +16,7 @@ Source : [src/shared/theme.ts](../../src/shared/theme.ts). Mode clair seulement 
 | `faded` | `#776E65` | barres des autres jours dans `WeekChart` |
 | `levels` | `#EBE3D3`, `#F0C48E`, `#E59A58`, `#CC6A2C`, `#9C4116` | vue annuelle, niveaux 0 à 4 |
 
-Couleurs écrites hors du thème : `#EFE6D2` (tranche des pages, `BookFace`), `rgba(31, 27, 22, 0.6)` (masque de `CoverCamera`), `rgba(247,242,231,…)` (dégradé du `Halo`, doit finir exactement sur `paper`), `white` (titre du dos).
+Couleurs écrites hors du thème : `#EFE6D2` (tranche en papier, `Edge`), les couleurs de finition (voir « Finitions »), `rgba(31, 27, 22, 0.6)` (masque de `CoverCamera`), `rgba(31, 27, 22, 0.4)` (fond de `AchievementSheet`), `rgba(247,242,231,…)` (dégradé du `Halo`, doit finir exactement sur `paper`), `white` (titre du dos).
 
 ### `accents` (aplats doux, toujours sous du texte encre)
 
@@ -27,7 +27,7 @@ Couleurs écrites hors du thème : `#EFE6D2` (tranche des pages, `BookFace`), `r
 | `butter` | `#F4DF9C` |
 | `sage` | `#C6D7B6` |
 
-`sunset` = `linear-gradient(160deg, lavender 0%, peach 100%)`, utilisé via `experimental_backgroundImage` (cartes « Cette semaine » et « En tout »). Une ou deux couleurs par écran. Sur un aplat, écrire à l'encre : `Muted` et `Label` sont trop pâles, on leur passe `style={{ color: colors.ink }}`.
+`sunset` = `linear-gradient(160deg, lavender 0%, peach 100%)`, utilisé via `experimental_backgroundImage` (cartes « Cette semaine » et « En tout »). Une ou deux couleurs par écran. Règle de l'Accueil : il porte déjà la carte « Cette semaine » en `sunset`, donc `NextReadCard` (« Que lire ensuite ? ») est une carte **simple** (bord `rule`, sans `tone`, sans grain) et n'apparaît qu'avec une clé, un modèle et 3 livres. Sur `/recommandations`, la seule couleur est le beurre des `SuggestionCard`. Sur un aplat, écrire à l'encre : `Muted` et `Label` sont trop pâles, on leur passe `style={{ color: colors.ink }}`.
 
 ### Contrastes testés ([theme.test.ts](../../src/shared/theme.test.ts))
 
@@ -97,10 +97,44 @@ Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre d
 
 Fichiers : [src/book3d/](../../src/book3d/). Pas de moteur 3D.
 
-- Quatre faces sœurs (`back`, `pages`, `spine`, `front`), chacune un `Animated.View` positionné en absolu avec sa propre matrice 4×4 calculée par `faceTransform(face, pose, flatten)` (worklet). Une face est cachée (`opacity 0`) quand sa normale ne regarde pas la caméra.
+- Cinq faces sœurs (`ribbon`, `back`, `pages`, `spine`, `front`), chacune un `Animated.View` positionné en absolu avec sa propre matrice 4×4 calculée par `faceTransform(face, pose, flatten)` (worklet). Une face est cachée (`opacity 0`) quand sa normale ne regarde pas la caméra.
 - Pose : distance 900, inclinaison `TILT` 0,15 rad, angle de repos `REST` 0,45 rad. Épaisseur = 0,15 × hauteur. Largeur = hauteur × ratio de l'image, borné entre 0,55 et 0,85 ; 0,66 tant que l'image n'est pas chargée.
 - **iOS** : `flatten` (profondeur aplatie), sinon le fond coupe les faces. **Android** : pas d'aplatissement, React Native décompose la matrice ; chaque face a `renderToHardwareTextureAndroid` pour éviter un filet clair aux arêtes. Chaque face déborde d'un point (`OVERLAP`).
-- Face avant : couverture typographique (encre, titre et auteur) jusqu'au chargement de l'image. Dos et tranche : encre avec la couverture floutée (`blurRadius 20`) à 35 %, titre du dos tourné à 90°. Pages : `#EFE6D2` et six filets.
+- Face avant : couverture typographique (encre, titre et auteur) jusqu'au chargement de l'image. Dos et tranche : encre avec la couverture floutée (`blurRadius 20`) à 35 %, titre du dos tourné à 90°. Pages : `Edge` (voir « Finitions »).
 - Entrée `scan` : un tour complet et une échelle de 0,6 à 1 en ressort ; entrée `open` : de 0 à `REST`. Le doigt fait tourner (0,01 rad par point) ; au lâcher, l'élan amène au tour entier le plus proche, sans rebond. Animations réduites : apparition et retour au repos en fondu.
 - `Halo` : la couverture très floutée (`blurRadius 45`), le grain, puis un `radial-gradient` qui fond vers `paper`. Rien n'est affiché tant que l'image n'est pas chargée. Le parent doit centrer ses enfants.
 - Utilisé dans `/nouveau`, `/couverture` et la fiche (`BookStage`), avec une scène de 380 et un livre de 240 de haut.
+
+### La 5e face : le ruban
+
+`ribbon` est un plan parallèle aux couvertures, à mi-épaisseur (`half = 0` dans `faceTransform`), toujours visible. Il est monté seulement si le ruban n'est pas « aucun » (`finish.ribbon !== 'none'`).
+- **Dessinée en premier**, avant `back`, `pages`, `spine`, `front` : le livre cache toujours le haut du ruban. Sur iOS, `flatten` supprime la profondeur et seul l'ordre de dessin décide de ce qui est devant : c'est cet ordre qui garde le rendu juste. Sur Android, la profondeur est gardée et l'ordre ne change rien. Ne pas la déplacer dans `Book3D` sans l'essayer sur iPhone (pas vérifié à l'écran, voir ci-dessous).
+- Sa vue mesure `height + 2 × pendant` avec `top = −pendant` (`RIBBON_HANG` = 8 % de la hauteur) : son centre reste celui du livre, donc la matrice 4×4 reste juste, et rien ne déborde (la texture matérielle Android ne coupe rien).
+- `Ribbon` : 1 ou 3 bandes (tricolore), largeur 6 % du livre, à 74 % depuis le dos (côté pages), pend de 8 % sous le livre et commence 4 % plus haut, caché dans le livre. Vu de dos, il passe à gauche.
+
+### Finitions : tranches et rubans
+
+Types et choix : [finish.ts](../../src/book3d/finish.ts) (`Finish = { edge: EdgeId | 'paper'; ribbon: RibbonId | 'none' }`). Fournisseur et recharges : [flux.md](flux.md), parcours 11. Identifiants du catalogue : `midnight` (et non `night`).
+
+| Tranche (`Edge`) | Rendu |
+|---|---|
+| `paper` (défaut) | `#EFE6D2`, six filets `rule` |
+| `marbled` (jaspée) | `#8E2F25`, 16 mouchetures `#4E1712` à positions fixes (les mêmes sur chaque livre) |
+| `blue` | `#2F4A7A` |
+| `black` | `#1F1B16` ; filets en papier à 22 % (des filets sombres y disparaîtraient) |
+| `gilded` (dorée) | `experimental_backgroundImage` `linear-gradient(180deg, #C9A227 0%, #E8CF7A 100%)` |
+
+Les filets d'une tranche colorée sont `rgba(31, 27, 22, 0.18)`.
+
+| Ruban | Bandes |
+|---|---|
+| `red` | `#9E2B25` |
+| `tricolor` | `#2B3A67`, `#F7F2E7`, `#A23B2A` |
+| `midnight` | `#23305A` |
+| `sage` | `#7E9A7A` |
+| `gold` | `#C9A227` |
+
+- Aucune de ces couleurs n'est dans `theme.ts` : ce sont des matières, pas des couleurs d'interface, et elles n'ont pas de test de contraste.
+- `Pill` accepte `disabled` (texte `muted`, `accessibilityState.disabled`) : pastilles verrouillées du `FinishPicker`.
+- Le carrousel de l'Accueil n'est pas en 3D : `BookCard` pose `Ribbon` (`tucked={false}`) sous la couverture et un liseré `Edge` de 5 pt à droite, seulement si la tranche n'est pas papier. Avec papier et aucun ruban, il est identique à la v1.
+- Vérifié à l'écran sur Android seulement. iOS (ordre de dessin du ruban, dégradé doré) : à regarder sur iPhone.

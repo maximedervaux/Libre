@@ -28,14 +28,16 @@ npm run check    # types, linter et tests, lancés aussi avant chaque commit
 
 Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 
+- `achievements/` : succès calculés et leur célébration.
+- `ai/` : assistant IA facultatif (clé, modèles, recommandations).
 - `app/` : les écrans, un fichier par route (Expo Router).
 - `backup/` : exporter et importer toutes les données en JSON.
-- `book3d/` : le livre en 3D et son halo.
+- `book3d/` : le livre en 3D, son halo, ses finitions (tranche, ruban).
 - `books/` : livres, ISBN, Open Library, BnF, couvertures, recherche.
 - `genres/` : proposer, choisir ou créer un genre.
 - `home/` : livres en cours et activité récente de l'accueil.
 - `notes/` : notes et repère de lecture.
-- `profile/` : temps total et livres terminés par genre, pour le Profil.
+- `profile/` : temps total, livres terminés par genre et choix des finitions, pour le Profil.
 - `ranking/` : classement général et par genre.
 - `readings/` : temps de lecture, graphique de la semaine, vue annuelle.
 - `shared/` : base SQLite, dates, thème et composants communs.

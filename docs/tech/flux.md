@@ -117,3 +117,60 @@ Import (« Importer une sauvegarde ») :
 2. `relinkCovers` : dans `document/covers/`, relie `<id>-web.jpg` et `<id>.jpg` aux livres du fichier (`cover IS NULL`) et efface les autres.
 3. Puis télécharge les couvertures manquantes, un livre à la fois, dans l'ordre de `listBooks`, avec une pause de 3 s après chaque livre qui a interrogé le web (`saved` ou `missing`). Open Library refuse au-delà d'environ 100 couvertures en 5 minutes.
 4. Arrêt discret si un site répond 403 ou 429 (`refused`), si un autre import commence (compteur `runs`) ou sur une erreur. Ouvrir un livre rattrape sa couverture.
+
+## 9. Premier lancement
+
+| Étape | Ce qui se passe | Fichiers |
+|---|---|---|
+| 1 | `TabsLayout` lit `onboarded` (`useQuery`). Sans réponse : `null` (papier). Sans le réglage : `<Redirect href="/bienvenue" />`. Un lien profond vers un autre écran saute cette étape (voir [architecture.md](architecture.md)). | `app/(tabs)/_layout.tsx` |
+| 2 | `/bienvenue` : quatre pages en défilement horizontal paginé (`pages.ts`), `CarouselDots`. « Passer » (pages 1 à 3) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
+| 3 | « Scanner mon premier livre » et « Plus tard » : `setSetting('onboarded', '1')`, puis `dismissTo('/')`, puis `push('/scan')` pour le scan. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
+| 4 | Échec de l'écriture : verrou levé, alerte « La présentation n'a pas pu se fermer. », le réglage n'est pas posé. | idem |
+| 5 | Le Profil : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène au Profil. | `app/(tabs)/profil.tsx` |
+
+## 10. Succès : calculer, puis célébrer
+
+1. L'Accueil lit `newlyUnlocked(db, now)` dans `loadHome` : `computeUnlocked` moins `celebrated`, dans l'ordre du catalogue.
+2. `AchievementSheet` (`Modal` transparent) s'ouvre seulement si l'Accueil a le focus (`useIsFocused`) et que les données sont lues. Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
+3. « Plus tard » et le retour Android : `markCelebrated(db, ids)` (union avec l'existant, ordre du catalogue ; un succès perdu puis regagné n'est pas montré deux fois). « Essayer » : `choose` la récompense du premier succès (voir 11), puis célèbre. Un échec d'écriture donne une alerte et la feuille reviendra.
+4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` juste après `restoreBackup`, onglets encore verrouillés. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
+5. Profil : `AchievementList` (« N sur 9 », condition en gris pour un verrouillé, libellés lecteur d'écran « débloqué » / « verrouillé »).
+6. Une base remplie avec `celebrated` vide (mise à jour d'une installation existante) donne une seule feuille « 9 succès débloqués ».
+
+## 11. Finitions
+
+État : `finishEdge` et `finishRibbon` dans `settings`, + `unlocked`. Le contexte `FinishProvider` ([FinishProvider.tsx](../../src/book3d/FinishProvider.tsx)) enveloppe le `Stack` : une lecture pour tous les livres, jamais une par livre.
+
+- Lecture (`createActions.read`) : `computeUnlocked` puis `chosenFinish`. Seule la dernière lecture est livrée (compteur `latest`), sinon une ancienne annulerait un choix qui vient d'être fait. Une erreur est avalée : les livres gardent leur finition.
+- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil et du Profil (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
+- **Repli** : `chosenFinish` ne rend un choix que si le succès qui l'offre est débloqué (`owned`). Sinon, ou si l'id est inconnu : papier / aucun. Le réglage reste stocké et revient avec le succès (un import qui retire le succès ne fait pas d'erreur).
+- `setFinish` : choisir le défaut supprime la clé.
+- `FinishPicker` (Profil) : un aperçu `Book3D` du livre en cours le plus récent (sinon un livre « Libre »), deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, débloquée par Cent heures ». Un échec d'écriture : alerte.
+- `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.
+
+## 12. Clé d'IA : vérifier, enregistrer, supprimer
+
+Fichiers : `ai/AiSection.tsx`, `ai/KeyForm.tsx`, `ai/keyStore.ts`, `ai/models.ts`. Écran dans le Profil, section « Assistant IA (facultatif) ».
+
+| Étape | Ce qui se passe |
+|---|---|
+| 1 | Sans clé : `KeyForm`, trois `Pill` (Anthropic par défaut, Google Gemini, OpenAI), champ masqué. `cleanKey` (12 caractères, sans espace) sinon « Cette clé semble incomplète. » |
+| 2 | « Vérifier » (`useOnce`) : `listModels(provider, key)` demande la liste des modèles. C'est la vérification. Échec : message fixe (`aiMessage`), rien n'est écrit. |
+| 3 | `defaultModel` : Anthropic = `claude-opus-5-5`, sinon le premier `claude-opus-…`, sinon le premier ; Gemini = le premier « pro », sinon le premier ; OpenAI = le premier (liste déjà triée du plus récent). Liste vide : « Réponse illisible. » |
+| 4 | `saveKey` : clé dans le coffre, modèle, puis fournisseur en dernier (sans lui, `readKey` ne rend rien, même si une étape précédente a échoué). Le formulaire est vidé. |
+| 5 | Ensuite : « Fournisseur, Clé •••• 1234 » (`maskKey`), « Modèle : … » (rouvre la liste gardée en mémoire, ou la redemande), « Que lire ensuite ? » (avec un modèle et 3 livres), « Supprimer la clé ». |
+| 6 | Supprimer : confirmation, puis `deleteKey` : le coffre **d'abord**, puis `aiProvider` et `aiModel`. Si le coffre échoue, les réglages restent et le Profil montre encore la clé ; l'ordre inverse laisserait un formulaire vide sur une clé encore stockée. |
+| 7 | `loadKey` avale une erreur du coffre : une clé illisible = pas de clé, le Profil s'affiche. |
+
+## 13. Recommandations
+
+`NextReadCard` (Accueil) et `AiSection` mènent à `/recommandations` si `canRecommend` : clé **et** modèle, et au moins 3 livres (`MIN_BOOKS`). L'écran n'appelle rien à l'ouverture.
+
+1. « Me proposer des livres » → `recommend(db, proposed, { signal })` (`useOnce`).
+2. `readKey` ; absente ou sans modèle : `badKey`.
+3. `libraryDigest` : les **200** livres les plus récents (`addedAt DESC`), colonnes nommées une à une : `title`, `author`, `genre`, `status`, `overallRank`, minutes lues. Jamais les notes. `buildPrompt` fait une ligne par livre, `|` et sauts de ligne aplatis (`flat`) pour qu'un titre ne fabrique pas un champ ; la consigne dit que ce sont des données, pas des ordres.
+4. `ask` envoie à l'un des trois fournisseurs, avec la même sortie structurée (`SUGGESTIONS_SCHEMA`) : Anthropic `output_config.format` `json_schema` ; OpenAI `text.format` `json_schema` strict ; Gemini `responseMimeType` + `responseJsonSchema`. Détails : [reseau-et-vie-privee.md](reseau-et-vie-privee.md).
+5. `parseSuggestions` : jusqu'à 5 entrées valides (titre et auteur à 200 caractères, « pourquoi » à 300, coupés avec « … »). Elle écarte les livres déjà possédés **sur toute la bibliothèque** (`SELECT title, author FROM books`, pas seulement les 200 envoyés), ceux déjà proposés pendant la visite et les doublons, comparés par `normalizeText`. Un livre possédé sans auteur est écarté par son titre. Aucune entrée : `unreadable`.
+6. « Ajouter à lire » : `push('/nouveau', { titre, auteur })`, saisie manuelle sans ISBN. « D'autres idées » : même appel avec `proposed` (propositions de la visite, non enregistrées).
+7. **Annulation** : `AbortController` dans une `ref` ; quitter l'écran l'abandonne (`useEffect` de nettoyage), et une réponse arrivée après n'est pas affichée. Un `signal` déjà annulé n'envoie rien.
+8. Erreurs : `AiError` → message fixe, bouton « Réessayer ».

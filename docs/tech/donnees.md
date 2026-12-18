@@ -1,6 +1,6 @@
 # Données
 
-Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'images. Source : [src/shared/db.ts](../../src/shared/db.ts).
+Tout est sur le téléphone : une base SQLite `libre.db`, deux dossiers d'images et, pour la clé d'IA, le coffre sécurisé du système. Source : [src/shared/db.ts](../../src/shared/db.ts).
 
 ## Schéma SQLite
 
@@ -57,14 +57,64 @@ Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `no
 | `elapsedMs` | INTEGER | NOT NULL, temps lu avant la dernière pause |
 | `runningSince` | TEXT | ISO UTC ; NULL = en pause |
 
+### `settings`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `key` | TEXT | PRIMARY KEY |
+| `value` | TEXT | NOT NULL |
+
+Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (`null` si absente) et `setSetting(db, key, value)` (upsert ; `null` supprime la clé). Les clés permises sont le type `SettingKey` :
+
+| Clé | Valeur | Écrite par |
+|---|---|---|
+| `onboarded` | `'1'` ; sa seule présence compte | `bienvenue.tsx` |
+| `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
+| `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
+| `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
+| `aiProvider` | `anthropic`, `gemini` ou `openai` | `saveKey` |
+| `aiModel` | identifiant du modèle choisi | `saveKey`, `saveModel` |
+
+**Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas, le fournisseur et le modèle d'IA restent, et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
+
 ## Migrations
 
 Il n'y a pas de système de versions. `migrate(db)` exécute le script `SCHEMA` (que des `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS`) à chaque ouverture, via `SQLiteProvider onInit={migrate}`.
 
 Conséquences :
-- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit.
+- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit (c'est ainsi qu'est venue `settings`).
 - Ajouter ou changer une colonne d'une table existante : `CREATE TABLE IF NOT EXISTS` ne fait rien sur une base déjà créée. Il faut introduire un vrai mécanisme (par ex. `PRAGMA user_version` et des `ALTER TABLE` numérotés) et le tester avec `openTestDb`. Ne pas modifier une colonne dans `SCHEMA` en croyant que les téléphones existants suivront.
 - Penser aussi au format de sauvegarde (`version: 1` dans [createBackup.ts](../../src/backup/createBackup.ts)) et à `parseBackup`, qui refuse une version plus récente.
+
+## Succès : calculés, jamais stockés
+
+[compute.ts](../../src/achievements/compute.ts), `computeUnlocked(db, now)` : un `Set<AchievementId>` recalculé depuis les données à chaque appel (accueil au focus, `FinishProvider`). Rien n'est écrit : une sauvegarde importée rend donc ses succès, et un succès perdu (livre supprimé) se verrouille de nouveau. Seul `celebrated` (voir `settings`) retient ce qui a déjà été montré.
+
+Une requête de comptes (`EXISTS`, `COUNT`, `SUM`) et une lecture de `SELECT DISTINCT date FROM readings WHERE date <= ?` (jusqu'à aujourd'hui, `toLocalDate(now)`) pour « Sept sur sept » (`longestRun`, par `addDays`).
+
+| Succès | Règle SQL |
+|---|---|
+| Première page | un livre existe |
+| Cocorico | `id LIKE '9782%' OR id LIKE '97910%'` (les ids `local-…` ne comptent pas) |
+| Oiseau de nuit | `strftime('%H', createdAt, 'localtime')` hors de 4 à 22 : de 23 h incluse à 4 h exclue |
+| Le mot de la fin, Rat de bibliothèque | 1 et 10 livres `finished` |
+| Jury populaire | 3 livres avec `overallRank` ou `genreRank` non NULL |
+| Plume | 10 notes avec `trim(text) != ''` : un repère sans texte n'est pas une note |
+| Cent heures | `SUM(minutes) >= 6000` |
+
+**« Oiseau de nuit » et `'localtime'`.** `createdAt` est un instant UTC. `'localtime'` le convertit avec le fuseau du système au moment de la requête : 23 h 30 à Paris compte, hiver comme été. C'est l'exception aux règles de `dates.ts`, qui calcule en JS avec le calendrier local (`toLocalDate`). Écarts à connaître :
+- l'heure lue est celle de l'enregistrement (`createdAt`), pas le jour de lecture (`readings.date`, qui peut être celui d'une séance commencée la veille) ;
+- si l'utilisateur change de fuseau pendant que l'app tourne, SQLite peut garder l'ancien jusqu'au relancement ;
+- le calcul en JS exigerait de lire tous les `createdAt`.
+Les tests fixent `TZ=Europe/Paris` (22:00Z inclus, 21:59Z non, 02:59Z oui, 03:00Z exclu). Vérifié sur Android, pas sur iOS.
+
+## Clé d'IA : le coffre, pas SQLite
+
+La clé n'est ni dans `libre.db` ni dans la sauvegarde. [keyStore.ts](../../src/ai/keyStore.ts) la range dans `expo-secure-store` sous le nom `libre.aiKey`, avec `keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY` : lisible téléphone déverrouillé seulement, jamais dans le trousseau iCloud ni une sauvegarde du téléphone. Sur Android, le plugin `["expo-secure-store", { "faceIDPermission": false }]` d'[app.json](../../app.json) exclut aussi ces données de la sauvegarde automatique (Auto Backup) : ne pas le retirer, même si `faceIDPermission` semble n'être qu'un détail de Face ID.
+
+- Le coffre est derrière le type `Vault` (`get`, `set`, `remove`), `secureVault` par défaut ; les tests passent un faux.
+- Fournisseur et modèle sont dans `settings` (`aiProvider`, `aiModel`) ; `readKey` ne rend rien sans fournisseur connu **et** clé valide (`cleanKey` : 12 caractères au moins, sans espace).
+- Ordre d'écriture de `saveKey` : clé, modèle, puis fournisseur en dernier. Ordre de `deleteKey` : le coffre d'abord, puis les réglages (voir [flux.md](flux.md)).
 
 ## Le type `Db`
 

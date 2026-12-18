@@ -1,6 +1,6 @@
 # Réseau et vie privée
 
-Principe de la spec : aucun compte, aucun serveur à nous, aucune pub, aucun suivi. Seule la recherche d'un livre et de sa couverture utilise internet, et seul l'ISBN est envoyé.
+Principe de la spec : aucun compte, aucun serveur à nous, aucune pub, aucun suivi. Sans clé d'IA, seule la recherche d'un livre et de sa couverture utilise internet, et seul l'ISBN est envoyé. Avec une clé, la liste des livres (jamais les notes) part chez le fournisseur choisi, seulement sur demande explicite (« Me proposer des livres », « D'autres idées »).
 
 ## Toutes les requêtes sortantes
 
@@ -24,12 +24,12 @@ Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.t
 Détails :
 - `isbn` est toujours un ISBN-13 normalisé (`normalizeIsbn`), sans tiret.
 - `request` ne rejette jamais : hors ligne, statut d'erreur, réponse illisible ou délai dépassé donnent `null`, traduit en `unavailable`. Le délai couvre la requête et la lecture de la réponse (un seul `AbortController`).
-- Aucun en-tête n'est ajouté : ni clé, ni identifiant, ni cookie. Le système envoie ses en-têtes par défaut ; le serveur voit l'adresse IP du téléphone, comme pour toute requête.
+- Requêtes 1 à 6 : aucun en-tête n'est ajouté, ni clé, ni identifiant, ni cookie. Les requêtes 7 à 12 portent la clé de l'utilisateur, et seulement elle (voir plus bas). Le système envoie ses en-têtes par défaut ; le serveur voit l'adresse IP du téléphone, comme pour toute requête.
 - Les requêtes 3 et 4 en `HEAD` vérifient seulement le `content-type` (`image/…`) : les deux sites répondent une erreur quand l'image manque (`?default=false` chez Open Library, 500 à la BnF).
 - Les téléchargements (5) ne passent pas par `request` : un statut d'erreur rejette, le fichier partiel est effacé, on passe à la source suivante. 403 et 429 sont reconnus comme un refus (`isRefusal`).
 - Aucun écran n'attend le réseau pour s'afficher : le formulaire, la fiche et le livre 3D s'affichent d'abord, les réponses complètent ensuite.
 
-Ajouter une requête : passer par `request` avec un délai explicite, n'envoyer que l'ISBN, valider la réponse avant de la typer (`isRecord`, `typeof`), mettre à jour ce tableau et la spec.
+Ajouter une requête de recherche : passer par `request` avec un délai explicite, n'envoyer que l'ISBN, valider la réponse avant de la typer (`isRecord`, `typeof`), mettre à jour ce tableau et la spec.
 
 ## Clé d'IA (spec, section 12)
 
@@ -41,12 +41,18 @@ Les requêtes 10 à 12 ne partent que sur « Me proposer des livres » ou « D'a
 - Quitter l'écran pendant l'appel l'annule (`AbortSignal`).
 - La clé vit dans `expo-secure-store` (`libre.aiKey`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) ; fournisseur et modèle dans `settings` (`aiProvider`, `aiModel`), hors sauvegarde. Enregistrée seulement après une vérification réussie. [keyStore.ts](../../src/ai/keyStore.ts).
 - Les erreurs deviennent un `AiError` (`badKey`, `quota`, `offline`, `unreadable`, `refused`), puis un message fixe (`aiMessage`). Le texte d'erreur des fournisseurs n'est jamais lu ni montré : OpenAI y recopie une partie de la clé.
-- Anthropic : classes d'erreur typées du SDK (401, 403 → `badKey` ; 429, 402 → `quota` ; connexion → `offline`). Client créé avec `dangerouslyAllowBrowser: true` (clé de l'utilisateur, sur son téléphone), `maxRetries: 0`, `logLevel: 'off'`. Importé depuis `@anthropic-ai/sdk/index.js` : la version ESM casse sous Metro (imports circulaires, « Cannot read property 'BetaToolRunner' of undefined »).
+- **Ne jamais lire le texte d'une erreur** : on traduit des classes (SDK) ou des statuts, jamais un message. Voir [conventions.md](conventions.md).
+- Anthropic : classes d'erreur typées du SDK (401, 403 → `badKey` ; 429, 402 → `quota` ; connexion → `offline`). Client créé avec `dangerouslyAllowBrowser: true` (clé de l'utilisateur, sur son téléphone), `maxRetries: 0`, `logLevel: 'off'`. Importé depuis `@anthropic-ai/sdk/index.js` (la version CommonJS), pas depuis `@anthropic-ai/sdk` : sous Metro, donc dans Expo Go, la version ESM casse (imports circulaires, « Cannot read property 'BetaToolRunner' of undefined »). Les types, eux, viennent des chemins `…/resources/beta/messages/messages` (import de type, effacé à la compilation).
+- `dangerouslyAllowBrowser: true` : le SDK refuse de tourner hors d'un serveur, pour protéger la clé d'une entreprise de ses visiteurs. Ici la clé est celle de l'utilisateur, saisie sur son téléphone, et ne va qu'à Anthropic : le garde-fou n'a pas d'objet. Le commentaire du code dit la même chose.
+- `@opentelemetry/api` arrive par transitivité (dépendance du SDK, `package-lock.json`). Aucune configuration : sans fournisseur de traces enregistré, l'API est inerte et n'envoie rien. Ne pas ajouter d'exportateur.
+- Anthropic, `beta.messages.create` : la méthode bêta est nécessaire pour `betas` et `fallbacks`. `anthropicParams` n'ajoute `betas: ['server-side-fallback-2026-07-01']` et `fallbacks: 'default'` que si `acceptsFallbacks(model)` ; `effort` est toujours `'low'`. Un modèle plus ancien n'a ni l'un ni l'autre. Le délai est celui de l'appel (`timeout: 60 000`), `maxRetries: 0`.
 - OpenAI et Gemini : 401, 403 → `badKey` ; 429 → `quota` ; échec de `fetch` → `offline` ; JSON inattendu → `unreadable`. Gemini répond 400 à une clé fausse : on lit son code `API_KEY_INVALID` (champ `error.details[].reason`), jamais le message.
 
 ## Ce qui ne quitte jamais le téléphone
 
-- La base `libre.db` : livres, genres, états, lectures, notes, repères, classements, minuteur.
+- La base `libre.db` : livres, genres, états, lectures, notes, repères, classements, minuteur, réglages. Même avec une clé d'IA, **les notes ne partent pas** : `libraryDigest` nomme ses colonnes une à une, et `recommend.test.ts` / `prompt.test.ts` posent une note piège et vérifient qu'elle n'est pas dans la requête.
+- La clé d'IA, sauf vers son fournisseur : elle ne va que dans l'en-tête de la requête (`x-api-key` par le SDK, `Authorization`, `x-goog-api-key`), jamais dans une adresse. Elle n'est ni journalisée (`logLevel: 'off'`, aucun `console`), ni copiée dans un message d'erreur (`AiError` → texte fixe), ni dans la sauvegarde, ni affichée en entier (`maskKey`). Elle vit dans le coffre ([donnees.md](donnees.md)).
+- Les recommandations affichées : elles ne sont pas enregistrées.
 - Les photos de couverture (`makeDraft`, `savePhoto`) : recadrées et enregistrées localement, jamais envoyées.
 - La sauvegarde JSON : écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
 - Aucune statistique d'usage, aucun rapport de plantage, aucune bibliothèque d'analyse.
