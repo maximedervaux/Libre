@@ -96,7 +96,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 9. Sauvegarde
 - Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone. Sur Android, on peut aussi l'enregistrer dans un dossier du téléphone.
 - Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
-- Les couvertures ne sont pas dans le fichier ; elles sont retéléchargées quand c'est possible. Sur le même téléphone, celles prises en photo sont conservées.
+- Les couvertures ne sont pas dans le fichier. Sur le même téléphone, celles déjà téléchargées et celles prises en photo sont conservées ; les autres sont téléchargées peu à peu, et ouvrir un livre rattrape celles qui manquent.
 
 ## Charte graphique
 
