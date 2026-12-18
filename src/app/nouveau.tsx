@@ -18,11 +18,11 @@ import type { Db } from '../shared/db';
 import { Button } from '../shared/ui/Button';
 import { Screen } from '../shared/ui/Screen';
 
-/** The photo taken, otherwise a download. */
-async function addCover(db: Db, id: string, photo: string | null) {
+/** The photo taken, otherwise a download: of the image already found, without searching again. */
+async function addCover(db: Db, id: string, photo: string | null, found: string | null) {
   const saved = photo !== null && (await savePhoto(db, id, photo, new Date()).catch(() => false));
   const added = saved ? null : await getBook(db, id);
-  if (added) void ensureCover(db, added);
+  if (added) void ensureCover(db, added, found ?? undefined);
 }
 
 export default function NewBook() {
@@ -118,7 +118,8 @@ function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | nul
         }}
         onSubmit={async (values) => {
           const { id, existing } = await addBook(db, values, new Date());
-          if (!existing) await addCover(db, id, photo);
+          // The image found belongs to the ISBN searched, which may not be the one saved.
+          if (!existing) await addCover(db, id, photo, id === isbn ? found : null);
           router.replace({ pathname: '/livre/[id]', params: { id } });
         }}
       />

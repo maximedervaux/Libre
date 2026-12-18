@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { bnfSearches as BnfSearches, findCover as FindCover, lookupBook as LookupBook } from './lookup';
+import type * as Lookup from './lookup';
 
 const isbn = '9782017080114';
 const bnfRecord = readFileSync(join(__dirname, '../test/bnf/redRising.xml'), 'utf8');
@@ -17,9 +17,10 @@ const olBook: Answer = {
 };
 
 let calls: string[];
-let lookupBook: typeof LookupBook;
-let findCover: typeof FindCover;
-let bnfSearches: typeof BnfSearches;
+let lookupBook: typeof Lookup.lookupBook;
+let findCover: typeof Lookup.findCover;
+let bnfAddress: typeof Lookup.bnfCover;
+let knownCover: typeof Lookup.knownCover;
 
 type Source = 'olBook' | 'olCover' | 'bnfBook' | 'bnfCover';
 function sourceOf(url: string): Source {
@@ -46,7 +47,7 @@ function web(answers: Partial<Record<Source, Answer>>) {
 beforeEach(() => {
   calls = [];
   jest.resetModules(); // nothing remembered from the previous test
-  ({ lookupBook, findCover, bnfSearches } = jest.requireActual<typeof import('./lookup')>('./lookup'));
+  ({ lookupBook, findCover, bnfCover: bnfAddress, knownCover } = jest.requireActual<typeof Lookup>('./lookup'));
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -83,7 +84,6 @@ describe('findCover', () => {
     web({ olCover: IMAGE });
     expect(await findCover(isbn)).toBe(olCover);
     expect(calls).toEqual(['HEAD olCover']);
-    expect(bnfSearches()).toBe(0);
   });
 
   test.each([['absente', MISSING], ['hors ligne', OFFLINE], ['qui n’est pas une image', {}]])(
@@ -102,7 +102,7 @@ describe('findCover', () => {
   ])('aucune couverture : %s', async (_name, answers) => {
     web(answers);
     expect(await findCover(isbn)).toBeNull();
-    expect(bnfSearches()).toBe(1);
+    expect(knownCover(isbn)).toBeUndefined();
   });
 });
 
@@ -114,6 +114,21 @@ test('le livre puis sa couverture : une seule notice demandée à la BnF', async
   expect(cover).toBe(bnfCover);
   expect(await findCover(isbn)).toBe(bnfCover); // when the book is saved
   expect(calls.filter((call) => call === 'GET bnfBook')).toHaveLength(1);
+});
+
+test('l’adresse trouvée est retenue pour ce livre seulement', async () => {
+  web({ olCover: MISSING, bnfBook: { body: bnfRecord }, bnfCover: IMAGE });
+  expect(knownCover(isbn)).toBeUndefined();
+  await findCover(isbn);
+  expect(knownCover(isbn)).toBe(bnfCover);
+  expect(knownCover('9782070360024')).toBeUndefined();
+});
+
+test('l’adresse de la BnF pour un téléchargement : la notice déjà lue, sans vérifier l’image', async () => {
+  web({ olBook: { body: '{}' }, bnfBook: { body: bnfRecord } });
+  await lookupBook(isbn);
+  expect(await bnfAddress(isbn)).toBe(bnfCover);
+  expect(calls).toEqual(['GET olBook', 'GET bnfBook']);
 });
 
 test('un livre inconnu de la BnF ne lui est demandé qu’une fois', async () => {

@@ -1,94 +1,92 @@
 import type { Db } from '../shared/db';
+import { disk, File, folders, resetDisk } from '../test/memoryFileSystem';
 import { openTestDb } from '../test/openTestDb';
 import { addBook, getBook } from './books';
-import { clearCovers, reloadCovers } from './covers';
+import { reloadCovers } from './covers';
 
-jest.mock('./lookup', () => ({
-  findCover: async (isbn: string) => {
-    if (mockNeedsBnf(isbn)) mockSearches++;
-    return `https://exemple.fr/${isbn}.jpg`;
-  },
-  bnfSearches: () => mockSearches,
-}));
-
-let mockSearches = 0;
-const mockNeedsBnf = jest.fn<boolean, [string]>();
-
-const mockDownload = jest.fn<Promise<unknown>, unknown[]>();
-const mockDirDelete = jest.fn();
-
-jest.mock('expo-file-system', () => ({
-  File: class {
-    static downloadFileAsync(...args: unknown[]): Promise<unknown> {
-      return mockDownload(...args);
-    }
-    exists = false;
-  },
-  Directory: class {
-    exists = true;
-    create() {}
-    delete() {
-      mockDirDelete();
-    }
-  },
-  Paths: { document: {} },
-}));
+jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));
+jest.mock('./lookup', () => ({ bnfCover: async () => undefined }));
 
 const id = '9782070360024';
 const second = '9782070368228';
+const third = '9782266320481'; // added last: it goes first
+const covers = 'file:///document/covers';
+const download = File.downloadFileAsync;
+const pause = jest.fn(async (_ms: number) => undefined);
 let db: Db;
 
-const coverOf = async (bookId: string) => (await getBook(db, bookId))!.cover;
+const coverOf = async (bookId: string) => (await getBook(db, bookId))?.cover;
+const downloaded = () => download.mock.calls.map(([url]) => /isbn\/(\d+)/.exec(url)?.[1]);
 
 beforeEach(async () => {
-  jest.resetAllMocks();
+  resetDisk();
+  folders.add(covers);
+  pause.mockClear();
+  download.mockImplementation(async (_url, file) => {
+    disk.set(file.uri, 'downloaded');
+  });
   db = await openTestDb();
-  for (const isbn of [id, second]) {
-    await addBook(db, { title: 'T', author: '', genre: null, isbn }, new Date('2026-12-17T10:00:00Z'));
+  for (const [n, isbn] of [id, second, third].entries()) {
+    await addBook(db, { title: 'T', author: '', genre: null, isbn }, new Date(2026, 11, 17 + n));
   }
 });
 
-test('après un import, tout est effacé puis retéléchargé, un livre à la fois, malgré un échec', async () => {
-  await db.runAsync("UPDATE books SET cover = 'ancienne.jpg'");
-  let running = 0;
-  let most = 0;
-  mockDownload.mockImplementation(async (url) => {
-    most = Math.max(most, ++running);
-    await new Promise((resolve) => setTimeout(resolve, 1));
-    running--;
-    if (String(url).includes(second)) throw new Error('403');
-  });
-  await reloadCovers(db);
-  expect(mockDirDelete).toHaveBeenCalledTimes(1);
-  expect(most).toBe(1);
+test('import : les couvertures déjà téléchargées restent, seules les manquantes sont demandées', async () => {
+  for (const name of [`${id}-web.jpg`, `${third}.jpg`, '9782070413119-web.jpg', 'notes.txt']) {
+    disk.set(`${covers}/${name}`, 'old');
+  }
+  await reloadCovers(db, pause);
   expect(await coverOf(id)).toBe(`${id}-web.jpg`);
-  expect(await coverOf(second)).toBeNull();
+  expect(await coverOf(third)).toBe(`${third}.jpg`); // from an earlier version
+  expect(await coverOf(second)).toBe(`${second}-web.jpg`);
+  expect(downloaded()).toEqual([second]);
+  expect(disk.get(`${covers}/${id}-web.jpg`)).toBe('old');
+  expect([...disk.keys()].sort()).toEqual(
+    [`${covers}/${id}-web.jpg`, `${covers}/${second}-web.jpg`, `${covers}/${third}.jpg`],
+  ); // the book absent from the file loses its cover
 });
 
-test('une seconde d’attente après un livre cherché à la BnF, aucune après les autres', async () => {
-  const third = '9782266320481';
-  await addBook(db, { title: 'T', author: '', genre: null, isbn: third }, new Date('2026-12-18T10:00:00Z'));
-  mockNeedsBnf.mockImplementation((isbn) => isbn !== third); // the last added goes first
-  mockDownload.mockResolvedValue(undefined);
-  const wait = jest.spyOn(globalThis, 'setTimeout').mockImplementation((then) => {
-    then();
-    return 0 as unknown as ReturnType<typeof setTimeout>;
+test('un livre à la fois, une pause après chaque livre qui a demandé une image', async () => {
+  disk.set(`${covers}/${second}-web.jpg`, 'old');
+  let running = 0;
+  let most = 0;
+  download.mockImplementation(async (_url, file) => {
+    most = Math.max(most, ++running);
+    await Promise.resolve();
+    running--;
+    disk.set(file.uri, 'downloaded');
   });
-  await reloadCovers(db);
-  const waits = wait.mock.calls.map(([, ms]) => ms);
-  wait.mockRestore();
-  expect(mockDownload).toHaveBeenCalledTimes(3);
-  expect(waits).toEqual([1000]); // between the two last ones, not after
+  await reloadCovers(db, pause);
+  expect(most).toBe(1);
+  expect(downloaded()).toEqual([third, id]);
+  expect(pause.mock.calls).toEqual([[3000]]); // between them, not after the last
+});
+
+test('malgré un échec, les suivants sont téléchargés', async () => {
+  download.mockRejectedValueOnce(new Error('response has status: 404'));
+  await reloadCovers(db, pause);
+  expect(await coverOf(third)).toBeNull();
+  expect(await coverOf(id)).toBe(`${id}-web.jpg`);
+});
+
+test.each([403, 429])('Open Library refuse (%i) : le reste attend l’ouverture des livres', async (status) => {
+  download.mockRejectedValueOnce(new Error(`response has status: ${status}`));
+  await reloadCovers(db, pause);
+  expect(downloaded()).toEqual([third]);
+  expect(await coverOf(id)).toBeNull();
 });
 
 test('un nouvel import arrête le précédent', async () => {
-  mockDownload.mockImplementationOnce(async () => clearCovers());
-  await reloadCovers(db);
-  expect(mockDownload).toHaveBeenCalledTimes(1);
+  pause.mockImplementationOnce(async () => {
+    download.mockRejectedValue(new Error('offline'));
+    await reloadCovers(db, async () => undefined);
+  });
+  await reloadCovers(db, pause);
+  expect(downloaded()).toEqual([third, second, id]); // the first one does not ask again
 });
 
 test('base fermée : s’arrête sans erreur', async () => {
-  const closed = { ...db, getFirstAsync: () => Promise.reject(new Error('closed')) };
-  await expect(reloadCovers(closed)).resolves.toBeUndefined();
-  expect(mockDownload).not.toHaveBeenCalled();
+  const closed = { ...db, getAllAsync: () => Promise.reject(new Error('closed')) };
+  await expect(reloadCovers(closed, pause)).resolves.toBeUndefined();
+  expect(download).not.toHaveBeenCalled();
 });

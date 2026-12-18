@@ -39,18 +39,28 @@ async function isImage(url: string, timeoutMs?: number): Promise<boolean> {
   return type?.startsWith('image/') ?? false;
 }
 
-let searches = 0;
+/** The BnF's image address for the book, from the record already read. Never rejects. */
+export async function bnfCover(isbn: string): Promise<string | undefined> {
+  return (await bnfRecord(isbn)).coverUrl;
+}
 
-/** How many covers needed the BnF so far: a long series of them must slow down. */
-export function bnfSearches(): number {
-  return searches;
+let lastFound: { isbn: string; url: string } | null = null;
+
+/** The address `findCover` last found for this book: shown while it downloads, without asking again. */
+export function knownCover(isbn: string): string | undefined {
+  return lastFound?.isbn === isbn ? lastFound.url : undefined;
+}
+
+async function imageAddress(isbn: string): Promise<string | null> {
+  const first = coverUrl(isbn);
+  if (await isImage(first)) return first;
+  const second = await bnfCover(isbn);
+  return second !== undefined && (await isImage(second, BNF_TIMEOUT_MS)) ? second : null;
 }
 
 /** The address of the first source that has an image, or null. Never rejects. */
 export async function findCover(isbn: string): Promise<string | null> {
-  const first = coverUrl(isbn);
-  if (await isImage(first)) return first;
-  searches++;
-  const { coverUrl: second } = await bnfRecord(isbn);
-  return second !== undefined && (await isImage(second, BNF_TIMEOUT_MS)) ? second : null;
+  const url = await imageAddress(isbn);
+  if (url !== null) lastFound = { isbn, url };
+  return url;
 }

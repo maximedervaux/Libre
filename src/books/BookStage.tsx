@@ -6,13 +6,15 @@ import { Halo } from '../book3d/Halo';
 import { type Book, isbnOf } from './books';
 import { coverUri } from './coverFiles';
 import { ensureCover } from './covers';
+import { knownCover } from './lookup';
 import { coverUrl } from './openLibrary';
 
 const STAGE = 380;
 
 /**
- * The book in 3D on its halo. Without a saved cover, it downloads one, and meanwhile shows Open
- * Library's: the book does not stay plain for seconds. If that one is missing, the title shows.
+ * The book in 3D on its halo. Without a saved cover, it downloads one, and meanwhile shows the
+ * image found when the book was added, otherwise Open Library's: the book does not stay plain for
+ * seconds. If that one is missing, the title shows.
  */
 export function BookStage({ book, onCoverSaved }: { book: Book; onCoverSaved: () => void }) {
   const db = useSQLiteContext();
@@ -26,7 +28,7 @@ export function BookStage({ book, onCoverSaved }: { book: Book; onCoverSaved: ()
   }, [db, book, onCoverSaved]);
 
   const isbn = isbnOf(book.id);
-  const cover = book.cover ? coverUri(book.cover) : isbn ? coverUrl(isbn) : null;
+  const cover = book.cover ? coverUri(book.cover) : isbn ? (knownCover(isbn) ?? coverUrl(isbn)) : null;
   return (
     <View style={styles.stage}>
       <Halo coverUri={cover} size={STAGE} />
