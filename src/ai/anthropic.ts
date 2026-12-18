@@ -2,6 +2,7 @@
 // (« Cannot read property 'BetaToolRunner' of undefined »).
 import Anthropic from '@anthropic-ai/sdk/index.js';
 import type {
+  BetaJSONOutputFormat,
   BetaMessage,
   MessageCreateParamsNonStreaming,
 } from '@anthropic-ai/sdk/resources/beta/messages/messages';
@@ -46,6 +47,8 @@ export function anthropicError(error: unknown): AiError {
   if (error instanceof Anthropic.RateLimitError) return 'quota';
   // A spending limit reached, or no credit left.
   if (error instanceof Anthropic.PaymentRequiredError) return 'quota';
+  // Before its parent class, APIConnectionError.
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'tooSlow';
   if (error instanceof Anthropic.APIConnectionError) return 'offline';
   return 'unreadable';
 }
@@ -74,13 +77,24 @@ export function acceptsFallbacks(model: string): boolean {
   return WITH_FALLBACKS.some((prefix) => model.startsWith(prefix));
 }
 
+// The models that take `output_config.effort`; the others refuse the request.
+const WITH_EFFORT = [
+  'claude-opus-5', 'claude-sonnet-5', 'claude-haiku-5', 'claude-fable-5',
+  'claude-opus-4-8', 'claude-opus-4-7', 'claude-opus-4-6', 'claude-sonnet-4-6',
+];
+
+export function acceptsEffort(model: string): boolean {
+  return WITH_EFFORT.some((prefix) => model.startsWith(prefix));
+}
+
 export function anthropicParams(model: string, prompt: Prompt): MessageCreateParamsNonStreaming {
+  const format: BetaJSONOutputFormat = { type: 'json_schema', schema: SUGGESTIONS_SCHEMA };
   return {
     model,
     max_tokens: 16000,
     system: prompt.system,
     messages: [{ role: 'user', content: prompt.user }],
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: SUGGESTIONS_SCHEMA } },
+    output_config: acceptsEffort(model) ? { effort: 'low', format } : { format },
     ...(acceptsFallbacks(model)
       ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }
       : {}),

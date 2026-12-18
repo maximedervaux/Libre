@@ -21,6 +21,16 @@ describe('defaultModel', () => {
   test('OpenAI : le premier de la liste, déjà triée', () => {
     expect(defaultModel('openai', ['gpt-6', 'gpt-5'])).toBe('gpt-6');
   });
+  test('OpenAI : ni pro, codex, deep-research, chat-latest, nano ni mini', () => {
+    const ids = [
+      'gpt-7-pro', 'gpt-7-codex', 'gpt-7-deep-research', 'gpt-7-chat-latest', 'gpt-7-nano', 'gpt-7-mini',
+      'gpt-6', 'gpt-5',
+    ];
+    expect(defaultModel('openai', ids)).toBe('gpt-6');
+  });
+  test('OpenAI : s’il ne reste rien, le plus récent de tous', () => {
+    expect(defaultModel('openai', ['gpt-7-mini', 'gpt-7-pro'])).toBe('gpt-7-mini');
+  });
   test('liste vide : aucun', () => {
     for (const provider of ['anthropic', 'gemini', 'openai'] as const) {
       expect(defaultModel(provider, [])).toBeNull();
@@ -41,8 +51,10 @@ describe('lecture des réponses', () => {
       { id: 'gpt-5-search-api', created: 400 },
       { id: 'o3', created: 500 },
       { id: 'gpt-5-mini', created: 200 },
+      { id: 'gpt-6-pro', created: 350 },
     ];
-    expect(readOpenAiModels({ object: 'list', data })).toEqual(['gpt-6', 'gpt-5-mini', 'gpt-5']);
+    // The ones never taken by default stay in the list the person picks from.
+    expect(readOpenAiModels({ object: 'list', data })).toEqual(['gpt-6-pro', 'gpt-6', 'gpt-5-mini', 'gpt-5']);
   });
   test('OpenAI : sans instruct, ni date absente ou non numérique', () => {
     const data = [

@@ -55,7 +55,12 @@ async function requestJson(
   // Already given up before it started: nothing is sent.
   if (signal?.aborted) return { ok: false, error: 'offline' };
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // Our own timer, not the person leaving the screen: the provider was too slow.
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   const stop = () => controller.abort();
   signal?.addEventListener('abort', stop);
   try {
@@ -63,12 +68,13 @@ async function requestJson(
     try {
       response = await fetchFn(url, { ...init, signal: controller.signal });
     } catch {
-      return { ok: false, error: 'offline' };
+      return { ok: false, error: timedOut ? 'tooSlow' : 'offline' };
     }
     let value: unknown;
     try {
       value = await response.json();
     } catch {
+      if (timedOut) return { ok: false, error: 'tooSlow' };
       return { ok: false, error: response.ok ? 'unreadable' : statusError(response.status) };
     }
     if (response.ok) return { ok: true, value };

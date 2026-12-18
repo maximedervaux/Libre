@@ -82,6 +82,7 @@ describe('OpenAI', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       model: 'gpt-6', instructions: 'Système', input: 'Ma bibliothèque',
       text: { format: { type: 'json_schema', name: 'suggestions', strict: true } },
+      store: false,
     });
   });
   test('quota atteint ; écran quitté pendant l’appel', async () => {

@@ -1,7 +1,7 @@
 import { type AnthropicClient, listAnthropicModels } from './anthropic';
 import type { FetchFn } from './fetchJson';
 import { listGeminiModels } from './gemini';
-import { listOpenAiModels } from './openai';
+import { defaultOpenAiModel, listOpenAiModels } from './openai';
 import type { AiResult, ProviderId } from './providers';
 
 const PREFERRED_CLAUDE = 'claude-opus-5-5';
@@ -18,7 +18,7 @@ export function defaultModel(provider: ProviderId, ids: string[]): string | null
     case 'gemini':
       return ids.find((id) => id.includes('pro')) ?? ids[0] ?? null;
     case 'openai':
-      return ids[0] ?? null;
+      return defaultOpenAiModel(ids);
   }
 }
 

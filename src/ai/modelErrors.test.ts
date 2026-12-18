@@ -70,7 +70,7 @@ describe('erreurs Anthropic', () => {
     ['accès refusé', new Anthropic.PermissionDeniedError(403, undefined, KEY, headers), 'badKey'],
     ['quota', new Anthropic.RateLimitError(429, undefined, KEY, headers), 'quota'],
     ['réseau', new Anthropic.APIConnectionError({ message: KEY }), 'offline'],
-    ['délai', new Anthropic.APIConnectionTimeoutError({ message: KEY }), 'offline'],
+    ['délai', new Anthropic.APIConnectionTimeoutError({ message: KEY }), 'tooSlow'],
     ['serveur', new Anthropic.InternalServerError(500, undefined, KEY, headers), 'unreadable'],
     ['autre', new Error(KEY), 'unreadable'],
   ];
@@ -86,12 +86,15 @@ describe('erreurs Anthropic', () => {
 });
 
 describe('la clé ne sort jamais', () => {
-  const errors: AiError[] = ['badKey', 'quota', 'offline', 'unreadable', 'refused'];
+  const errors: AiError[] = ['badKey', 'quota', 'offline', 'tooSlow', 'unreadable', 'refused'];
   test('messages en français, sans la clé', () => {
     for (const error of errors) {
       expect(aiMessage(error)).toMatch(/\.$/);
       expect(aiMessage(error)).not.toContain(KEY);
     }
+  });
+  test('trop long', () => {
+    expect(aiMessage('tooSlow')).toBe('L’IA a mis trop de temps à répondre.');
   });
   test('seuls les 4 derniers caractères sont montrés', () => {
     expect(maskKey(KEY)).toBe('Clé •••• 9876');

@@ -135,7 +135,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 - La clé est rangée dans le coffre sécurisé du système (Keychain, Keystore). Elle n'est jamais dans la sauvegarde, jamais affichée en entier, jamais journalisée.
 - Texte affiché sous la clé : « Votre clé reste sur ce téléphone. Les demandes sont facturées sur votre compte chez ce fournisseur. Quand vous demandez une recommandation, Libre lui envoie la liste de vos livres (les 200 plus récents) : titre, auteur, genre, statut, classement et temps de lecture. Jamais vos notes. »
 - **Que lire ensuite ?** Avec une clé et au moins trois livres, l'Accueil et le Profil proposent « Que lire ensuite ? ». L'écran n'appelle l'IA que sur « Me proposer des livres ». Il montre cinq livres absents de la bibliothèque, chacun avec auteur et une phrase qui explique le choix, en français. « Ajouter à lire » ouvre l'ajout d'un livre rempli avec le titre et l'auteur. « D'autres idées » relance en excluant ce qui a déjà été proposé. Les propositions ne sont pas enregistrées.
-- Erreurs en français : clé refusée, quota atteint, pas de réseau, réponse illisible, demande refusée par l'IA.
+- Erreurs en français : clé refusée, quota atteint, pas de réseau, trop long, réponse illisible, demande refusée par l'IA.
 
 ## Charte graphique
 

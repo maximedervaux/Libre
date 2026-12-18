@@ -7,6 +7,14 @@ const MODELS_URL = 'https://api.openai.com/v1/models';
 const RESPONSES_URL = 'https://api.openai.com/v1/responses';
 // Models that do not write text in answer to text, or not through the Responses API (instruct).
 const NOT_FOR_TEXT = ['audio', 'realtime', 'transcribe', 'tts', 'image', 'search', 'instruct'];
+// Listed for the person to pick, never taken by default: too dear, too slow, or too small.
+const NOT_BY_DEFAULT = ['pro', 'codex', 'deep-research', 'chat-latest', 'nano', 'mini'];
+
+/** The newest plain `gpt-*` model, from a list newest first; else the newest of all. */
+export function defaultOpenAiModel(ids: string[]): string | null {
+  const plain = ids.find((id) => id.startsWith('gpt-') && !NOT_BY_DEFAULT.some((word) => id.includes(word)));
+  return plain ?? ids[0] ?? null;
+}
 
 /** The chat models, newest first; null when the answer is not a list of models. */
 export function readOpenAiModels(body: unknown): string[] | null {
@@ -38,6 +46,7 @@ export async function listOpenAiModels(key: string, fetchFn?: FetchFn): Promise<
 export function readOpenAiAnswer(body: unknown): AiResult<unknown> {
   if (!isRecord(body)) return { ok: false, error: 'unreadable' };
   if (body.status === 'incomplete') return { ok: false, error: 'unreadable' };
+  // `output_text` is a convenience the SDK adds; the REST answer has its text in `output[]`.
   if (typeof body.output_text === 'string') return parseJsonText(body.output_text);
   if (!Array.isArray(body.output)) return { ok: false, error: 'unreadable' };
   const outputs: unknown[] = body.output;
@@ -64,6 +73,8 @@ export async function askOpenAi(
     text: {
       format: { type: 'json_schema', name: 'suggestions', schema: SUGGESTIONS_SCHEMA, strict: true },
     },
+    // Not kept on OpenAI's side for later reading (it is by default, for 30 days).
+    store: false,
   };
   const headers = { Authorization: `Bearer ${key}` };
   const answer = await postJson(RESPONSES_URL, headers, body, ASK_TIMEOUT_MS, options);
