@@ -145,7 +145,7 @@ Import (« Importer une sauvegarde ») :
 - Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil et du Profil (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
 - **Repli** : `chosenFinish` ne rend un choix que si le succès qui l'offre est débloqué (`owned`). Sinon, ou si l'id est inconnu : papier / aucun. Le réglage reste stocké et revient avec le succès (un import qui retire le succès ne fait pas d'erreur).
 - `setFinish` : choisir le défaut supprime la clé.
-- `FinishPicker` (Profil) : un aperçu `Book3D` du livre en cours le plus récent (sinon un livre « Libre »), deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, débloquée par Cent heures ». Un échec d'écriture : alerte.
+- `FinishPicker` (Profil) : un aperçu `Book3D` du livre en cours le plus récent (sinon un livre « Libre »), deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
 - `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.
 
 ## 12. Clé d'IA : vérifier, enregistrer, supprimer
