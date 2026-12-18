@@ -54,9 +54,13 @@ export async function readKey(db: Db, vault = secureVault): Promise<StoredKey | 
   return { provider, key, model: await getSetting(db, 'aiModel') };
 }
 
-/** « Supprimer la clé » : the key, the provider and the model. */
+/**
+ * « Supprimer la clé » : the key, the provider and the model. The key first: if the vault fails,
+ * the settings stay and the Profile keeps showing the key, instead of an empty form over a key
+ * still stored.
+ */
 export async function deleteKey(db: Db, vault = secureVault): Promise<void> {
+  await vault.remove(KEY_NAME);
   await setSetting(db, 'aiProvider', null);
   await setSetting(db, 'aiModel', null);
-  await vault.remove(KEY_NAME);
 }

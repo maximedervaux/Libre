@@ -64,6 +64,17 @@ describe('lecture des réponses', () => {
     ];
     expect(readOpenAiModels({ object: 'list', data })).toEqual(['gpt-6', 'gpt-5-mini', 'gpt-5']);
   });
+  test('OpenAI : sans instruct, ni date absente ou non numérique', () => {
+    const data = [
+      { id: 'gpt-3.5-turbo-instruct', created: 900 },
+      { id: 'gpt-6', created: 300 },
+      { id: 'gpt-7' },
+      { id: 'gpt-7-mini', created: '2026-12-01' },
+      { id: 'gpt-7-nano', created: null },
+      { id: 'gpt-5', created: 100 },
+    ];
+    expect(readOpenAiModels({ data })).toEqual(['gpt-6', 'gpt-5']);
+  });
   test('OpenAI : une réponse sans liste est illisible', () => {
     expect(readOpenAiModels({ data: 'gpt-6' })).toBeNull();
     expect(readOpenAiModels([{ id: 'gpt-6' }])).toBeNull();
@@ -83,6 +94,14 @@ describe('lecture des réponses', () => {
       { name: 'models/gemini-old' },
     ];
     expect(readGeminiModels({ models })).toEqual(['gemini-3-flash', 'gemini-3-pro']);
+  });
+  test('Gemini : sans les modèles audio', () => {
+    const text = ['generateContent'];
+    const models = [
+      { name: 'models/gemini-3-flash-native-audio', supportedGenerationMethods: text },
+      { name: 'models/gemini-3-pro', supportedGenerationMethods: text },
+    ];
+    expect(readGeminiModels({ models })).toEqual(['gemini-3-pro']);
   });
   test('Gemini : une réponse sans liste est illisible', () => {
     expect(readGeminiModels({})).toBeNull();

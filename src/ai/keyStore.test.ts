@@ -45,6 +45,22 @@ test('supprimer efface tout', async () => {
   expect(await getSetting(db, 'aiProvider')).toBeNull();
   expect(await getSetting(db, 'aiModel')).toBeNull();
 });
+test('coffre en échec : la clé reste montrée, pas un formulaire vide', async () => {
+  await saveKey(db, 'anthropic', KEY, 'claude-opus-5-5', vault);
+  vault.remove = () => Promise.reject(new Error('Keystore'));
+  await expect(deleteKey(db, vault)).rejects.toThrow();
+  expect(await getSetting(db, 'aiProvider')).toBe('anthropic');
+  expect(await readKey(db, vault)).toEqual({ provider: 'anthropic', key: KEY, model: 'claude-opus-5-5' });
+});
+test('coffre vidé puis en échec : aucune clé utilisable n’est rapportée', async () => {
+  await saveKey(db, 'anthropic', KEY, 'claude-opus-5-5', vault);
+  vault.remove = async (name) => {
+    vault.items.delete(name);
+    throw new Error('Keystore');
+  };
+  await expect(deleteKey(db, vault)).rejects.toThrow();
+  expect(await readKey(db, vault)).toBeNull();
+});
 test('ce qui est lu est vérifié', async () => {
   await saveKey(db, 'anthropic', KEY, 'claude-opus-5-5', vault);
   await setSetting(db, 'aiProvider', 'mistral');

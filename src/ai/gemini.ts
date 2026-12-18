@@ -5,7 +5,7 @@ import type { AiError, AiResult } from './providers';
 // The key goes in a header, never in the address: addresses end up in logs.
 const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
 // Models that do not write text in answer to text.
-const NOT_FOR_TEXT = ['embedding', 'image', 'tts', 'live'];
+const NOT_FOR_TEXT = ['embedding', 'image', 'tts', 'live', 'audio'];
 
 /** The text models in the order Google lists them; null when the answer is not a list of models. */
 export function readGeminiModels(body: unknown): string[] | null {
