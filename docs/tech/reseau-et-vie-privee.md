@@ -4,7 +4,7 @@ Principe de la spec : aucun compte, aucun serveur à nous, aucune pub, aucun sui
 
 ## Toutes les requêtes sortantes
 
-Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.ts](../../src/shared/request.ts), les téléchargements que dans [covers.ts](../../src/books/covers.ts), et `<Image>` ne reçoit une adresse web que dans `nouveau.tsx` et `BookStage.tsx`.
+Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.ts](../../src/shared/request.ts) et [fetchJson.ts](../../src/ai/fetchJson.ts), le SDK d'Anthropic que dans [anthropic.ts](../../src/ai/anthropic.ts), les téléchargements que dans [covers.ts](../../src/books/covers.ts), et `<Image>` ne reçoit une adresse web que dans `nouveau.tsx` et `BookStage.tsx`.
 
 | # | Méthode | Adresse exacte | Délai | Appelé par | Envoie |
 |---|---|---|---|---|---|
@@ -14,6 +14,9 @@ Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.t
 | 4 | HEAD | `https://catalogue.bnf.fr/couverture?&appName=NE&idArk=<ark>&couverture=1` | 20 s | `findCover` | l'identifiant ARK tiré de la notice BnF de cet ISBN |
 | 5 | GET (téléchargement) | adresse 3 ou 4 | aucun délai fixé dans le code | `File.downloadFileAsync` dans `ensureCover`, `reloadCovers` | idem 3 ou 4 |
 | 6 | GET (affichage) | adresse 3, ou l'adresse trouvée par `findCover` | celui du composant `Image` | `Book3D`, `Halo` dans `/nouveau` et sur la fiche tant que la couverture n'est pas enregistrée | idem 3 ou 4 |
+| 7 | GET | `https://api.anthropic.com/v1/models` (SDK `@anthropic-ai/sdk`, `models.list`) | 20 s, sans nouvel essai | `listAnthropicModels` ← `listModels` (« Vérifier », « Modèle : … ») | la clé d'IA de l'utilisateur, en en-tête |
+| 8 | GET | `https://api.openai.com/v1/models` | 20 s | `listOpenAiModels` via `fetchJson` | la clé, en `Authorization: Bearer` |
+| 9 | GET | `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000` | 20 s | `listGeminiModels` via `fetchJson` | la clé, en `x-goog-api-key`, jamais dans l'adresse |
 
 Détails :
 - `isbn` est toujours un ISBN-13 normalisé (`normalizeIsbn`), sans tiret.
@@ -24,6 +27,14 @@ Détails :
 - Aucun écran n'attend le réseau pour s'afficher : le formulaire, la fiche et le livre 3D s'affichent d'abord, les réponses complètent ensuite.
 
 Ajouter une requête : passer par `request` avec un délai explicite, n'envoyer que l'ISBN, valider la réponse avant de la typer (`isRecord`, `typeof`), mettre à jour ce tableau et la spec.
+
+## Clé d'IA (spec, section 12)
+
+Les requêtes 7 à 9 ne partent que si l'utilisateur a collé sa propre clé et touché « Vérifier » ou « Modèle : … ». Elles ne portent que la clé.
+- La clé vit dans `expo-secure-store` (`libre.aiKey`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) ; fournisseur et modèle dans `settings` (`aiProvider`, `aiModel`), hors sauvegarde. Enregistrée seulement après une vérification réussie. [keyStore.ts](../../src/ai/keyStore.ts).
+- Les erreurs deviennent un `AiError` (`badKey`, `quota`, `offline`, `unreadable`, `refused`), puis un message fixe (`aiMessage`). Le texte d'erreur des fournisseurs n'est jamais lu ni montré : OpenAI y recopie une partie de la clé.
+- Anthropic : classes d'erreur typées du SDK (401, 403 → `badKey` ; 429, 402 → `quota` ; connexion → `offline`). Client créé avec `dangerouslyAllowBrowser: true` (clé de l'utilisateur, sur son téléphone), `maxRetries: 0`, `logLevel: 'off'`. Importé depuis `@anthropic-ai/sdk/index.js` : la version ESM casse sous Metro (imports circulaires, « Cannot read property 'BetaToolRunner' of undefined »).
+- OpenAI et Gemini : 401, 403 → `badKey` ; 429 → `quota` ; échec de `fetch` → `offline` ; JSON inattendu → `unreadable`. Gemini répond 400 à une clé fausse : on lit son code `API_KEY_INVALID` (champ `error.details[].reason`), jamais le message.
 
 ## Ce qui ne quitte jamais le téléphone
 

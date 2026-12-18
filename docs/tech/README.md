@@ -21,6 +21,8 @@ Versions lues dans [package.json](../../package.json) et [.nvmrc](../../.nvmrc).
 | Fichiers | `expo-file-system` ~58.0.18 (API `File` / `Directory` / `Paths`) |
 | Caméra, image | `expo-camera` ~58.0.15, `expo-image-manipulator` ~58.0.16 |
 | Partage | `expo-sharing` ~58.0.24 |
+| Coffre sécurisé (clé d'IA) | `expo-secure-store` ~58.0.4 |
+| IA Anthropic | `@anthropic-ai/sdk` ^1.22.0 (OpenAI et Gemini : `fetch`) |
 | Animations | `react-native-reanimated` 4.7.1, `react-native-worklets` 0.13.3 |
 | Gestes | `react-native-gesture-handler` ~3.3.0 |
 | Classement glissé | `react-native-reorderable-list` ^0.18.3 |
