@@ -56,7 +56,12 @@ export default function Home() {
     try {
       await markCelebrated(db, data.unlocked.map(({ id }) => id));
     } catch {
-      Alert.alert('Ce succès n’a pas pu être enregistré.', 'Il vous sera montré de nouveau.');
+      Alert.alert(
+        data.unlocked.length > 1
+          ? 'Ces succès n’ont pas pu être enregistrés.'
+          : 'Ce succès n’a pas pu être enregistré.',
+        data.unlocked.length > 1 ? 'Ils vous seront montrés de nouveau.' : 'Il vous sera montré de nouveau.',
+      );
     }
   }
 

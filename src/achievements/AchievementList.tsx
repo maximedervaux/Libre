@@ -10,7 +10,7 @@ export function AchievementList({ unlocked }: { unlocked: Set<AchievementId> }) 
       <Title>{`${unlocked.size} sur ${ACHIEVEMENTS.length}`}</Title>
       {ACHIEVEMENTS.map(({ id, name, condition, line }) =>
         unlocked.has(id) ? (
-          <View key={id} accessible style={styles.item}>
+          <View key={id} accessible accessibilityLabel={`${name}, débloqué. ${line}`} style={styles.item}>
             <Body style={styles.name}>{name}</Body>
             <Body>{line}</Body>
           </View>

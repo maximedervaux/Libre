@@ -14,7 +14,8 @@ type Counts = {
 
 /**
  * `createdAt` is UTC: 'localtime' reads its hour on the phone's clock, so 23 h 30 in Paris counts
- * whatever the offset that day. From 23 h included to 4 h excluded.
+ * whatever the offset that day. From 23 h included to 4 h excluded. A bookmark without words is
+ * not a note; a book ranked in its genre only is ranked, as in the activity list.
  */
 const COUNTS = `SELECT
   EXISTS (SELECT 1 FROM books) AS anyBook,
@@ -22,8 +23,8 @@ const COUNTS = `SELECT
   EXISTS (SELECT 1 FROM readings
     WHERE CAST(strftime('%H', createdAt, 'localtime') AS INTEGER) NOT BETWEEN 4 AND 22) AS night,
   (SELECT COUNT(*) FROM books WHERE status = 'finished') AS finished,
-  (SELECT COUNT(*) FROM books WHERE overallRank IS NOT NULL) AS ranked,
-  (SELECT COUNT(*) FROM notes) AS notes,
+  (SELECT COUNT(*) FROM books WHERE overallRank IS NOT NULL OR genreRank IS NOT NULL) AS ranked,
+  (SELECT COUNT(*) FROM notes WHERE trim(text) != '') AS notes,
   (SELECT COALESCE(SUM(minutes), 0) FROM readings) AS minutes`;
 
 /** Longest run of following days, in days sorted and without repeats. */

@@ -122,12 +122,31 @@ test('Jury populaire : deux livres classés non, trois oui', async () => {
   expect(await has('jury')).toBe(true);
 });
 
-test('Plume : neuf notes non, dix oui', async () => {
+test('Jury populaire : un livre classé seulement dans son genre compte', async () => {
+  await insertBook('local-b-1', '1');
+  await insertBook('local-b-2', '2');
+  await insertBook('local-b-3');
+  await db.runAsync("UPDATE books SET genre = 'Roman', genreRank = 1 WHERE id = 'local-b-3'");
+  expect(await has('jury')).toBe(true);
+});
+
+test('Plume : neuf notes et un repère sans texte non, dix notes oui', async () => {
   const id = await book();
   for (let i = 1; i <= 9; i++) await saveNote(db, { bookId: id, text: `n${i}`, page: '', chapter: '' }, now);
-  expect(await has('quill')).toBe(false);
   await saveNote(db, { bookId: id, text: '', page: '12', chapter: '' }, now);
+  expect(await has('quill')).toBe(false);
+  await saveNote(db, { bookId: id, text: 'n10', page: '', chapter: '' }, now);
   expect(await has('quill')).toBe(true);
+});
+
+test('Plume : un texte fait d’espaces, venu d’un import, n’est pas une note', async () => {
+  const id = await book();
+  for (let i = 1; i <= 9; i++) await saveNote(db, { bookId: id, text: `n${i}`, page: '', chapter: '' }, now);
+  await db.runAsync(
+    "INSERT INTO notes (bookId, text, page, createdAt, updatedAt) VALUES (?, '   ', 3, ?, ?)",
+    id, now.toISOString(), now.toISOString(),
+  );
+  expect(await has('quill')).toBe(false);
 });
 
 test('Rat de bibliothèque : neuf livres terminés non, dix oui', async () => {
