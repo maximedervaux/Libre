@@ -1,0 +1,119 @@
+# Parcours
+
+Chaque parcours, pas à pas, avec ses fichiers. Chemins relatifs à `src/`.
+
+## 1. Scan → recherche → nouveau livre → couverture
+
+| Étape | Ce qui se passe | Fichiers |
+|---|---|---|
+| 1 | `/scan` demande la caméra une fois (`useCameraAccess`), relit la permission au retour des réglages. Refusée ou en échec : message, bouton « Autoriser la caméra » ou « Ouvrir les réglages ». « Saisir à la main » est toujours là. | `app/scan.tsx`, `shared/useCameraAccess.ts`, `shared/ui/CameraAccessButton.tsx` |
+| 2 | `CameraView` ne lit que l'EAN-13. Le même code arrive plusieurs fois par seconde : `createScanHandler` ne laisse passer que le premier ISBN valide (`normalizeIsbn`). | `books/scanHandler.ts`, `books/isbn.ts` |
+| 3 | `getBook(db, isbn)` : livre connu → `replace` vers `/livre/[id]` ; sinon `replace` vers `/nouveau?isbn=`. Si l'écran a été quitté entre-temps, rien. Base illisible : « Réessayer ». | `app/scan.tsx` |
+| 4 | `/nouveau` lance en parallèle `lookupBook(isbn)` et `findCover(isbn)`. Le livre 3D apparaît tout de suite (entrée `scan`), couverture typographique en attendant l'image. | `app/nouveau.tsx`, `books/lookup.ts` |
+| 5 | `lookupBook` : Open Library (`lookupIsbn`, 10 s) ; si `found`, fini. Sinon la BnF (`lookupBnf`, 20 s). Résultat : `found`, `notFound` (les deux ont répondu sans le livre) ou `unavailable` (une source muette pourrait l'avoir). | `books/openLibrary.ts`, `books/bnf.ts` |
+| 6 | `findCover` : `HEAD` sur l'image Open Library ; si ce n'est pas une image, adresse de couverture de la notice BnF puis `HEAD` dessus. Retient la dernière adresse trouvée (`knownCover`). | `books/lookup.ts` |
+| 7 | `SearchMessage` : « Recherche du livre… », « Livre introuvable… », « La recherche ne répond pas… » + « Réessayer » (relance les deux recherches). Hauteur fixe pour que le formulaire ne saute pas. | `books/SearchMessage.tsx` |
+| 8 | `BookForm` part de `prefill(isbn, lookup)` ; un champ touché (même vidé) gagne sur une réponse tardive (`withEdits`). Taper un autre ISBN avant que le livre soit trouvé (`corrected`) ignore la recherche en cours. | `books/BookForm.tsx`, `books/bookValues.ts` |
+| 9 | Aucune image trouvée (ou saisie à la main) : bouton « Photographier la couverture » → `/couverture` sans `id` (voir 2). | `app/nouveau.tsx` |
+| 10 | « Enregistrer » (`useOnce`) : `addBook` (`INSERT OR IGNORE`, titre obligatoire, ISBN normalisé ou id local). ISBN déjà présent : `existing`, rien n'est créé. | `books/books.ts` |
+| 11 | Nouveau livre : `addCover` enregistre la photo si elle existe (`savePhoto`), sinon lance sans attendre `ensureCover` avec l'adresse déjà trouvée, seulement si l'id enregistré est l'ISBN cherché. Puis `replace` vers `/livre/[id]`. | `app/nouveau.tsx`, `books/covers.ts` |
+| 12 | Sur la fiche, `BookStage` appelle `ensureCover` une fois par ouverture et affiche en attendant `knownCover(isbn) ?? coverUrl(isbn)`. | `books/BookStage.tsx` |
+
+`ensureCover(db, book, found?)` ([covers.ts](../../src/books/covers.ts)) : ne fait rien si le livre a déjà une couverture ou pas d'ISBN ; relit `cover` en base ; télécharge `found`, sinon l'image Open Library puis celle de la BnF, dans `covers/<id>-web.jpg` ; l'enregistre si `cover IS NULL`. Les appels simultanés pour un livre partagent un seul téléchargement (`inFlight`). Ne rejette jamais.
+
+Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notice BnF demandée (une par ISBN, oubliée si `unavailable` pour pouvoir redemander) et la dernière adresse d'image trouvée. Aucun cache HTTP maison.
+
+## 2. Couverture en photo
+
+| Étape | Ce qui se passe | Fichiers |
+|---|---|---|
+| 1 | `/couverture?id=` (livre enregistré, depuis « Modifier ») ou `/couverture?isbn=&titre=` (livre en cours d'ajout). | `app/couverture.tsx`, `books/CoverActions.tsx` |
+| 2 | `CoverCamera` dessine un cadre 2:3 (`frameRect`, marge 24) et assombrit le reste. | `books/CoverCamera.tsx`, `books/coverPhoto.ts` |
+| 3 | Photo → `makeDraft` : image redressée, recadrée au cadre (`cropRect`, l'aperçu remplit la vue comme `cover`), réduite à 800 px de large, JPEG 0,8, déplacée en `cache/photos/draft.<ms>.jpg`. La photo d'origine est effacée. | `books/photoDraft.ts` |
+| 4 | Aperçu en 3D. « Reprendre » efface le brouillon ; quitter sans « Utiliser » aussi. | `app/couverture.tsx` |
+| 5a | Avec `id` : `savePhoto` déplace le brouillon en `document/photos/<id>.<ms>.jpg`, puis remplace `cover` seulement si elle n'a pas changé depuis la lecture (boucle compare-et-échange) ; efface ensuite l'ancien fichier. Livre disparu : photo effacée. | `books/photos.ts` |
+| 5b | Sans `id` : `dismissTo('/nouveau', { photo, isbn })`. Le brouillon sera enregistré avec le livre, ou effacé si on quitte `/nouveau`. | `app/nouveau.tsx` |
+| 6 | Dans « Modifier », « Revenir à la couverture trouvée » (photo + ISBN) : `removePhoto` remet `cover` à NULL et efface la photo, puis `ensureCover`. | `books/CoverActions.tsx` |
+
+## 3. Minuteur
+
+État : la ligne unique de la table `timer` (voir [donnees.md](donnees.md)). Rien ne tourne en tâche de fond.
+
+| Étape | Ce qui se passe | Fichiers |
+|---|---|---|
+| 1 | « Lire » (`BookTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx` |
+| 2 | `TimerProvider` sérialise ses actions (`createQueue`), relit la base après chacune, et lit le minuteur au montage. | `timer/TimerProvider.tsx` |
+| 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
+| 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
+| 5 | Pause : `elapsedMs += now - runningSince`, `runningSince = NULL`. Reprise : `runningSince = now`. Horloge reculée : `elapsed` ajoute `max(0, …)`. | `timer/timer.ts` |
+| 6 | « Terminer » : pause puis `navigate('/seance')`. | `timer/TimerControls.tsx` |
+| 7 | `/seance` lit le minuteur en base (pas le contexte). Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Durée et note facultative modifiables. | `app/seance.tsx`, `timer/SessionForm.tsx` |
+| 8 | « Enregistrer » : la note est validée d'abord ; puis `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » → « en cours ») ; puis `saveNote`. Si seule la note échoue, l'écran ne propose plus que la note. | `timer/timer.ts`, `readings/readings.ts` |
+
+Survie : l'app tuée, le téléphone verrouillé ou redémarré, `startedAt`, `elapsedMs` et `runningSince` restent en base ; au prochain lancement `TimerProvider` relit et le temps écoulé se recalcule depuis l'horloge.
+
+Annulation : « Annuler la lecture » (`TimerControls`, après « Annuler cette lecture ? ») ou « Ne pas enregistrer » (`SessionForm`) appellent `discard(startedAt)` → `DELETE FROM timer WHERE startedAt = ?`. Seul le minuteur que l'utilisateur voyait est supprimé, jamais un autre démarré depuis. Supprimer le livre supprime aussi le minuteur (cascade) et `BookHeaderActions` appelle `reloadTimer`.
+
+## 4. Temps ajouté à la main
+
+1. « Ajouter un temps » (`readings/AddTimeButton.tsx`) → `navigate('/temps', { id })`, en feuille (`formSheet`).
+2. `AddTimeForm` : `DurationPicker` (15, 30, 45, 60 min ou « Autre durée », 1 à 1440), `DayPicker` (« Aujourd'hui », « Hier », « Autre jour » par calendrier, sans date future).
+3. `dayOf(choice, now)` calcule le jour au moment de l'appui (`readings/timeChoice.ts`).
+4. `addReading` : transaction, insertion, « à lire » → « en cours ». Puis on quitte la feuille.
+5. Suppression : poubelle dans `ReadingHistory`, confirmation, verrou de 600 ms contre le double tap, `deleteReading`.
+
+## 5. Notes et repère
+
+1. `NoteList` (« + ») ou `BookmarkCard` → `navigate('/note', { bookId, id? })`.
+2. `note.tsx` valide `id` (`parseId`) et vérifie que la note appartient au livre.
+3. `NoteForm` : page, chapitre, quelques mots (`NoteInputs`) ; `noteProblem` avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
+4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
+5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`BookmarkCard`, carte beurre « Reprendre ») et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
+
+Fichiers : `notes/*`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
+
+## 6. Classement
+
+1. Sur la fiche, choisir « Terminé » : `setStatus` (pose `finishedAt`), puis `push('/ranger', { id, etape: 'general' })` si l'état a changé.
+2. `loadStep` (`app/ranger.tsx`) : étape `general` = classement général, le livre ajouté en dernier s'il n'y est pas. Étape `genre` = classement du genre, livre inséré à `suggestPosition` (juste avant le prochain livre du genre dans le classement général).
+3. `RankingList` : on glisse par la poignée « ≡ » ; le lecteur d'écran a « Monter / Descendre d'une place ».
+4. « Valider » : `saveRanking(db, scope, ids, now)` enregistre tout l'ordre d'un coup (une instruction, `json_each`) dans une transaction, après `checkRankable` (terminés, bon genre, pas de doublon). « Plus tard » n'écrit rien. Les deux sont ignorés pendant 400 ms après l'ouverture (double tap) et pendant un glissement.
+5. Après l'étape générale, `setParams({ etape: 'genre' })` si le livre a un genre, sinon `dismissTo('/livre/[id]')`.
+6. Onglet Classement : pastilles « Général » et genres (`listRankableGenres`), réordonner → `change(saveRanking)`, « Retirer » → `removeFromRanking`, section « À classer » (`listUnranked`) qui ouvre `/ranger`.
+7. Invariants : changer de genre efface `genreRank` (`updateBook`) ; quitter « terminé » efface `finishedAt` et tous les rangs (`setStatus`) ; `rankedAt` revient à NULL quand le livre n'est plus dans aucun classement (`forgetUnranked`).
+
+## 7. Accueil, Profil, statistiques
+
+| Écran | Chargement | Contenu |
+|---|---|---|
+| Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche), « Activité » (10 dernières actions) |
+| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Mes données » (`BackupSection`) |
+
+- Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
+- `listCurrentBooks` : livres « en cours », le dernier lu ou annoté d'abord, avec leur repère.
+- `listActivity` : union SQL de ajouté, note, lecture, terminé, classé, triée par instant, puis par étape, `LIMIT 10`.
+- Niveaux de la vue annuelle (`levelOf`) : 0, 1–14, 15–29, 30–59, 60 min et plus.
+
+## 8. Sauvegarde : export et import
+
+Fichiers : `backup/*`, `books/covers.ts`, `books/photos.ts`.
+
+Export (« Exporter mes données ») :
+1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 1, exportedAt, books: [{ …livre sans cover, readings, notes }] }`, ordre d'insertion.
+2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
+3. `shareAsync` (JSON, UTI `public.json`). Sur Android, en plus, « Enregistrer sur le téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
+
+Import (« Importer une sauvegarde ») :
+1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
+2. `File.pickFileAsync` ; fichier de plus de 50 Mo ou illisible = texte vide = invalide.
+3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (plus récente : message dédié), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` ⇔ terminé, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
+4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
+5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
+6. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL.
+7. Puis : `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
+
+`reloadCovers(db)` ne rejette jamais :
+1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id, efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.
+2. `relinkCovers` : dans `document/covers/`, relie `<id>-web.jpg` et `<id>.jpg` aux livres du fichier (`cover IS NULL`) et efface les autres.
+3. Puis télécharge les couvertures manquantes, un livre à la fois, dans l'ordre de `listBooks`, avec une pause de 3 s après chaque livre qui a interrogé le web (`saved` ou `missing`). Open Library refuse au-delà d'environ 100 couvertures en 5 minutes.
+4. Arrêt discret si un site répond 403 ou 429 (`refused`), si un autre import commence (compteur `runs`) ou sur une erreur. Ouvrir un livre rattrape sa couverture.

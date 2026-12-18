@@ -1,0 +1,87 @@
+# Conventions
+
+## TypeScript et ESLint
+
+[tsconfig.json](../../tsconfig.json) : `strict`, `noUncheckedIndexedAccess` (un `tableau[i]` est `T | undefined`). [eslint.config.js](../../eslint.config.js) : `eslint-config-expo` + `typescript-eslint` `recommendedTypeChecked` (lint typé, `projectService`), et :
+
+| Règle | Effet hors tests |
+|---|---|
+| `@typescript-eslint/consistent-type-assertions: { assertionStyle: 'never' }` | `x as T` et `<T>x` interdits. `as const` reste permis. |
+| `@typescript-eslint/no-non-null-assertion` | `x!` interdit |
+| `@typescript-eslint/no-explicit-any` (dans `recommended`) | `any` interdit |
+| `max-lines: ['warn', 150]` | avertissement, mais `--max-warnings 0` le rend bloquant |
+
+Dans `src/test/**` et `**/*.test.ts`, `as`, `!`, `require-await` et `max-lines` sont relâchés.
+
+À faire à la place :
+
+| Au lieu de | Écrire | Exemple |
+|---|---|---|
+| `JSON.parse(x) as Backup` | `unknown`, puis gardes de type et reconstruction champ par champ | `parseBackup`, `isRecord` ([guards.ts](../../src/shared/guards.ts)) |
+| `value as string[]` | `Array.isArray(value)` puis `const items: unknown[] = value` | `namesOf` dans `openLibrary.ts` |
+| validation qui lève | fonction `asserts` | `check(valid): asserts valid` dans `parseBackup.ts` |
+| `arr[0]!` | `?.`, `??`, valeurs par défaut de déstructuration | `const [year = 0, month = 0] = …` dans `dates.ts` |
+| `row as Book` | générique de la requête | `db.getFirstAsync<Book>(…)` |
+| paramètre de route `as string` | `typeof params.id === 'string' ? params.id : ''` | tous les écrans |
+| `catch (e: any)` | `reason instanceof Error ? reason.message : …` | `BookForm` |
+
+Un seul `@ts-expect-error` dans le projet (`RankingList`, type de `panGesture` dans `react-native-reorderable-list`) ; il porte sa raison. Aucun `eslint-disable`.
+
+## Fichiers, langues, dépendances
+
+- Un fichier par responsabilité, **moins de 150 lignes**. Au-delà, découper (ex. `TabBar` / `TabParts`, `photos` / `photoDraft` / `coverFiles`).
+- **Code, noms et commentaires en anglais ; interface en français.** Les noms de routes sont en français (`/bibliotheque`, `/ranger`, paramètre `etape`) car ce sont des adresses visibles.
+- Typographie française dans l'interface : apostrophe courbe `’`, guillemets « », espace avant `:`, points de suspension `…`. On dit « ajouter un temps », jamais « noter un temps » (« note » est réservé aux notes écrites).
+- Commentaires : courts, ils disent pourquoi, pas quoi.
+- Dépendances : `npx expo install <paquet>`, versions stables seulement, compatibles Expo Go. Pas de dépendance qui ne serve pas une fonction de la spec. Lire les types dans `node_modules` ou la doc Expo du SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`), pas de mémoire : les API changent à chaque SDK.
+
+## Commits
+
+Français, courts, minuscule après le préfixe, sans point final. Un commit par changement cohérent ; un corps en liste si besoin.
+
+```
+feat: couverture en photo
+fix: une seule question au double tap sur « Ne pas enregistrer »
+fix: l'import garde couvertures et photos, téléchargement direct
+docs: transaction partagée et raison de ne pas utiliser withExclusiveTransactionAsync
+chore: retire favicon et splash-icon, que rien n'utilise
+test: lecture d'un livre inconnu, tests des couvertures séparés
+```
+
+## Hooks maison
+
+| Hook | Fichier | Résout | Quand l'utiliser |
+|---|---|---|---|
+| `useQuery(load)` | [useQuery.ts](../../src/shared/useQuery.ts) | lire la base à chaque focus d'écran ; ignorer une réponse périmée ; envoyer une erreur de lecture à l'`ErrorBoundary` | toute lecture d'écran. `load(db)` doit être stable (`useCallback` si elle dépend d'un paramètre). `reload()` relit (sans effet hors focus). `change(write)` pour une écriture déjà affichée (classement glissé) : relit après la dernière écriture, même si elle échoue. |
+| `createLoader` | même fichier | logique de `useQuery`, testable sans React | ne pas l'utiliser directement dans un écran |
+| `useOnce(reusable?)` / `createOnce` | [useOnce.ts](../../src/shared/useOnce.ts) | double tap : un verrou synchrone (pas un état) que deux appuis rapides ne franchissent pas | toute action qui écrit. Par défaut, le verrou reste après une réussite (l'écran se ferme) ; levé après un échec. `reusable` pour un écran qui reste ouvert (export, prise de photo). `busy` désactive le bouton. |
+| `useLeaveGuard(edited, busy)` | [useLeaveGuard.ts](../../src/shared/useLeaveGuard.ts) | perdre une saisie en revenant en arrière ; fermer l'écran du dessous pendant un enregistrement | formulaires. Demande « Abandonner les modifications ? » si `edited` ; bloque le retour si `busy`. Renvoie `leaveNow()` pour sortir sans question après un enregistrement. |
+| `useReloadOnReturn(reload)` | [useReloadOnReturn.ts](../../src/shared/useReloadOnReturn.ts) | le jour a pu changer pendant que l'app dormait | écrans qui affichent « aujourd'hui » ou « cette semaine » (Accueil, Profil). `reload` stable. |
+| `useTabLock(locked)` | [tabLock.ts](../../src/shared/tabLock.ts) | changer d'onglet ou appuyer sur retour Android pendant une opération critique | pendant le remplacement des données à l'import |
+| `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
+| `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre supprimé, import) |
+
+## Pièges déjà rencontrés
+
+Chacun a coûté un correctif ; garder la protection en place.
+
+| Piège | Protection | Où |
+|---|---|---|
+| Le même code-barres signalé plusieurs fois par seconde | `createScanHandler` ne laisse passer qu'un ISBN | `scanHandler.ts` |
+| Double tap qui enregistre deux fois | `useOnce` (verrou synchrone) ; `router.navigate` au lieu de `push` ; `useRef` pour ne pas ouvrir deux alertes iOS (`asking`) ; délai après ouverture (`ranger.tsx`, 400 ms) ou après suppression (`ReadingHistory`, 600 ms) | formulaires, `TimerControls`, `SessionForm` |
+| Deux transactions en même temps sur la seule connexion | `inTransaction`, jamais imbriquée ; `insertReading` sans transaction pour `finishTimer` | `transaction.ts`, voir [donnees.md](donnees.md) |
+| Couverture écrasée par un téléchargement arrivé tard | nom propre aux téléchargements (`<id>-web.jpg`), `UPDATE … WHERE cover IS NULL`, fichier effacé si la base a changé ; `savePhoto` en compare-et-échange | `covers.ts`, `photos.ts` |
+| Photo confondue avec un téléchargement | une photo est `photos/<id>.<ms>.jpg`, jamais `<id>.jpg` (nom des anciens téléchargements, que `relinkCovers` relie ou efface) | `coverFiles.ts`, `photos.ts` |
+| Brouillon de photo orphelin | effacé en quittant `/couverture` ou `/nouveau` sans l'utiliser, ou si l'écran est quitté pendant le recadrage | `couverture.tsx`, `nouveau.tsx`, `CoverCamera.tsx` |
+| Lecture notée peu après minuit tombant la veille (UTC) | jour local via `toLocalDate` ; tests en `TZ=Europe/Paris` | `dates.ts` |
+| Jour calculé à l'ouverture d'un panneau resté ouvert après minuit | « Aujourd'hui » / « Hier » restent des mots jusqu'à l'enregistrement | `timeChoice.ts` |
+| Minuteur oublié la nuit, horloge reculée | durée plafonnée à 24 h, jamais négative, modifiable ; alerte au-delà de 3 h | `timer.ts`, `SessionForm.tsx` |
+| Annuler un minuteur démarré entre-temps | suppression ciblée par `startedAt` | `timer.ts` |
+| Réponse réseau arrivée après qu'on a corrigé un champ ou l'ISBN | `withEdits` ; état `corrected` dans `/nouveau` ; `key={isbn}` pour repartir de zéro | `bookValues.ts`, `nouveau.tsx` |
+| Ancienne lecture qui écrase une plus récente | `createLoader` ne livre que la dernière lecture, rien après `stop` | `useQuery.ts` |
+| Livre classé qui change de genre ou repasse « en cours » | `updateBook` et `setStatus` effacent les rangs concernés ; `forgetUnranked` | `books.ts`, `ranking.ts` |
+| Glissement qui se termine pendant qu'on change de classement | `key` par classement sur `RankingList` ; boutons désactivés pendant un glissement | `classement.tsx`, `ranger.tsx` |
+| Recherche sans accents ni apostrophe courbe | `normalizeText` (NFD, minuscules, `’` → `'`), filtre en JS car `LIKE` ne gère pas les accents | `text.ts`, `search.ts` |
+| Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, onglets verrouillés | `backup/*` |
+| Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 403/429 | `covers.ts` |
+| Très grande police qui cache un bouton | hauteurs calculées avec `fontScale`, textes qui passent à la ligne | voir [ui.md](ui.md) |

@@ -3,7 +3,7 @@ const expo = require('eslint-config-expo/flat');
 const tseslint = require('typescript-eslint');
 
 module.exports = defineConfig([
-  { ignores: ['dist/**', '.expo/**'] },
+  { ignores: ['dist/**', '.expo/**', '.worktrees/**'] },
   expo,
   {
     files: ['**/*.{ts,tsx}'],

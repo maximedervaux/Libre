@@ -1,0 +1,57 @@
+# Réseau et vie privée
+
+Principe de la spec : aucun compte, aucun serveur à nous, aucune pub, aucun suivi. Seule la recherche d'un livre et de sa couverture utilise internet, et seul l'ISBN est envoyé.
+
+## Toutes les requêtes sortantes
+
+Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.ts](../../src/shared/request.ts), les téléchargements que dans [covers.ts](../../src/books/covers.ts), et `<Image>` ne reçoit une adresse web que dans `nouveau.tsx` et `BookStage.tsx`.
+
+| # | Méthode | Adresse exacte | Délai | Appelé par | Envoie |
+|---|---|---|---|---|---|
+| 1 | GET | `https://openlibrary.org/api/books?bibkeys=ISBN:<isbn>&format=json&jscmd=data` | 10 s (défaut de `request`) | `lookupIsbn` ← `lookupBook` | l'ISBN |
+| 2 | GET | `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&query=<bib.isbn adj "<isbn>" encodé>` | 20 s (`BNF_TIMEOUT_MS`) | `lookupBnf` ← `lookupBook`, `bnfCover` | l'ISBN |
+| 3 | HEAD | `https://covers.openlibrary.org/b/isbn/<isbn>-L.jpg?default=false` | 10 s | `findCover` (`/nouveau`) | l'ISBN |
+| 4 | HEAD | `https://catalogue.bnf.fr/couverture?&appName=NE&idArk=<ark>&couverture=1` | 20 s | `findCover` | l'identifiant ARK tiré de la notice BnF de cet ISBN |
+| 5 | GET (téléchargement) | adresse 3 ou 4 | aucun délai fixé dans le code | `File.downloadFileAsync` dans `ensureCover`, `reloadCovers` | idem 3 ou 4 |
+| 6 | GET (affichage) | adresse 3, ou l'adresse trouvée par `findCover` | celui du composant `Image` | `Book3D`, `Halo` dans `/nouveau` et sur la fiche tant que la couverture n'est pas enregistrée | idem 3 ou 4 |
+
+Détails :
+- `isbn` est toujours un ISBN-13 normalisé (`normalizeIsbn`), sans tiret.
+- `request` ne rejette jamais : hors ligne, statut d'erreur, réponse illisible ou délai dépassé donnent `null`, traduit en `unavailable`. Le délai couvre la requête et la lecture de la réponse (un seul `AbortController`).
+- Aucun en-tête n'est ajouté : ni clé, ni identifiant, ni cookie. Le système envoie ses en-têtes par défaut ; le serveur voit l'adresse IP du téléphone, comme pour toute requête.
+- Les requêtes 3 et 4 en `HEAD` vérifient seulement le `content-type` (`image/…`) : les deux sites répondent une erreur quand l'image manque (`?default=false` chez Open Library, 500 à la BnF).
+- Les téléchargements (5) ne passent pas par `request` : un statut d'erreur rejette, le fichier partiel est effacé, on passe à la source suivante. 403 et 429 sont reconnus comme un refus (`isRefusal`).
+- Aucun écran n'attend le réseau pour s'afficher : le formulaire, la fiche et le livre 3D s'affichent d'abord, les réponses complètent ensuite.
+
+Ajouter une requête : passer par `request` avec un délai explicite, n'envoyer que l'ISBN, valider la réponse avant de la typer (`isRecord`, `typeof`), mettre à jour ce tableau et la spec.
+
+## Ce qui ne quitte jamais le téléphone
+
+- La base `libre.db` : livres, genres, états, lectures, notes, repères, classements, minuteur.
+- Les photos de couverture (`makeDraft`, `savePhoto`) : recadrées et enregistrées localement, jamais envoyées.
+- La sauvegarde JSON : écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
+- Aucune statistique d'usage, aucun rapport de plantage, aucune bibliothèque d'analyse.
+
+La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ; micro et enregistrement audio sont désactivés (`microphonePermission: false`, `recordAudioAndroid: false`).
+
+## Limites d'Open Library
+
+- Un ISBN inconnu renvoie `{}` avec un statut 200 : `parseLookup` le traite comme `notFound`. Un corps qui n'est pas un objet donne `unavailable`.
+- `authors`, `subjects` et `cover` peuvent manquer, `cover` même quand l'image existe : l'image est toujours demandée par ISBN, jamais lue dans la réponse.
+- Les sujets sont bruités : `guessGenre` exige un minimum de sujets concordants (spécifiques : au moins 2 et 12 % ; larges : au moins 1 et 10 %) et ne propose rien plutôt que de se tromper.
+- Couvertures : refus au-delà d'environ 100 en 5 minutes (commentaire de `PAUSE_MS`). D'où une couverture toutes les 3 s après un import, et l'arrêt sur 403 ou 429.
+
+## Limites de la BnF
+
+- Lente : souvent 2 à 5 s, parfois plus de 10 s. Délai de 20 s.
+- Réponse XML UNIMARC lue par expressions régulières ([bnf.ts](../../src/books/bnf.ts)) : titre en 200 `$a`, tome `$h`, partie `$i` ; auteurs en 700/701 (702 si rôle `070`) `$b $a`.
+- `notFound` seulement si le catalogue dit `numberOfRecords 0` sans `diagnostics` ; une réponse illisible ou une recherche en échec donnent `unavailable`.
+- Le genre n'est jamais pris à la BnF : peu de notices ont des sujets, et celles des livres pour enfants disent « Romans ».
+- La notice d'un ISBN est demandée une fois, puis partagée entre recherche, couverture et téléchargement (`bnfRecord`).
+- L'adresse d'image (`/couverture?…&appName=NE…`) répond 500 quand il n'y a pas d'image.
+
+## À vérifier avant de publier sur les stores
+
+La publication est hors périmètre v1, mais deux points sont ouverts et le code ne les règle pas :
+- **Images de la BnF** : l'app télécharge et affiche les couvertures servies par `catalogue.bnf.fr/couverture`. Vérifier les conditions d'utilisation de ce service et les droits des éditeurs sur ces images avant toute publication ; au besoin, retirer la BnF comme source d'images (requêtes 4, et adresse BnF dans 5 et 6) en gardant la notice.
+- **Open Library** : vérifier ses conditions d'usage de l'API et des couvertures pour une app publiée (volume, identification du client).
