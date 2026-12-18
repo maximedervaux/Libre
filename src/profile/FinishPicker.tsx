@@ -23,18 +23,19 @@ type Row<P extends FinishPart> = { id: Finish[P]; label: string; locked: boolean
 
 function rows(unlocked: Set<AchievementId>) {
   const row = <P extends FinishPart>(
-    first: Finish[P], options: { id: Finish[P]; achievement: AchievementId }[], unlockedWord: string,
+    first: Finish[P], options: { id: Finish[P]; achievement: AchievementId }[],
   ): Row<P>[] => [
     { id: first, label: NAMES[first], locked: false },
     ...options.map(({ id, achievement }) => {
       const locked = !unlocked.has(achievement);
-      const label = locked ? `${NAMES[id]}, ${unlockedWord} par ${nameOf(achievement)}` : NAMES[id];
+      // The pill's text is also what a screen reader says.
+      const label = locked ? `${NAMES[id]}, à débloquer avec ${nameOf(achievement)}` : NAMES[id];
       return { id, label, locked };
     }),
   ];
   return {
-    edge: row<'edge'>('paper', finishOptions('edge'), 'débloquée'),
-    ribbon: row<'ribbon'>('none', finishOptions('ribbon'), 'débloqué'),
+    edge: row<'edge'>('paper', finishOptions('edge')),
+    ribbon: row<'ribbon'>('none', finishOptions('ribbon')),
   };
 }
 
