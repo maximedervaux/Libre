@@ -4,7 +4,7 @@ import grain from '../../assets/grain.png';
 
 type Props = { coverUri: string | null; size: number };
 
-/** Se place derrière son voisin, centré par un parent qui centre ses enfants. */
+/** Sits behind its sibling, centred by a parent that centres its children. */
 export function Halo({ coverUri, size }: Props) {
   const [loadedUri, setLoadedUri] = useState<string | null>(null);
   if (!coverUri) return null;
@@ -28,7 +28,7 @@ export function Halo({ coverUri, size }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Le papier (#F7F2E7) en rgba : le dégradé doit finir dans la couleur exacte du fond.
+  // The paper (#F7F2E7) in rgba: the gradient must end in the exact background colour.
   fade: {
     experimental_backgroundImage:
       'radial-gradient(closest-side, rgba(247,242,231,0) 0%, rgba(247,242,231,0.35) 55%, rgba(247,242,231,1) 100%)',

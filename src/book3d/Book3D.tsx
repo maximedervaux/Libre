@@ -15,7 +15,7 @@ const REST = 0.45;
 const TURN = 2 * Math.PI;
 const RADIANS_PER_POINT = 0.01;
 const ENTRANCE = { stiffness: 60, damping: 11, mass: 1 };
-// Amorti critique : le livre file sur son élan, puis revient sans osciller.
+// Critically damped: the book glides on its momentum, then settles without bouncing.
 const SETTLE = { stiffness: 16, damping: 8, mass: 1 };
 const GLIDE_SECONDS = 0.25;
 const FADE = { duration: 200, reduceMotion: ReduceMotion.Never };

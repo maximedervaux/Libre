@@ -4,11 +4,11 @@ import { colors, space } from '../shared/theme';
 import { Body } from '../shared/ui/Text';
 import { faceTransform, type Face } from './faceTransform';
 
-// iOS coupe les faces par le plan du fond si on garde la profondeur ; Android en a besoin.
+// With depth kept, iOS clips the faces against the back plane; Android needs it.
 const FLATTEN = Platform.OS === 'ios';
 const DISTANCE = 900;
 const TILT = 0.15;
-// Chaque face déborde d'un demi-point : le lissage des bords laisserait sinon voir le fond aux arêtes.
+// Each face overflows by half a point: otherwise edge smoothing would show the background at the edges.
 const OVERLAP = 1;
 const PAGE_LINES = [0, 1, 2, 3, 4, 5];
 
@@ -33,7 +33,7 @@ export function BookFace(props: Props) {
     const { matrix, visible } = faceTransform(face, pose, FLATTEN);
     return { opacity: visible ? 1 : 0, transform: [{ matrix }] };
   });
-  // Android lisse chaque calque à part, d'où un filet clair aux arêtes : une seule texture par face l'évite.
+  // Android smooths each layer apart, leaving a light line at the edges: one texture per face avoids it.
   return (
     <Animated.View
       renderToHardwareTextureAndroid
@@ -44,8 +44,8 @@ export function BookFace(props: Props) {
   );
 }
 
-// Le titre tient lieu de couverture tant que l'image manque, puis s'efface : son fond
-// sombre dessinerait un liseré autour d'une couverture claire.
+// The title stands in for the cover while the image is missing, then fades out: its dark
+// background would draw an outline around a light cover.
 function Front({ coverUri, coverLoaded, title, author, height, onRatio }: Props) {
   return (
     <>
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   typographic: { flex: 1, justifyContent: 'space-between', padding: space.m, backgroundColor: colors.ink },
   onInk: { color: colors.paper },
   binding: { flex: 1, backgroundColor: colors.ink },
-  // Voile d'encre à 65 % : l'image à 35 % sur l'encre, sans calque de plus.
+  // A 65 % ink veil: the image at 35 % over the ink, without an extra layer.
   veiled: { opacity: 0.35 },
   spineTitle: {
     position: 'absolute',
