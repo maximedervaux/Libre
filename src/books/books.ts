@@ -97,6 +97,12 @@ export function getBook(db: Db, id: string): Promise<Book | null> {
   return db.getFirstAsync<Book>('SELECT * FROM books WHERE id = ?', id);
 }
 
+/** Undefined when the book no longer exists. */
+export async function savedCover(db: Db, id: string): Promise<string | null | undefined> {
+  const row = await db.getFirstAsync<{ cover: string | null }>('SELECT cover FROM books WHERE id = ?', id);
+  return row?.cover;
+}
+
 export function listBooks(db: Db): Promise<Book[]> {
   return db.getAllAsync<Book>('SELECT * FROM books ORDER BY addedAt DESC, rowid DESC');
 }

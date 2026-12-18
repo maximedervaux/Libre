@@ -1,7 +1,8 @@
 import { openTestDb } from '../test/openTestDb';
 import type { Db } from '../shared/db';
 import { addBook, deleteBook, getBook } from './books';
-import { clearCovers, deleteCover, ensureCover } from './covers';
+import { deleteCover } from './coverFiles';
+import { clearCovers, ensureCover } from './covers';
 
 const mockFindCover = jest.fn<Promise<string | null>, [string]>();
 jest.mock('./lookup', () => ({

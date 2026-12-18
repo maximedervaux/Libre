@@ -1,5 +1,5 @@
 import { Image, StyleSheet, View } from 'react-native';
-import { coverUri } from '../../books/covers';
+import { coverUri } from '../../books/coverFiles';
 import { colors } from '../theme';
 import { Body } from './Text';
 

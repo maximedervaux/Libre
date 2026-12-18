@@ -11,25 +11,39 @@ import { ensureCover } from '../books/covers';
 import { normalizeIsbn } from '../books/isbn';
 import { findCover, lookupBook } from '../books/lookup';
 import type { Lookup } from '../books/openLibrary';
+import { discardDraft, draftFile, isDraftName } from '../books/photoDraft';
+import { savePhoto } from '../books/photos';
 import { SearchMessage } from '../books/SearchMessage';
+import type { Db } from '../shared/db';
+import { Button } from '../shared/ui/Button';
 import { Screen } from '../shared/ui/Screen';
+
+/** The photo taken, otherwise a download. */
+async function addCover(db: Db, id: string, photo: string | null) {
+  const saved = photo !== null && (await savePhoto(db, id, photo, new Date()).catch(() => false));
+  const added = saved ? null : await getBook(db, id);
+  if (added) void ensureCover(db, added);
+}
 
 export default function NewBook() {
   const params = useLocalSearchParams();
   const isbn = typeof params.isbn === 'string' ? normalizeIsbn(params.isbn) : null;
+  // Given back by /couverture.
+  const photo = isDraftName(params.photo) ? params.photo : null;
   return (
     <Screen scroll belowHeader>
       <Stack.Screen options={{ title: 'Nouveau livre' }} />
       {/* Another ISBN is another book: nothing of the previous one may stay. */}
-      <NewBookForm key={isbn} isbn={isbn} />
+      <NewBookForm key={isbn} isbn={isbn} photo={photo} />
     </Screen>
   );
 }
 
-function NewBookForm({ isbn }: { isbn: string | null }) {
+function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | null }) {
   const db = useSQLiteContext();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [foundCover, setFoundCover] = useState<string | null>(null);
+  const [coverSearched, setCoverSearched] = useState(false);
   const [attempt, setAttempt] = useState(0);
   /** Another ISBN is in the field, and no book was filled in: the search is about another book. */
   const [corrected, setCorrected] = useState(false);
@@ -41,37 +55,59 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
       if (active) setLookup(result);
     });
     void findCover(isbn).then((url) => {
-      if (active) setFoundCover((previous) => url ?? previous);
+      if (!active) return;
+      setFoundCover((previous) => url ?? previous);
+      setCoverSearched(true);
     });
     return () => {
       active = false;
     };
   }, [isbn, attempt]);
 
+  // A newer photo, or leaving without saving the book, deletes the draft. Once saved, it is gone.
+  useEffect(() => () => discardDraft(photo), [photo]);
+
   function retry() {
     setLookup(null);
+    setCoverSearched(false);
     setAttempt((count) => count + 1);
   }
 
   const initial = prefill(isbn ?? '', corrected ? null : lookup);
-  const cover = corrected ? null : foundCover;
+  const found = corrected ? null : foundCover;
+  const cover = photo !== null ? draftFile(photo).uri : found;
+  const canPhotograph = found === null && (isbn === null || corrected || coverSearched);
 
   return (
     <>
+      {(isbn !== null || photo !== null) && (
+        <View style={styles.stage}>
+          <Halo coverUri={cover} size={380} />
+          <Book3D
+            coverUri={cover}
+            title={initial.title || 'Nouveau livre'}
+            author={initial.author}
+            height={240}
+            entrance="scan"
+          />
+        </View>
+      )}
       {isbn !== null && (
-        <>
-          <View style={styles.stage}>
-            <Halo coverUri={cover} size={380} />
-            <Book3D
-              coverUri={cover}
-              title={initial.title || 'Nouveau livre'}
-              author={initial.author}
-              height={240}
-              entrance="scan"
-            />
-          </View>
-          <SearchMessage status={corrected ? null : (lookup?.status ?? 'searching')} onRetry={retry} />
-        </>
+        <SearchMessage status={corrected ? null : (lookup?.status ?? 'searching')} onRetry={retry} />
+      )}
+      {canPhotograph && (
+        <View style={styles.photograph}>
+          <Button
+            label="Photographier la couverture"
+            icon="camera"
+            onPress={() =>
+              router.push({
+                pathname: '/couverture',
+                params: { ...(isbn === null ? {} : { isbn }), titre: initial.title },
+              })
+            }
+          />
+        </View>
       )}
       <BookForm
         initial={initial}
@@ -82,8 +118,7 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
         }}
         onSubmit={async (values) => {
           const { id, existing } = await addBook(db, values, new Date());
-          const added = existing ? null : await getBook(db, id);
-          if (added) void ensureCover(db, added);
+          if (!existing) await addCover(db, id, photo);
           router.replace({ pathname: '/livre/[id]', params: { id } });
         }}
       />
@@ -93,4 +128,5 @@ function NewBookForm({ isbn }: { isbn: string | null }) {
 
 const styles = StyleSheet.create({
   stage: { height: 380, alignItems: 'center', justifyContent: 'center' },
+  photograph: { alignSelf: 'center' },
 });

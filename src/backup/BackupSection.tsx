@@ -121,7 +121,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
           }
         />
       )}
-      <Muted>Les couvertures ne sont pas dans le fichier.</Muted>
+      <Muted>Les couvertures ne sont pas dans le fichier ; vos photos restent sur ce téléphone.</Muted>
       <Button
         label="Importer une sauvegarde"
         disabled={busy}

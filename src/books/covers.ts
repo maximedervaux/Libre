@@ -1,50 +1,26 @@
-import { Directory, File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 
 import type { Db } from '../shared/db';
-import { getBook, isbnOf, listBooks, type Book } from './books';
+import { getBook, isbnOf, listBooks, savedCover, type Book } from './books';
+import { coversDir, removeFile } from './coverFiles';
 import { bnfSearches, findCover } from './lookup';
-
-function coversDir(): Directory {
-  return new Directory(Paths.document, 'covers');
-}
-
-/** The database keeps the file name only: the absolute path changes with each iOS update. */
-export function coverUri(name: string): string {
-  return new File(coversDir(), name).uri;
-}
-
-function removeFile(file: File): void {
-  try {
-    if (file.exists) file.delete();
-  } catch {
-    // Nothing more to do: a leftover file is only wasted space.
-  }
-}
-
-export function deleteCover(name: string | null): void {
-  if (name !== null) removeFile(new File(coversDir(), name));
-}
+import { restorePhotos } from './photos';
 
 /** Tells a running download that its file may have been deleted. */
 let clears = 0;
 
+/** Deletes the downloaded covers, not the photos. */
 export function clearCovers(): void {
   clears++;
   try {
     const dir = coversDir();
     if (dir.exists) dir.delete();
   } catch {
-    // Same as above.
+    // Nothing more to do: leftover files are only wasted space.
   }
 }
 
 const inFlight = new Map<string, Promise<boolean>>();
-
-/** Undefined when the book no longer exists. */
-async function savedCover(db: Db, id: string): Promise<string | null | undefined> {
-  const row = await db.getFirstAsync<{ cover: string | null }>('SELECT cover FROM books WHERE id = ?', id);
-  return row?.cover;
-}
 
 async function download(db: Db, book: Book, isbn: string): Promise<boolean> {
   // The caller's object may be stale: the database decides.
@@ -93,15 +69,18 @@ export function ensureCover(db: Db, book: Book): Promise<boolean> {
 const BNF_PAUSE_MS = 1000;
 
 /**
- * After an import: forgets every cover, then downloads them again, one book at a time, with a
- * pause after those that needed the BnF: it refuses too many requests in a row. Never rejects.
- * Stops if the database is closed or another import starts; opening a book catches up.
+ * After an import: gives back the photos of the books still there, forgets the downloaded covers,
+ * then downloads them again, one book at a time, with a pause after those that needed the BnF: it
+ * refuses too many requests in a row. Never rejects. Stops if the database is closed or another
+ * import starts; opening a book catches up.
  */
 export async function reloadCovers(db: Db): Promise<void> {
   clearCovers();
   const started = clears;
   try {
-    await db.runAsync('UPDATE books SET cover = NULL'); // a download may have ended during the import
+    // A download may have ended during the import.
+    await db.runAsync("UPDATE books SET cover = NULL WHERE cover NOT LIKE 'photos/%'");
+    await restorePhotos(db);
     let pause = false;
     for (const { id } of await listBooks(db)) {
       if (pause) await new Promise((resolve) => setTimeout(resolve, BNF_PAUSE_MS));

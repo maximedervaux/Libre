@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Book3D } from '../book3d/Book3D';
 import { Halo } from '../book3d/Halo';
 import { type Book, isbnOf } from './books';
-import { coverUri, ensureCover } from './covers';
+import { coverUri } from './coverFiles';
+import { ensureCover } from './covers';
 import { coverUrl } from './openLibrary';
 
 const STAGE = 380;

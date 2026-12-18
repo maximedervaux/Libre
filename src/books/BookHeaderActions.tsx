@@ -5,7 +5,7 @@ import { space } from '../shared/theme';
 import { IconButton } from '../shared/ui/IconButton';
 import { useTimer } from '../timer/TimerProvider';
 import { deleteBook, getBook } from './books';
-import { deleteCover } from './covers';
+import { deleteCover } from './coverFiles';
 
 /** Top right of a book's page: edit it, or delete it after a confirmation. */
 export function BookHeaderActions({ id }: { id: string }) {
