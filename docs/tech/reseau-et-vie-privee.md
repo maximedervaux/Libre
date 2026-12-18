@@ -17,6 +17,9 @@ Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.t
 | 7 | GET | `https://api.anthropic.com/v1/models` (SDK `@anthropic-ai/sdk`, `models.list`) | 20 s, sans nouvel essai | `listAnthropicModels` ← `listModels` (« Vérifier », « Modèle : … ») | la clé d'IA de l'utilisateur, en en-tête |
 | 8 | GET | `https://api.openai.com/v1/models` | 20 s | `listOpenAiModels` via `fetchJson` | la clé, en `Authorization: Bearer` |
 | 9 | GET | `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000` | 20 s | `listGeminiModels` via `fetchJson` | la clé, en `x-goog-api-key`, jamais dans l'adresse |
+| 10 | POST | `https://api.anthropic.com/v1/messages` (SDK, `beta.messages.create`) | 60 s, sans nouvel essai | `askAnthropic` ← `recommend` (« Me proposer des livres », « D'autres idées ») | la clé, et le résumé de la bibliothèque (`libraryDigest`) |
+| 11 | POST | `https://api.openai.com/v1/responses` | 60 s | `askOpenAi` via `postJson` | idem |
+| 12 | POST | `https://generativelanguage.googleapis.com/v1beta/models/<modèle>:generateContent` | 60 s | `askGemini` via `postJson` | idem, clé en `x-goog-api-key` |
 
 Détails :
 - `isbn` est toujours un ISBN-13 normalisé (`normalizeIsbn`), sans tiret.
@@ -31,6 +34,11 @@ Ajouter une requête : passer par `request` avec un délai explicite, n'envoyer 
 ## Clé d'IA (spec, section 12)
 
 Les requêtes 7 à 9 ne partent que si l'utilisateur a collé sa propre clé et touché « Vérifier » ou « Modèle : … ». Elles ne portent que la clé.
+Les requêtes 10 à 12 ne partent que sur « Me proposer des livres » ou « D'autres idées », dans `/recommandations`. Elles portent les 200 livres les plus récents : titre, auteur, genre, statut, `overallRank` et minutes lues ([prompt.ts](../../src/ai/prompt.ts), colonnes nommées une à une). Jamais les notes : un test pose une note piège et vérifie qu'elle n'est pas dans le prompt.
+- Sortie structurée, même schéma pour les trois (`SUGGESTIONS_SCHEMA`, [schema.ts](../../src/ai/schema.ts)). Anthropic : `max_tokens: 16000`, `output_config: { effort: 'low', format }` ; `betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default'` seulement pour les modèles `claude-opus-5*`, `claude-sonnet-5-5*`, `claude-fable-5*` (`acceptsFallbacks`). OpenAI : `text.format` `json_schema`, `strict: true`. Gemini : `responseMimeType: 'application/json'`, `responseJsonSchema`.
+- Refus : `stop_reason: 'refusal'` (Anthropic), contenu `refusal` (OpenAI), `promptFeedback.blockReason` ou `finishReason` de sécurité (Gemini) → `refused`. Réponse coupée ou JSON invalide → `unreadable`.
+- `parseSuggestions` garde 1 à 5 livres valides, sans ceux de la bibliothèque ni ceux déjà proposés (titre et auteur passés par `normalizeText`), sans doublon. Aucun → `unreadable`.
+- Quitter l'écran pendant l'appel l'annule (`AbortSignal`).
 - La clé vit dans `expo-secure-store` (`libre.aiKey`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) ; fournisseur et modèle dans `settings` (`aiProvider`, `aiModel`), hors sauvegarde. Enregistrée seulement après une vérification réussie. [keyStore.ts](../../src/ai/keyStore.ts).
 - Les erreurs deviennent un `AiError` (`badKey`, `quota`, `offline`, `unreadable`, `refused`), puis un message fixe (`aiMessage`). Le texte d'erreur des fournisseurs n'est jamais lu ni montré : OpenAI y recopie une partie de la clé.
 - Anthropic : classes d'erreur typées du SDK (401, 403 → `badKey` ; 429, 402 → `quota` ; connexion → `offline`). Client créé avec `dangerouslyAllowBrowser: true` (clé de l'utilisateur, sur son téléphone), `maxRetries: 0`, `logLevel: 'off'`. Importé depuis `@anthropic-ai/sdk/index.js` : la version ESM casse sous Metro (imports circulaires, « Cannot read property 'BetaToolRunner' of undefined »).

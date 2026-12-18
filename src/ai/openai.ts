@@ -1,8 +1,10 @@
 import { isRecord } from '../shared/guards';
-import { type FetchFn, fetchJson } from './fetchJson';
+import { type FetchFn, fetchJson, type PostOptions, postJson } from './fetchJson';
 import type { AiResult } from './providers';
+import { ASK_TIMEOUT_MS, parseJsonText, type Prompt, SUGGESTIONS_SCHEMA } from './schema';
 
 const MODELS_URL = 'https://api.openai.com/v1/models';
+const RESPONSES_URL = 'https://api.openai.com/v1/responses';
 // Models that do not write text in answer to text, or not through the Responses API (instruct).
 const NOT_FOR_TEXT = ['audio', 'realtime', 'transcribe', 'tts', 'image', 'search', 'instruct'];
 
@@ -27,4 +29,43 @@ export async function listOpenAiModels(key: string, fetchFn?: FetchFn): Promise<
   if (!answer.ok) return answer;
   const ids = readOpenAiModels(answer.value);
   return ids ? { ok: true, value: ids } : { ok: false, error: 'unreadable' };
+}
+
+/**
+ * The JSON written in a Responses API answer: `output_text` when given, otherwise the
+ * `output_text` items of its messages. A `refusal` item, or no text at all, is not an answer.
+ */
+export function readOpenAiAnswer(body: unknown): AiResult<unknown> {
+  if (!isRecord(body)) return { ok: false, error: 'unreadable' };
+  if (body.status === 'incomplete') return { ok: false, error: 'unreadable' };
+  if (typeof body.output_text === 'string') return parseJsonText(body.output_text);
+  if (!Array.isArray(body.output)) return { ok: false, error: 'unreadable' };
+  const outputs: unknown[] = body.output;
+  let text = '';
+  for (const output of outputs) {
+    if (!isRecord(output) || !Array.isArray(output.content)) continue;
+    const items: unknown[] = output.content;
+    for (const item of items) {
+      if (!isRecord(item)) continue;
+      if (item.type === 'refusal') return { ok: false, error: 'refused' };
+      if (item.type === 'output_text' && typeof item.text === 'string') text += item.text;
+    }
+  }
+  return text === '' ? { ok: false, error: 'unreadable' } : parseJsonText(text);
+}
+
+export async function askOpenAi(
+  key: string, model: string, prompt: Prompt, options?: PostOptions,
+): Promise<AiResult<unknown>> {
+  const body = {
+    model,
+    instructions: prompt.system,
+    input: prompt.user,
+    text: {
+      format: { type: 'json_schema', name: 'suggestions', schema: SUGGESTIONS_SCHEMA, strict: true },
+    },
+  };
+  const headers = { Authorization: `Bearer ${key}` };
+  const answer = await postJson(RESPONSES_URL, headers, body, ASK_TIMEOUT_MS, options);
+  return answer.ok ? readOpenAiAnswer(answer.value) : answer;
 }

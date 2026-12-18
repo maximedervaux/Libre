@@ -63,13 +63,14 @@ Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) u
 | `/classement` | `(tabs)/classement.tsx` | – | onglet |
 | `/profil` | `(tabs)/profil.tsx` | – | onglet |
 | `/scan` | `scan.tsx` | – | `push` depuis Accueil vide et Bibliothèque |
-| `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` |
+| `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`), `titre?` et `auteur?` (saisie manuelle préremplie, gardés au retour de `/couverture`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` ; `push` depuis « Ajouter à lire » |
 | `/livre/[id]` | `livre/[id].tsx` | `id` (ISBN-13 ou `local-…`) | `push` (`openBook`) ; `replace` après scan ou ajout |
 | `/modifier` | `modifier.tsx` | `id` | `navigate` depuis l'en-tête de la fiche |
 | `/couverture` | `couverture.tsx` | `id?` (livre enregistré), `isbn?`, `titre?` | `push` depuis `/nouveau` (sans `id`) ou `CoverActions` (avec `id`) |
 | `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
 | `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture » |
 | `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `BookmarkCard` |
+| `/recommandations` | `recommandations.tsx` | – | `push` depuis la carte « Que lire ensuite ? » de l'Accueil et le Profil |
 | `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
 
 Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.

@@ -17,18 +17,49 @@ export function statusError(status: number): AiError {
  * keeps an error's text: a failed fetch could quote the headers, and so the key.
  * `src/shared/request.ts` does not fit here: it hides the status.
  */
-export async function fetchJson(
+export function fetchJson(
   url: string,
   headers: Record<string, string>,
   fetchFn: FetchFn = fetch,
   readError?: ErrorReader,
 ): Promise<AiResult<unknown>> {
+  return requestJson(url, { method: 'GET', headers }, AI_TIMEOUT_MS, fetchFn, readError);
+}
+
+export type PostOptions = { fetchFn?: FetchFn; readError?: ErrorReader; signal?: AbortSignal };
+
+/** POST a JSON body, within `timeoutMs`; given up too when `signal` aborts (the screen was left). */
+export function postJson(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+  timeoutMs: number,
+  { fetchFn = fetch, readError, signal }: PostOptions = {},
+): Promise<AiResult<unknown>> {
+  const init = {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+  return requestJson(url, init, timeoutMs, fetchFn, readError, signal);
+}
+
+async function requestJson(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  fetchFn: FetchFn,
+  readError?: ErrorReader,
+  signal?: AbortSignal,
+): Promise<AiResult<unknown>> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const stop = () => controller.abort();
+  signal?.addEventListener('abort', stop);
   try {
     let response: Response;
     try {
-      response = await fetchFn(url, { method: 'GET', headers, signal: controller.signal });
+      response = await fetchFn(url, { ...init, signal: controller.signal });
     } catch {
       return { ok: false, error: 'offline' };
     }
@@ -42,5 +73,6 @@ export async function fetchJson(
     return { ok: false, error: readError?.(value) ?? statusError(response.status) };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
   }
 }

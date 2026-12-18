@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -90,6 +91,7 @@ export function AiSection() {
             onPress={() => void onceAsking(openModels, () => setMessage(aiMessage('unreadable')))}
           />
           {message && <Body accessibilityLiveRegion="polite">{message}</Body>}
+          <Button label="Que lire ensuite ?" onPress={() => router.push('/recommandations')} />
           <Button
             label="Supprimer la clé"
             danger
