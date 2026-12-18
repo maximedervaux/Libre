@@ -96,6 +96,18 @@ describe('OpenAI', () => {
   });
 });
 
+test('signal déjà annulé : rien ne part', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let called = false;
+  const fetchFn: FetchFn = async () => {
+    called = true;
+    return new Response('{}', { status: 200 });
+  };
+  expect(await askOpenAi(KEY, 'gpt-6', prompt, { fetchFn, signal: controller.signal })).toEqual({ ok: false, error: 'offline' });
+  expect(called).toBe(false);
+});
+
 describe('Gemini', () => {
   const answer = (candidate: object) => ({ candidates: [candidate] });
   test('lecture : texte des parts, sans les pensées ; refus ; coupé', () => {

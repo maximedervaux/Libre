@@ -49,6 +49,13 @@ describe('parseSuggestions', () => {
   test('les doublons ne comptent qu’une fois', () => {
     expect(parseSuggestions({ suggestions: [book(1), { ...book(1), title: 'TITRE 1' }] }, [])).toEqual([book(1)]);
   });
+  test('longueurs bornées : 200 caractères pour titre et auteur, 300 pour la raison, coupés par « … »', () => {
+    const raw = { suggestions: [{ title: 'T'.repeat(250), author: 'A'.repeat(200), why: 'W'.repeat(400) }] };
+    const [kept] = parseSuggestions(raw, []);
+    expect(kept?.title).toBe(`${'T'.repeat(199)}…`);
+    expect(kept?.author).toBe('A'.repeat(200));
+    expect(kept?.why).toBe(`${'W'.repeat(299)}…`);
+  });
   test('pas la forme attendue : rien', () => {
     expect(parseSuggestions(null, [])).toEqual([]);
     expect(parseSuggestions([book(1)], [])).toEqual([]);
@@ -90,6 +97,17 @@ describe('recommend', () => {
     expect(sent[0]).toContain('Titre 1 — Auteur 1');
     expect(sent[0]).not.toContain(TRAP);
     expect(sent[0]).not.toContain(KEY);
+  });
+  test('un livre plus ancien que les 200 envoyés reste filtré', async () => {
+    for (let i = 0; i < 205; i++) {
+      await addBook(db, { title: `Récent ${i}`, author: 'Moi', genre: null, isbn: '' }, new Date(Date.UTC(2026, 11, 5, 0, i)));
+    }
+    await saveKey(db, 'openai', KEY, 'gpt-6', vault);
+    const sent: string[] = [];
+    const answer = { suggestions: [{ title: 'Lu 1', author: 'Moi', why: 'Le plus ancien.' }, book(1)] };
+    const result = await recommend(db, [], { vault, fetchFn: openAiAnswering(answer, sent) });
+    expect(sent[0]).not.toContain('Lu 1');
+    expect(result).toEqual({ ok: true, value: [book(1)] });
   });
   test('aucune entrée valide : réponse illisible', async () => {
     await saveKey(db, 'openai', KEY, 'gpt-6', vault);

@@ -14,6 +14,7 @@ import { deleteKey, readKey, saveModel } from './keyStore';
 import { ModelSheet } from './ModelSheet';
 import { listModels } from './models';
 import { aiMessage, maskKey, providerName } from './providers';
+import { canRecommend } from './recommend';
 
 // Spec, section 12, word for word.
 const PRIVACY =
@@ -21,6 +22,7 @@ const PRIVACY =
 
 // A vault that cannot be read must not take the whole Profile down: no key, then.
 const loadKey = (db: Db) => readKey(db).catch(() => null);
+const loadCan = (db: Db) => canRecommend(db);
 
 function confirmDelete(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -35,6 +37,8 @@ function confirmDelete(): Promise<boolean> {
 export function AiSection() {
   const db = useSQLiteContext();
   const { data: stored, reload } = useQuery(loadKey);
+  // Spec, section 12: the link only with at least three books.
+  const { data: can } = useQuery(loadCan);
   const { busy, once } = useOnce(true);
   // Apart, so that the model button says « Un instant… » only while the models are asked for.
   const { busy: asking, once: onceAsking } = useOnce(true);
@@ -91,7 +95,9 @@ export function AiSection() {
             onPress={() => void onceAsking(openModels, () => setMessage(aiMessage('unreadable')))}
           />
           {message && <Body accessibilityLiveRegion="polite">{message}</Body>}
-          <Button label="Que lire ensuite ?" onPress={() => router.push('/recommandations')} />
+          {stored.model !== null && can?.books && (
+            <Button label="Que lire ensuite ?" onPress={() => router.push('/recommandations')} />
+          )}
           <Button
             label="Supprimer la clé"
             danger

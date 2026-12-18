@@ -52,6 +52,8 @@ async function requestJson(
   readError?: ErrorReader,
   signal?: AbortSignal,
 ): Promise<AiResult<unknown>> {
+  // Already given up before it started: nothing is sent.
+  if (signal?.aborted) return { ok: false, error: 'offline' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const stop = () => controller.abort();

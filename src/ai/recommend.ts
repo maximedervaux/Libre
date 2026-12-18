@@ -18,6 +18,9 @@ type BookRef = { title: string; author: string };
 /** Below this, there is not enough to know the person's taste. */
 export const MIN_BOOKS = 3;
 const MAX_SUGGESTIONS = 5;
+// A card stays a card, whatever the AI writes.
+const MAX_NAME = 200;
+const MAX_WHY = 300;
 
 /** Tests hand in their own network and vault. */
 export type AskDeps = {
@@ -31,9 +34,13 @@ function same(text: string): string {
   return normalizeText(text).replace(/\s+/g, ' ').trim();
 }
 
-function field(item: Record<string, unknown>, name: string): string | null {
+/** Trimmed and at most `max` characters, a cut one ending with « … »; null when empty. */
+function field(item: Record<string, unknown>, name: string, max: number): string | null {
   const value = item[name];
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text === '') return null;
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
 /**
@@ -48,9 +55,9 @@ export function parseSuggestions(raw: unknown, known: BookRef[]): Suggestion[] {
   for (const item of items) {
     if (kept.length === MAX_SUGGESTIONS) break;
     if (!isRecord(item)) continue;
-    const title = field(item, 'title');
-    const author = field(item, 'author');
-    const why = field(item, 'why');
+    const title = field(item, 'title', MAX_NAME);
+    const author = field(item, 'author', MAX_NAME);
+    const why = field(item, 'why', MAX_WHY);
     if (title === null || author === null || why === null) continue;
     const key = { title: same(title), author: same(author) };
     const present = seen.some(
@@ -91,7 +98,9 @@ export async function recommend(
   const named = exclude.map((book) => `${book.title} — ${book.author}`);
   const answer = await ask(stored.provider, stored.key, stored.model, buildPrompt(digest, named), deps);
   if (!answer.ok) return answer;
-  const suggestions = parseSuggestions(answer.value, [...digest, ...exclude]);
+  // Every book owned, not only the 200 sent: an older one must not come back as an idea.
+  const owned = await db.getAllAsync<BookRef>('SELECT title, author FROM books');
+  const suggestions = parseSuggestions(answer.value, [...owned, ...exclude]);
   return suggestions.length > 0 ? { ok: true, value: suggestions } : { ok: false, error: 'unreadable' };
 }
 
