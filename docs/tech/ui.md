@@ -1,0 +1,106 @@
+# Interface
+
+## Thème
+
+Source : [src/shared/theme.ts](../../src/shared/theme.ts). Mode clair seulement (`userInterfaceStyle: "light"`).
+
+### `colors`
+
+| Nom | Hex | Usage |
+|---|---|---|
+| `paper` | `#F7F2E7` | fond de tous les écrans, texte sur encre |
+| `ink` | `#1F1B16` | texte, boutons pleins, barre d'onglets |
+| `muted` | `#6B6257` | texte secondaire (`Muted`, `Label`) sur le papier |
+| `rule` | `#D9D0BF` | filets, bords de cartes et de pastilles |
+| `danger` | `#8C2F1B` | actions destructrices, messages d'erreur |
+| `faded` | `#776E65` | barres des autres jours dans `WeekChart` |
+| `levels` | `#EBE3D3`, `#F0C48E`, `#E59A58`, `#CC6A2C`, `#9C4116` | vue annuelle, niveaux 0 à 4 |
+
+Couleurs écrites hors du thème : `#EFE6D2` (tranche des pages, `BookFace`), `rgba(31, 27, 22, 0.6)` (masque de `CoverCamera`), `rgba(247,242,231,…)` (dégradé du `Halo`, doit finir exactement sur `paper`), `white` (titre du dos).
+
+### `accents` (aplats doux, toujours sous du texte encre)
+
+| Nom | Hex |
+|---|---|
+| `peach` | `#F6C6A2` |
+| `lavender` | `#CEC8EE` |
+| `butter` | `#F4DF9C` |
+| `sage` | `#C6D7B6` |
+
+`sunset` = `linear-gradient(160deg, lavender 0%, peach 100%)`, utilisé via `experimental_backgroundImage` (cartes « Cette semaine » et « En tout »). Une ou deux couleurs par écran. Sur un aplat, écrire à l'encre : `Muted` et `Label` sont trop pâles, on leur passe `style={{ color: colors.ink }}`.
+
+### Contrastes testés ([theme.test.ts](../../src/shared/theme.test.ts))
+
+- `ink`, `muted`, `danger` sur `paper` : ≥ 4,5:1.
+- `ink` sur chaque accent : ≥ 4,5:1.
+- `levels` : chaque niveau plus foncé que le précédent, avec un contraste ≥ 1,2:1 entre voisins.
+- `faded` sur `lavender` et `peach` : ≥ 3:1 ; `faded` contre `ink` : ≥ 3:1.
+
+Ajouter une couleur de texte ou un accent : ajouter le test correspondant.
+
+### Polices et espaces
+
+- `fonts.serif` : Georgia sur iOS, `serif` ailleurs. `fonts.mono` : Menlo sur iOS, `monospace` ailleurs. Aucune police chargée.
+- `space` : `s` 8, `m` 16, `l` 32.
+- Styles de texte ([Text.tsx](../../src/shared/ui/Text.tsx)) :
+
+| Composant | Police | Taille | Couleur |
+|---|---|---|---|
+| `Hero` | serif | 64 | ink |
+| `Title` | serif | 32 | ink |
+| `Body` | serif | 17 / interligne 25 | ink |
+| `Muted` | serif | 15 / 22 | muted |
+| `Label` | mono | 11, capitales, espacement 1,5 | muted |
+
+Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre portée. Texture de grain : `assets/grain.png` répétée (cartes colorées, halo).
+
+## Composants communs (`src/shared/ui/`)
+
+| Composant | Quand l'utiliser |
+|---|---|
+| `Screen({ scroll?, belowHeader? })` | racine de chaque écran ; `scroll` pour un contenu qui défile, `belowHeader` pour un écran de pile (l'en-tête couvre le haut). Sans `scroll`, hauteur bornée : une liste à l'intérieur défile. |
+| `Hero`, `Title`, `Body`, `Muted`, `Label` | tout texte ; jamais `Text` de React Native directement |
+| `Button({ label, onPress, tone?, danger?, disabled?, icon? })` | action avec libellé ; `tone="filled"` pour l'unique action principale de l'écran ; `danger` pour détruire |
+| `IconButton({ icon, label, onPress, tone? })` | bouton rond 48 pt sans texte ; `label` obligatoire (lecteur d'écran) ; `bare` pour une petite action répétée dans une liste |
+| `Icon` | seul fichier qui connaît Feather ; noms permis : type `IconName` ; décoratif |
+| `Pill({ label, selected, onPress })` | choix dans une rangée (filtres, durées, jours, genres) |
+| `Card({ tone?, style? })` | bloc arrondi ; sans `tone` : bord `rule` ; avec un accent ou `'sunset'` : aplat à grain |
+| `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec bouton rond facultatif |
+| `Field({ label, …TextInputProps })` | champ de saisie avec libellé (aussi `accessibilityLabel`) |
+| `Empty` | écran ou liste vide : phrase sobre (« Il n'y a rien ici. C'est voulu. ») |
+| `Cover({ name, title, width })` | miniature 2:3 d'une couverture enregistrée, sinon cadre avec le titre ; décorative |
+| `CameraAccessButton` | caméra refusée : redemander, puis ouvrir les réglages |
+| `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |
+
+Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`.
+
+## Accessibilité
+
+- **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
+- **Libellés** : tout `Pressable` a un `accessibilityRole` ; tout bouton sans texte a un `accessibilityLabel` précis (« Supprimer 30 min du 16 décembre 2026 »). Icônes et couvertures sont masquées au lecteur d'écran, le texte voisin dit tout. Graphiques (`WeekChart`, `YearGrid`, `Book3D`) : un seul élément `image` avec un libellé qui résume.
+- **Messages** : erreurs en `accessibilityRole="alert"` et `accessibilityLiveRegion="polite"` ; sur iOS, `AccessibilityInfo.announceForAccessibility` (`SearchMessage`, déplacements dans `RankingList`).
+- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes et couverture typographique `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
+- **Actions alternatives** : un geste a toujours un équivalent (`accessibilityActions` « Monter / Descendre d'une place / Retirer du classement » sur `RankingRow`).
+- **Animations réduites** : `useReducedMotion()` ; le mouvement est remplacé par un fondu de 200 ms avec `ReduceMotion.Never` (sinon Reanimated supprimerait aussi le fondu). Voir `Book3D`, `TabBar`, `RankingRow`. Dans le carrousel de l'accueil, `BookCard` supprime simplement la rotation des couvertures.
+
+## Animations
+
+- Toujours `react-native-reanimated` : `useSharedValue`, `useAnimatedStyle`, `withTiming`, `withSpring`, calculés sur le fil UI. Lire et écrire avec `.get()` / `.set()`.
+- Une fonction appelée dans un style animé ou un geste est un worklet (`'worklet';`), ex. `faceTransform`, `nearness` dans `TabParts`.
+- Rappeler du code JS depuis un worklet : `scheduleOnRN` de `react-native-worklets` (`RankingList`).
+- Gestes : `react-native-gesture-handler` 3, API hook `usePanGesture` (`Book3D`) ; `Gesture.Pan()` seulement pour `react-native-reorderable-list`, qui attend encore la classe (d'où l'unique `@ts-expect-error` du projet).
+- Défilement suivi par `useAnimatedScrollHandler` (carrousel de l'accueil).
+- Le mouvement est réservé aux moments qui comptent : scan, ouverture d'une fiche, rangement, onglet actif. Le reste est immédiat.
+- Aucun `setState` à chaque image : un compteur qui tourne (`Elapsed`) est isolé dans son propre composant.
+
+## Le livre en 3D
+
+Fichiers : [src/book3d/](../../src/book3d/). Pas de moteur 3D.
+
+- Quatre faces sœurs (`back`, `pages`, `spine`, `front`), chacune un `Animated.View` positionné en absolu avec sa propre matrice 4×4 calculée par `faceTransform(face, pose, flatten)` (worklet). Une face est cachée (`opacity 0`) quand sa normale ne regarde pas la caméra.
+- Pose : distance 900, inclinaison `TILT` 0,15 rad, angle de repos `REST` 0,45 rad. Épaisseur = 0,15 × hauteur. Largeur = hauteur × ratio de l'image, borné entre 0,55 et 0,85 ; 0,66 tant que l'image n'est pas chargée.
+- **iOS** : `flatten` (profondeur aplatie), sinon le fond coupe les faces. **Android** : pas d'aplatissement, React Native décompose la matrice ; chaque face a `renderToHardwareTextureAndroid` pour éviter un filet clair aux arêtes. Chaque face déborde d'un point (`OVERLAP`).
+- Face avant : couverture typographique (encre, titre et auteur) jusqu'au chargement de l'image. Dos et tranche : encre avec la couverture floutée (`blurRadius 20`) à 35 %, titre du dos tourné à 90°. Pages : `#EFE6D2` et six filets.
+- Entrée `scan` : un tour complet et une échelle de 0,6 à 1 en ressort ; entrée `open` : de 0 à `REST`. Le doigt fait tourner (0,01 rad par point) ; au lâcher, l'élan amène au tour entier le plus proche, sans rebond. Animations réduites : apparition et retour au repos en fondu.
+- `Halo` : la couverture très floutée (`blurRadius 45`), le grain, puis un `radial-gradient` qui fond vers `paper`. Rien n'est affiché tant que l'image n'est pas chargée. Le parent doit centrer ses enfants.
+- Utilisé dans `/nouveau`, `/couverture` et la fiche (`BookStage`), avec une scène de 380 et un livre de 240 de haut.

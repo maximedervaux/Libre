@@ -1,0 +1,124 @@
+# Données
+
+Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'images. Source : [src/shared/db.ts](../../src/shared/db.ts).
+
+## Schéma SQLite
+
+`PRAGMA foreign_keys = ON` est posé par `migrate`, à chaque ouverture (le réglage vaut par connexion).
+
+### `books`
+
+| Colonne | Type | Contraintes | Sens |
+|---|---|---|---|
+| `id` | TEXT | PRIMARY KEY | ISBN-13 sans tiret, ou `local-<ms base 36>-<6 car. max>` pour un livre sans ISBN |
+| `title` | TEXT | NOT NULL | jamais vide (vérifié en JS) |
+| `author` | TEXT | NOT NULL | `''` si inconnu |
+| `genre` | TEXT | | NULL = sans genre |
+| `status` | TEXT | NOT NULL, CHECK IN (`'toRead'`, `'reading'`, `'finished'`) | « à lire » à l'ajout |
+| `cover` | TEXT | | nom de fichier, pas un chemin (voir « Fichiers ») ; NULL = pas de couverture |
+| `addedAt` | TEXT | NOT NULL | instant ISO UTC |
+| `finishedAt` | TEXT | | instant ISO UTC ; non NULL ⇔ `status = 'finished'` |
+| `overallRank` | INTEGER | | place dans le classement général, à partir de 1 ; trous possibles |
+| `genreRank` | INTEGER | | place dans le classement de son genre |
+| `rankedAt` | TEXT | | instant ISO de la première mise en classement ; NULL dès qu'il n'est plus dans aucun classement |
+
+### `readings`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `date` | TEXT | NOT NULL, jour local `YYYY-MM-DD` |
+| `minutes` | INTEGER | NOT NULL, CHECK (minutes > 0) ; ≤ 1440 vérifié en JS (`parseMinutes`) |
+| `createdAt` | TEXT | NOT NULL, instant ISO UTC de l'enregistrement |
+
+Index : `readingsByDate ON readings(date)`.
+
+### `notes`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `text` | TEXT | NOT NULL, `''` possible |
+| `page` | INTEGER | 1 à 99 999 (JS) |
+| `chapter` | TEXT | texte libre |
+| `createdAt`, `updatedAt` | TEXT | NOT NULL, ISO UTC |
+
+Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
+
+### `timer`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY, CHECK (id = 1) : une seule ligne possible |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `startedAt` | TEXT | NOT NULL, ISO UTC ; sert aussi d'identifiant de la séance |
+| `elapsedMs` | INTEGER | NOT NULL, temps lu avant la dernière pause |
+| `runningSince` | TEXT | ISO UTC ; NULL = en pause |
+
+## Migrations
+
+Il n'y a pas de système de versions. `migrate(db)` exécute le script `SCHEMA` (que des `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS`) à chaque ouverture, via `SQLiteProvider onInit={migrate}`.
+
+Conséquences :
+- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit.
+- Ajouter ou changer une colonne d'une table existante : `CREATE TABLE IF NOT EXISTS` ne fait rien sur une base déjà créée. Il faut introduire un vrai mécanisme (par ex. `PRAGMA user_version` et des `ALTER TABLE` numérotés) et le tester avec `openTestDb`. Ne pas modifier une colonne dans `SCHEMA` en croyant que les téléphones existants suivront.
+- Penser aussi au format de sauvegarde (`version: 1` dans [createBackup.ts](../../src/backup/createBackup.ts)) et à `parseBackup`, qui refuse une version plus récente.
+
+## Le type `Db`
+
+`Db` est la tranche d'`SQLiteDatabase` utilisée : `execAsync`, `withTransactionAsync`, `runAsync`, `getAllAsync<T>`, `getFirstAsync<T>`, avec des paramètres `string | number | null`. Les tests en fournissent une implémentation sur `node:sqlite` ([openTestDb.ts](../../src/test/openTestDb.ts)). N'utiliser aucune autre méthode d'expo-sqlite dans le domaine, sinon les tests ne la connaissent pas.
+
+Les lignes sont typées par le générique (`getAllAsync<Book>`) : c'est la seule « confiance » accordée sans validation, car la base n'est écrite que par l'app. Un fichier importé, lui, est validé champ par champ (`parseBackup`).
+
+## Dates
+
+| Sorte | Format | Produit par | Colonnes |
+|---|---|---|---|
+| jour de lecture | `YYYY-MM-DD`, calendrier local du téléphone | `toLocalDate(date)` | `readings.date` |
+| instant | ISO 8601 UTC, exactement `toISOString()` | `now.toISOString()` | tous les `…At`, `timer.runningSince` |
+
+Règles ([src/shared/dates.ts](../../src/shared/dates.ts)) :
+- Jamais `toISOString().slice(0, 10)` pour un jour : à 0 h 30 à Paris, cela donne la veille. Utiliser `toLocalDate`.
+- Ajouter des jours avec `addDays`, qui passe par le calendrier (un jour peut durer 23 ou 25 h).
+- Valider un jour avec `isValidDate` (rejette `2026-02-29`).
+- Les jours se comparent comme du texte (`date > today`, `WHERE date >= ?`) ; les instants aussi, d'où l'exigence d'un format ISO exact à l'import.
+- Une séance de minuteur compte pour le jour local de `startedAt`. « Aujourd'hui » et « Hier » du panneau sont calculés au moment de l'enregistrement, pas à l'ouverture.
+- Une année se calcule sur le calendrier local : `new Date(finishedAt).getFullYear()` (`finishedCounts`).
+- Les minutes saisies passent par `parseMinutes` : entier de 1 à 1440, sinon `null`.
+
+## Transactions : `inTransaction`
+
+[src/shared/transaction.ts](../../src/shared/transaction.ts). expo-sqlite n'a qu'une connexion : deux transactions ouvertes en même temps se cassent. `inTransaction(db, task)` met chaque transaction dans une file par base (`WeakMap<Db, queue>`), une à la fois, dans l'ordre des appels ; un échec annule sa transaction et la file continue.
+
+Utilisée par : `addReading`, `finishTimer`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`.
+
+Pièges :
+- **Ne pas imbriquer** : une tâche qui appelle `inTransaction` attend sa propre fin et bloque la file pour toujours. D'où `insertReading` (sans transaction) à côté d'`addReading` (avec) : `finishTimer` appelle la première.
+- **Écritures hors file** : une écriture faite sans `inTransaction` pendant qu'une transaction est ouverte y entre, et sera validée ou annulée avec elle. Les fonctions qui n'ont qu'une instruction à faire écrivent hors file (`addBook`, `updateBook`, `setStatus`, `deleteBook`, `saveNote`, `deleteReading`, les `UPDATE` de couverture). Tout ce qui fait plusieurs écritures liées passe par `inTransaction`.
+- **Pas de `withExclusiveTransactionAsync`** : il ouvre une seconde connexion, sur laquelle `PRAGMA foreign_keys` n'est pas posé, donc plus de `ON DELETE CASCADE`.
+- `createQueue()` (même fichier) sert aussi au `TimerProvider` pour sérialiser ses actions ; une action du minuteur peut ouvrir une transaction sans se bloquer, car les deux files sont distinctes.
+
+## Fichiers sur le disque
+
+Dossiers d'`expo-file-system` (`Paths.document` persiste, `Paths.cache` peut être vidé par le système). Code : [coverFiles.ts](../../src/books/coverFiles.ts), [photoDraft.ts](../../src/books/photoDraft.ts), [exportFile.ts](../../src/backup/exportFile.ts).
+
+| Chemin | Contenu | Valeur de `books.cover` |
+|---|---|---|
+| `document/covers/<id>-web.jpg` | couverture téléchargée | `<id>-web.jpg` |
+| `document/covers/<id>.jpg` | couverture téléchargée par une version antérieure (héritage) | `<id>.jpg` |
+| `document/photos/<id>.<ms>.jpg` | couverture prise en photo, `<ms>` = `now.getTime()` | `photos/<id>.<ms>.jpg` |
+| `cache/photos/draft.<ms>.jpg` | brouillon de photo, pas encore attaché à un livre | – |
+| `cache/exports/<ms>/libre-YYYY-MM-DD.json` | fichier d'export à partager ; dossiers de plus d'un jour effacés à l'export suivant | – |
+
+La base garde un **nom**, jamais un chemin absolu : le chemin du dossier de l'app change à chaque mise à jour iOS. `coverUri(name)` le résout :
+- nom qui commence par `photos/` → `document/photos/<reste>` (`isPhoto`) ;
+- sinon → `document/covers/<name>`.
+
+Règles :
+- Un téléchargement n'écrit que `<id>-web.jpg` et ne remplit `cover` que s'il est NULL (`UPDATE … WHERE cover IS NULL`). Il n'écrase jamais une photo ni un autre fichier.
+- Une photo porte toujours son horodatage et vit dans `photos/`. Elle ne doit jamais s'appeler `<id>.jpg` : ce nom est celui des anciens téléchargements, que l'import relie ou efface (`relinkCovers`).
+- Un nom de brouillon venu d'un paramètre de route est validé par `isDraftName` (`/^draft\.\d+\.jpg$/`).
+- `removeFile` / `deleteCover` ne lèvent jamais : un fichier oublié n'est que de la place perdue.
+- La suppression d'un livre efface sa ligne (cascade sur lectures, notes, minuteur) puis le fichier de sa couverture actuelle.

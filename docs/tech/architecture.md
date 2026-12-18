@@ -1,0 +1,116 @@
+# Architecture
+
+## Couches
+
+```
+src/app/*            écrans : lisent avec useQuery, appellent, affichent
+   │
+src/<domaine>/*.tsx  composants du domaine (formulaires, listes, cartes)
+   │
+src/<domaine>/*.ts   logique pure et SQL : fonctions qui prennent db: Db et now: Date
+   │
+src/shared/          Db, transactions, dates, texte, réseau, thème, composants communs
+```
+
+Règles :
+- Le SQL n'apparaît que dans les fichiers `.ts` des domaines (et `shared/db.ts`). Un écran n'écrit pas de SQL.
+- Les fonctions de domaine reçoivent `db: Db` et, si elles datent quelque chose, `now: Date`. Elles ne lisent ni l'horloge ni un contexte React : on les teste avec une base en mémoire et une date fixe. L'écran passe `useSQLiteContext()` et `new Date()`.
+- Les appels réseau passent par [`request`](../../src/shared/request.ts), qui ne rejette jamais (voir [reseau-et-vie-privee.md](reseau-et-vie-privee.md)).
+- Tests à côté du module (`isbn.ts` / `isbn.test.ts`). Jamais dans `src/app/`, où chaque fichier devient une route.
+
+## Dossiers de `src/`
+
+| Dossier | Rôle | Fichiers clés |
+|---|---|---|
+| `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
+| `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
+| `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Halo` |
+| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
+| `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
+| `home/` | Accueil : livres en cours, activité | `activity`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
+| `notes/` | Notes et repère | `notes`, `NoteInputs`, `NoteList`, `Bookmark` |
+| `profile/` | Chiffres du Profil | `totals`, `GenreCounts` |
+| `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |
+| `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid` |
+| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
+| `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
+| `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml` |
+| `timer/` | Minuteur et fin de séance | `timer`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` |
+
+## Arbre des composants racine
+
+[src/app/_layout.tsx](../../src/app/_layout.tsx) :
+
+```
+GestureHandlerRootView
+└─ SQLiteProvider databaseName="libre.db" onInit={migrate}
+   └─ TimerProvider               (un seul minuteur, visible partout)
+      └─ Stack                    (en-tête papier, sans ombre, police serif)
+         ├─ (tabs)                (headerShown: false)
+         └─ temps                 (presentation: 'formSheet', hauteur du contenu)
+```
+
+Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
+
+Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus). `TabLockProvider` permet à un écran de verrouiller la barre (`useTabLock`).
+
+## Routes
+
+| Route | Fichier | Paramètres | Ouverte par |
+|---|---|---|---|
+| `/` | `(tabs)/index.tsx` | – | lancement, `leave()` sans historique |
+| `/bibliotheque` | `(tabs)/bibliotheque.tsx` | – | onglet ; `dismissTo` après suppression d'un livre |
+| `/classement` | `(tabs)/classement.tsx` | – | onglet |
+| `/profil` | `(tabs)/profil.tsx` | – | onglet |
+| `/scan` | `scan.tsx` | – | `push` depuis Accueil vide et Bibliothèque |
+| `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` |
+| `/livre/[id]` | `livre/[id].tsx` | `id` (ISBN-13 ou `local-…`) | `push` (`openBook`) ; `replace` après scan ou ajout |
+| `/modifier` | `modifier.tsx` | `id` | `navigate` depuis l'en-tête de la fiche |
+| `/couverture` | `couverture.tsx` | `id?` (livre enregistré), `isbn?`, `titre?` | `push` depuis `/nouveau` (sans `id`) ou `CoverActions` (avec `id`) |
+| `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
+| `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture » |
+| `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `BookmarkCard` |
+| `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
+
+Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.
+
+Choix de navigation :
+- `router.navigate` plutôt que `push` quand un double tap ne doit ouvrir qu'un écran (`/temps`, `/note`, `/seance`, `/modifier`).
+- `router.replace` pour ne pas revenir sur le scanner.
+- `router.dismissTo` pour revenir à un écran précis de la pile (`/nouveau`, `/livre/[id]`, `/bibliotheque`).
+- [`leave()`](../../src/shared/leave.ts) : `back()` si possible, sinon `replace('/')` (écran ouvert par un lien).
+
+## Dépendances entre modules
+
+```mermaid
+graph TD
+  app[app/ écrans] --> books & readings & notes & ranking & home & profile & backup & timer & genres
+  app --> book3d
+  home --> books & notes & readings & timer
+  timer --> readings & notes & books
+  books --> timer
+  backup --> books & notes & readings & timer
+  books --> genres
+  books --> book3d
+  profile --> books
+  ranking --> books
+  readings --> books
+  books & readings & notes & ranking & home & profile & backup & timer & genres --> shared
+  book3d --> shared
+```
+
+Points à connaître :
+- `timer/timer.ts` appelle `insertReading` (pas `addReading`) car il est déjà dans une transaction.
+- `backup/BackupSection.tsx` appelle `reloadCovers` (`books/covers.ts`) et `useTimer().reload` après un import.
+- `shared/ui/Cover.tsx` importe `coverUri` de `books/coverFiles.ts` : seul lien de `shared` vers un domaine.
+- `shared/transaction.test.ts` utilise `books`, `readings` et `timer` pour tester la file réelle.
+
+## Contexte global
+
+| Contexte | Fichier | Contenu |
+|---|---|---|
+| base SQLite | `SQLiteProvider` (expo-sqlite) | `useSQLiteContext()` donne la connexion, typée `Db` par les fonctions de domaine |
+| minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload` |
+| verrou des onglets | [tabLock](../../src/shared/tabLock.ts) | `useTabLock(locked)` |
+
+Pas d'autre état global : chaque écran relit la base à chaque focus avec `useQuery` (voir [conventions.md](conventions.md)).

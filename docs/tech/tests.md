@@ -1,0 +1,95 @@
+# Tests
+
+## Lancer
+
+```sh
+npm test                                  # TZ=Europe/Paris jest
+npm test -- src/readings/stats.test.ts    # un fichier
+npm test -- -t 'changement d’heure'       # par nom
+npm run check                             # types + lint + tests, comme le hook
+```
+
+35 fichiers de test, environ 360 tests, moins de 2 s.
+
+## Configuration
+
+- Preset `jest-expo` (dans `package.json`, clé `jest`). Pas de fichier `jest.config`.
+- `TZ=Europe/Paris` est fixé par le script `test` : les cas de minuit et de changement d'heure (`toLocalDate`, `addDays`, `mondayOf`, séance qui commence avant minuit) en dépendent. Lancer `npx jest` sans ce `TZ` peut faire échouer ces tests.
+- `tsconfig.json` déclare `types: ["jest", "node"]` (nécessaire avec TypeScript 6).
+- ESLint relâche ses règles dans `src/test/**` et `**/*.test.ts` : `as`, `!`, `async` sans `await` et `max-lines` y sont permis.
+
+## Ce qui est testé
+
+La logique, pas les écrans : ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`…) pour l'être.
+
+## Outils
+
+### Base réelle en mémoire : `openTestDb`
+
+[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`.
+
+### Système de fichiers en mémoire : `memoryFileSystem`
+
+[src/test/memoryFileSystem.ts](../../src/test/memoryFileSystem.ts) remplace ce qu'utilisent couvertures et photos : `File`, `Directory`, `Paths` (`file:///document`, `file:///cache`), `disk` (Map uri → contenu), `folders`, `resetDisk()`. `File.downloadFileAsync` est un `jest.fn` qui écrit `'downloaded'` ; on le fait rejeter pour simuler un refus : `mockRejectedValueOnce(new Error('response has status: 429'))`.
+
+```ts
+jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));
+```
+
+### Réponses réseau
+
+- `fetch` : `jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok, text: async () => body } as Response)`, puis `jest.restoreAllMocks()` dans `afterEach`. On vérifie aussi l'adresse appelée (seul l'ISBN part).
+- Notices BnF réelles enregistrées dans [src/test/bnf/](../../src/test/bnf/) (`asterix`, `empty`, `madeleines`, `onePiece67`, `redRising`, `troneDeFer`), lues avec `readFileSync`.
+- Délais : `jest.useFakeTimers()` puis `jest.useRealTimers()` dans `afterEach`.
+- Module voisin : `jest.mock('./lookup', () => ({ bnfCover: async () => undefined }))` pour isoler `covers.ts`.
+
+### Dates fixes
+
+Toujours passer un `now` explicite (`new Date('2026-12-17T10:00:00Z')`) aux fonctions de domaine. Ne jamais dépendre de l'horloge réelle.
+
+## Écrire un nouveau test
+
+1. Fichier `<module>.test.ts` à côté du module, jamais dans `src/app/`.
+2. Noms de tests en français, qui disent le comportement attendu (« lire un livre « à lire » le passe « en cours » »).
+3. Base : `openTestDb()` dans `beforeEach`. Fichiers : mock de `expo-file-system` + `resetDisk()`. Réseau : espion sur `fetch`.
+4. Un test par règle de la spec ou par piège connu (double tap, minuit, horloge reculée, couverture écrasée…).
+5. Si le code à tester est dans un composant, extraire d'abord une fonction pure dans un `.ts` du domaine.
+6. `npm run check` avant de committer.
+
+## Exemple réel
+
+Extrait de [src/readings/readings.test.ts](../../src/readings/readings.test.ts) :
+
+```ts
+import { addBook, getBook, setStatus } from '../books/books';
+import type { Db } from '../shared/db';
+import { openTestDb } from '../test/openTestDb';
+import { addReading, deleteReading, listReadings } from './readings';
+
+const now = new Date('2026-12-17T10:00:00Z');
+
+let db: Db;
+let a: string;
+let b: string;
+beforeEach(async () => {
+  db = await openTestDb();
+  a = (await addBook(db, { title: 'A', author: '', genre: null, isbn: '' }, now)).id;
+  b = (await addBook(db, { title: 'B', author: '', genre: null, isbn: '' }, now)).id;
+});
+
+test('lire un livre « à lire » le passe « en cours », un livre terminé le reste', async () => {
+  await setStatus(db, b, 'finished', now);
+  for (const id of [a, b]) await addReading(db, id, '2026-12-17', 10, now);
+  expect((await getBook(db, a))!.status).toBe('reading');
+  expect((await getBook(db, b))!.status).toBe('finished');
+});
+
+test('livre inconnu : refusé, rien n’est enregistré', async () => {
+  await expect(addReading(db, 'inconnu', '2026-12-17', 10, now)).rejects.toThrow('FOREIGN KEY');
+  expect(await listReadings(db, 'inconnu')).toEqual([]);
+});
+```
+
+Le second test vérifie la vraie contrainte SQLite (`FOREIGN KEY`) : c'est l'intérêt de `node:sqlite` plutôt qu'un faux.
+
+Pour une fonction pure, un `test.each` suffit, comme dans [suggestPosition.test.ts](../../src/ranking/suggestPosition.test.ts).
