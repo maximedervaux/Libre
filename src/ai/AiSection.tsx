@@ -13,12 +13,8 @@ import { KeyForm } from './KeyForm';
 import { deleteKey, readKey, saveModel } from './keyStore';
 import { ModelSheet } from './ModelSheet';
 import { listModels } from './models';
-import { aiMessage, maskKey, providerName } from './providers';
+import { AI_PRIVACY, aiMessage, maskKey, providerName } from './providers';
 import { canRecommend } from './recommend';
-
-// Spec, section 12, word for word.
-const PRIVACY =
-  'Votre clé reste sur ce téléphone. Les demandes sont facturées sur votre compte chez ce fournisseur. Quand vous demandez une recommandation, Libre lui envoie la liste de vos livres : titre, auteur, genre, statut, classement et temps de lecture. Jamais vos notes.';
 
 // A vault that cannot be read must not take the whole Profile down: no key, then.
 const loadKey = (db: Db) => readKey(db).catch(() => null);
@@ -120,7 +116,7 @@ export function AiSection() {
           />
         </View>
       )}
-      <Muted>{PRIVACY}</Muted>
+      <Muted>{AI_PRIVACY}</Muted>
     </Section>
   );
 }
