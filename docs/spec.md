@@ -46,7 +46,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 
 ### 3. Ajouter un livre
 - Scanner le code-barres (EAN-13 commençant par 978 ou 979).
-- Récupérer titre, auteur, genre et couverture sur Open Library. Ce qui y manque est cherché à la BnF, avec le même ISBN. La couverture est enregistrée sur le téléphone.
+- Récupérer titre, auteur, genre et couverture sur Open Library. Si Open Library ne connaît pas le livre, ou n'a pas sa couverture, l'app les cherche à la BnF, avec le même ISBN. La couverture est enregistrée sur le téléphone.
 - Le livre apparaît en 3D. L'utilisateur vérifie, corrige et enregistre.
 - Livre introuvable, hors ligne, sans réponse (après 10 secondes pour Open Library, 20 pour la BnF) ou caméra refusée : saisie manuelle (titre obligatoire ; auteur, genre et ISBN facultatifs). Un ISBN à 10 chiffres ou avec tirets est accepté. Si une source n'a pas répondu, « Réessayer » relance la recherche.
 - Couverture introuvable, ou qui ne convient pas : la prendre en photo dans un cadre aux proportions d'un livre. L'app recadre l'image et l'utilise partout, en 3D comprise.
