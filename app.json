@@ -36,7 +36,8 @@
             }
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "libre",
     "platforms": [
