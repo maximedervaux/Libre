@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { BackupSection } from '../../backup/BackupSection';
 import { listBooks } from '../../books/books';
@@ -8,6 +9,7 @@ import { YearGrid } from '../../readings/YearGrid';
 import { formatMinutes, toLocalDate } from '../../shared/dates';
 import type { Db } from '../../shared/db';
 import { colors } from '../../shared/theme';
+import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { Section } from '../../shared/ui/Section';
@@ -60,6 +62,7 @@ export default function Profile() {
           <Section title="Mes données">
             <BackupSection onImported={reload} />
           </Section>
+          <Button label="Revoir la présentation" onPress={() => router.push('/bienvenue')} />
         </>
       )}
     </Screen>

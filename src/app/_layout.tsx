@@ -35,6 +35,7 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
+            <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
             <Stack.Screen
               name="temps"
               options={{

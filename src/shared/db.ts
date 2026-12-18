@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE TABLE IF NOT EXISTS timer (
   id INTEGER PRIMARY KEY CHECK (id = 1), bookId TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
   startedAt TEXT NOT NULL, elapsedMs INTEGER NOT NULL, runningSince TEXT);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 export async function migrate(db: Db): Promise<void> {
