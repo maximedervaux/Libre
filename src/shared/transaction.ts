@@ -15,6 +15,11 @@ const queues = new WeakMap<Db, ReturnType<typeof createQueue>>();
 /**
  * The only way to open a transaction: two at once on the same connection would break each other.
  * The task must not call `inTransaction` itself: it would wait for its own end.
+ *
+ * expo-sqlite runs everything on one connection: a write made outside `inTransaction` while a
+ * transaction is open joins it, and is committed or rolled back with it.
+ * `withExclusiveTransactionAsync` would avoid that, but it opens a second connection, on which
+ * `PRAGMA foreign_keys` (set per connection, in `migrate`) is off: no ON DELETE CASCADE there.
  */
 export function inTransaction(db: Db, task: () => Promise<void>): Promise<void> {
   let queue = queues.get(db);
