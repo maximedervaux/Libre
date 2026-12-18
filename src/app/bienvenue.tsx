@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef } from 'react';
+import { Alert } from 'react-native';
 import { Onboarding } from '../onboarding/Onboarding';
 import { setSetting } from '../shared/settings';
 
@@ -15,7 +16,14 @@ export default function Welcome() {
   const finish = async (next: 'scan' | 'home') => {
     if (leaving.current) return;
     leaving.current = true;
-    await setSetting(db, 'onboarded', '1');
+    try {
+      await setSetting(db, 'onboarded', '1');
+    } catch {
+      // Both buttons work again. After a success they stay locked while the screen goes away.
+      leaving.current = false;
+      Alert.alert('La présentation n’a pas pu se fermer.', 'Réessayez dans un instant.');
+      return;
+    }
     router.dismissTo('/');
     if (next === 'scan') router.push('/scan');
   };

@@ -3,6 +3,7 @@ import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
 import { reloadCovers } from '../books/covers';
 import { toLocalDate } from '../shared/dates';
@@ -91,6 +92,9 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     try {
       if (await isTimerSet()) return;
       await restoreBackup(db, backup);
+      // Before the tabs unlock, so the home screen never sees them. The data is already replaced:
+      // a failure here only means one more sheet, not a failed import.
+      await markAllCelebrated(db, new Date()).catch(() => undefined);
     } finally {
       setReplacing(false);
     }

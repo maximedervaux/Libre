@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { AchievementList } from '../../achievements/AchievementList';
+import { computeUnlocked } from '../../achievements/compute';
 import { BackupSection } from '../../backup/BackupSection';
 import { listBooks } from '../../books/books';
 import { GenreCounts } from '../../profile/GenreCounts';
@@ -20,8 +22,8 @@ import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 async function loadProfile(db: Db) {
   const now = new Date();
   const today = toLocalDate(now);
-  const [books, minutes, totals] = await Promise.all([
-    listBooks(db), minutesByDate(db, yearStart(today)), readingTotals(db),
+  const [books, minutes, totals, unlocked] = await Promise.all([
+    listBooks(db), minutesByDate(db, yearStart(today)), readingTotals(db), computeUnlocked(db, now),
   ]);
   return {
     today,
@@ -29,6 +31,7 @@ async function loadProfile(db: Db) {
     totals,
     finished: finishedCounts(books, now.getFullYear()),
     genres: countByGenre(books),
+    unlocked,
   };
 }
 
@@ -59,6 +62,9 @@ export default function Profile() {
               <GenreCounts counts={data.genres} />
             </Section>
           )}
+          <Section title="Succès">
+            <AchievementList unlocked={data.unlocked} />
+          </Section>
           <Section title="Mes données">
             <BackupSection onImported={reload} />
           </Section>

@@ -1,5 +1,9 @@
-import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { router, useIsFocused } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Alert, StyleSheet } from 'react-native';
+import { AchievementSheet } from '../../achievements/AchievementSheet';
+import { markCelebrated, newlyUnlocked } from '../../achievements/celebrate';
 import { hasBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
@@ -19,9 +23,11 @@ import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 
 async function loadHome(db: Db) {
-  const today = toLocalDate(new Date());
-  const [anyBook, current, minutes, activity] = await Promise.all([
+  const now = new Date();
+  const today = toLocalDate(now);
+  const [anyBook, current, minutes, activity, unlocked] = await Promise.all([
     hasBooks(db), listCurrentBooks(db), minutesByDate(db, mondayOf(today)), listActivity(db),
+    newlyUnlocked(db, now),
   ]);
   const week = weekDays(today);
   return {
@@ -32,12 +38,27 @@ async function loadHome(db: Db) {
     today,
     weekTotal: week.reduce((sum, date) => sum + (minutes.get(date) ?? 0), 0),
     activity,
+    unlocked,
   };
 }
 
 export default function Home() {
+  const db = useSQLiteContext();
+  const focused = useIsFocused();
   const { data, reload } = useQuery(loadHome);
   useReloadOnReturn(reload);
+  // The load whose achievements were dealt with: the next one, on the next focus, has none left.
+  const [closedFor, setClosedFor] = useState<object>();
+
+  async function celebrate() {
+    if (!data) return;
+    setClosedFor(data);
+    try {
+      await markCelebrated(db, data.unlocked.map(({ id }) => id));
+    } catch {
+      Alert.alert('Ce succès n’a pas pu être enregistré.', 'Il vous sera montré de nouveau.');
+    }
+  }
 
   if (!data) return <Screen>{null}</Screen>;
   if (data.isEmpty) {
@@ -61,6 +82,14 @@ export default function Home() {
       <Section title="Activité">
         <ActivityList activity={data.activity} />
       </Section>
+      {/* Only here, focused and loaded: never over the presentation, a scan or another sheet. */}
+      <AchievementSheet
+        achievements={data.unlocked}
+        visible={focused && closedFor !== data}
+        // Hook for the finishes (Task 22): apply the reward it is given, then celebrate.
+        onTry={() => void celebrate()}
+        onLater={() => void celebrate()}
+      />
     </Screen>
   );
 }
