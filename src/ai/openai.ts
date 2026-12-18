@@ -73,7 +73,7 @@ export async function askOpenAi(
     text: {
       format: { type: 'json_schema', name: 'suggestions', schema: SUGGESTIONS_SCHEMA, strict: true },
     },
-    // Not kept on OpenAI's side for later reading (it is by default, for 30 days).
+    // Not kept on OpenAI's side for later reading (it is by default).
     store: false,
   };
   const headers = { Authorization: `Bearer ${key}` };
