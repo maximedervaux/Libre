@@ -2,6 +2,9 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   clamp, type SharedValue, useAnimatedStyle, useReducedMotion,
 } from 'react-native-reanimated';
+import { Edge } from '../book3d/Edge';
+import { useFinish } from '../book3d/FinishProvider';
+import { Ribbon } from '../book3d/Ribbon';
 import { openBook } from '../books/BookRow';
 import { formatPlace, type Note } from '../notes/notes';
 import { AddTimeButton } from '../readings/AddTimeButton';
@@ -13,6 +16,9 @@ import { BookTimer } from '../timer/BookTimer';
 import type { CurrentBook } from './activity';
 
 const COVER_WIDTH = 112;
+const COVER_HEIGHT = COVER_WIDTH * 1.5;
+/** A coloured fore-edge shows as a sliver beside the cover, as if the book were half turned. */
+const EDGE_WIDTH = 5;
 const TEXT_WIDTH = 140;
 /** How far a cover turns as its card leaves the middle. */
 const MAX_TURN_DEG = 24;
@@ -40,6 +46,7 @@ export function BookCard(props: Props) {
   const { book, bookmark, width, tone, position, scroll, turns, stop, interval } = props;
   const { id, title, author, cover } = book;
   const reduced = useReducedMotion();
+  const { finish } = useFinish();
   // With a large system font, the text goes under the cover instead of being squeezed.
   const { fontScale } = useWindowDimensions();
   const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
@@ -58,6 +65,14 @@ export function BookCard(props: Props) {
         style={({ pressed }) => [styles.summary, stacked && styles.stacked, pressed && styles.pressed]}
       >
         <Animated.View style={turn}>
+          {finish.ribbon !== 'none' && (
+            <Ribbon ribbon={finish.ribbon} width={COVER_WIDTH} height={COVER_HEIGHT} tucked={false} />
+          )}
+          {finish.edge !== 'paper' && (
+            <View style={styles.edge}>
+              <Edge edge={finish.edge} />
+            </View>
+          )}
           <Cover name={cover} title={title} width={COVER_WIDTH} />
         </Animated.View>
         <View style={[styles.text, !stacked && styles.beside]}>
@@ -87,6 +102,9 @@ const styles = StyleSheet.create({
   summary: { flexGrow: 1, flexDirection: 'row', gap: space.m, paddingBottom: space.s },
   stacked: { flexDirection: 'column' },
   pressed: { opacity: 0.6 },
+  edge: {
+    position: 'absolute', left: COVER_WIDTH, top: 2, width: EDGE_WIDTH, height: COVER_HEIGHT - 4, overflow: 'hidden',
+  },
   text: { gap: space.m },
   beside: { flex: 1 },
   // Muted is too pale on a colour: the text stays ink.

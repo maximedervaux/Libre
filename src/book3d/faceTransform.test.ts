@@ -30,3 +30,14 @@ test('aplatir retire la profondeur sans changer l’image', () => {
   const { matrix } = faceTransform('front', pose, true);
   expect([matrix[2], matrix[6], matrix[10], matrix[14]]).toEqual([0, 0, 1, 0]);
 });
+test('le ruban, à mi-épaisseur, se voit des deux côtés et reste sous la couverture', () => {
+  for (const rotateY of [0, 0.6, -0.6, Math.PI]) {
+    expect(faceTransform('ribbon', { ...pose, rotateY }, false).visible).toBe(true);
+  }
+  // Seen from the front without tilt, it lines up with the cover's bottom edge.
+  const flat = { ...pose, rotateX: 0, rotateY: 0 };
+  const m = faceTransform('ribbon', flat, false).matrix;
+  const f = faceTransform('front', flat, false).matrix;
+  expect(m[12] / m[15]).toBeCloseTo(f[12] / f[15]);
+  expect(m[13]).toBeCloseTo(f[13]);
+});

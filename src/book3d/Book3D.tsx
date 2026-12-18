@@ -9,8 +9,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { BookFace } from './BookFace';
+import type { Finish } from './finish';
+import { useFinish } from './FinishProvider';
 
-const FACES = ['back', 'pages', 'spine', 'front'] as const;
+// Drawn in this order: the ribbon first, so that the book always hides its top, between the pages.
+const FACES = ['ribbon', 'back', 'pages', 'spine', 'front'] as const;
 const REST = 0.45;
 const TURN = 2 * Math.PI;
 const RADIANS_PER_POINT = 0.01;
@@ -26,9 +29,13 @@ type Props = {
   author: string;
   height: number;
   entrance: 'scan' | 'open';
+  /** The reader's finish by default. */
+  finish?: Finish;
 };
 
-export function Book3D({ coverUri, title, author, height, entrance }: Props) {
+export function Book3D({ coverUri, title, author, height, entrance, finish }: Props) {
+  const chosen = useFinish().finish;
+  const worn = finish ?? chosen;
   const reduced = useReducedMotion();
   const [ratio, setRatio] = useState<number | null>(null);
   const coverLoaded = coverUri !== null && ratio !== null;
@@ -78,10 +85,11 @@ export function Book3D({ coverUri, title, author, height, entrance }: Props) {
         accessibilityLabel={`Couverture de ${title}`}
         style={[{ width, height }, entering]}
       >
-        {FACES.map((face) => (
+        {FACES.filter((face) => face !== 'ribbon' || worn.ribbon !== 'none').map((face) => (
           <BookFace
             key={face}
             {...{ face, angle, width, height, coverUri, coverLoaded, title, author }}
+            finish={worn}
             thickness={height * 0.15}
             onRatio={setRatio}
           />

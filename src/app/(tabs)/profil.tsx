@@ -1,9 +1,13 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { AchievementList } from '../../achievements/AchievementList';
 import { computeUnlocked } from '../../achievements/compute';
 import { BackupSection } from '../../backup/BackupSection';
+import { useFinish } from '../../book3d/FinishProvider';
 import { listBooks } from '../../books/books';
+import { listCurrentBooks } from '../../home/activity';
+import { FinishPicker } from '../../profile/FinishPicker';
 import { GenreCounts } from '../../profile/GenreCounts';
 import { countByGenre, readingTotals } from '../../profile/totals';
 import { finishedCounts, minutesByDate, yearStart } from '../../readings/stats';
@@ -22,8 +26,9 @@ import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 async function loadProfile(db: Db) {
   const now = new Date();
   const today = toLocalDate(now);
-  const [books, minutes, totals, unlocked] = await Promise.all([
+  const [books, minutes, totals, unlocked, current] = await Promise.all([
     listBooks(db), minutesByDate(db, yearStart(today)), readingTotals(db), computeUnlocked(db, now),
+    listCurrentBooks(db),
   ]);
   return {
     today,
@@ -32,12 +37,21 @@ async function loadProfile(db: Db) {
     finished: finishedCounts(books, now.getFullYear()),
     genres: countByGenre(books),
     unlocked,
+    preview: current[0]?.book ?? null,
   };
 }
 
 export default function Profile() {
   const { data, reload } = useQuery(loadProfile);
   useReloadOnReturn(reload);
+  const { reload: reloadFinish } = useFinish();
+  // Achievements may have been won or lost elsewhere: the pills and the preview follow.
+  useFocusEffect(reloadFinish);
+  // After an import, a finish no longer unlocked goes back to the default.
+  const imported = useCallback(() => {
+    reload();
+    reloadFinish();
+  }, [reload, reloadFinish]);
   return (
     <Screen scroll>
       <Title numberOfLines={1} adjustsFontSizeToFit>Profil</Title>
@@ -65,8 +79,11 @@ export default function Profile() {
           <Section title="Succès">
             <AchievementList unlocked={data.unlocked} />
           </Section>
+          <Section title="Finitions">
+            <FinishPicker book={data.preview} />
+          </Section>
           <Section title="Mes données">
-            <BackupSection onImported={reload} />
+            <BackupSection onImported={imported} />
           </Section>
           <Button label="Revoir la présentation" onPress={() => router.push('/bienvenue')} />
         </>

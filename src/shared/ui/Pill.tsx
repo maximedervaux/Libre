@@ -2,18 +2,20 @@ import { Pressable, StyleSheet } from 'react-native';
 import { colors, space } from '../theme';
 import { Muted } from './Text';
 
-type Props = { label: string; selected: boolean; onPress: () => void };
+/** `disabled`: shown but out of reach for now, in grey. */
+type Props = { label: string; selected: boolean; onPress: () => void; disabled?: boolean };
 
-export function Pill({ label, selected, onPress }: Props) {
+export function Pill({ label, selected, onPress, disabled = false }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       hitSlop={space.s / 2}
       onPress={onPress}
       style={[styles.pill, selected && styles.selected]}
     >
-      <Muted style={{ color: selected ? colors.paper : colors.ink }}>{label}</Muted>
+      <Muted style={{ color: selected ? colors.paper : disabled ? colors.muted : colors.ink }}>{label}</Muted>
     </Pressable>
   );
 }

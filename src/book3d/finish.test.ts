@@ -1,0 +1,62 @@
+import type { AchievementId } from '../achievements/catalog';
+import type { Db } from '../shared/db';
+import { getSetting, setSetting } from '../shared/settings';
+import { openTestDb } from '../test/openTestDb';
+import { chosenFinish, DEFAULT_FINISH, finishOptions, setFinish } from './finish';
+
+let db: Db;
+beforeEach(async () => {
+  db = await openTestDb();
+});
+
+const none = new Set<AchievementId>();
+
+test('rien de choisi : papier et aucun ruban', async () => {
+  expect(await chosenFinish(db, none)).toEqual({ edge: 'paper', ribbon: 'none' });
+  expect(DEFAULT_FINISH).toEqual({ edge: 'paper', ribbon: 'none' });
+});
+
+test('un choix débloqué est rendu', async () => {
+  await setFinish(db, 'edge', 'marbled');
+  await setFinish(db, 'ribbon', 'tricolor');
+  const unlocked = new Set<AchievementId>(['lastWord', 'cocorico']);
+  expect(await chosenFinish(db, unlocked)).toEqual({ edge: 'marbled', ribbon: 'tricolor' });
+});
+
+test('un choix qui n’est plus débloqué (import) revient au défaut, sans rien effacer', async () => {
+  await setFinish(db, 'edge', 'gilded');
+  await setFinish(db, 'ribbon', 'gold');
+  // Another achievement unlocked does not unlock these two.
+  expect(await chosenFinish(db, new Set(['firstPage']))).toEqual(DEFAULT_FINISH);
+  // Unlocked again, the choice comes back.
+  expect(await chosenFinish(db, new Set(['hundredHours', 'quill'])))
+    .toEqual({ edge: 'gilded', ribbon: 'gold' });
+});
+
+test('une valeur inconnue en base revient au défaut', async () => {
+  await setSetting(db, 'finishEdge', 'plain');
+  await setSetting(db, 'finishRibbon', 'night');
+  const all = new Set<AchievementId>(finishOptions('ribbon').map((option) => option.achievement));
+  expect(await chosenFinish(db, all)).toEqual(DEFAULT_FINISH);
+});
+
+test('un ruban n’est pas une tranche', async () => {
+  await setSetting(db, 'finishEdge', 'red');
+  expect((await chosenFinish(db, new Set(['firstPage']))).edge).toBe('paper');
+});
+
+test('choisir le défaut retire le réglage', async () => {
+  await setFinish(db, 'edge', 'blue');
+  await setFinish(db, 'edge', 'paper');
+  await setFinish(db, 'ribbon', 'none');
+  expect(await getSetting(db, 'finishEdge')).toBeNull();
+  expect(await getSetting(db, 'finishRibbon')).toBeNull();
+});
+
+test('les choix possibles, dans l’ordre du catalogue, avec leur succès', () => {
+  expect(finishOptions('edge').map(({ id, achievement }) => [id, achievement])).toEqual([
+    ['marbled', 'lastWord'], ['blue', 'sevenDays'], ['black', 'bookworm'], ['gilded', 'hundredHours'],
+  ]);
+  expect(finishOptions('ribbon').map(({ id }) => id))
+    .toEqual(['red', 'tricolor', 'midnight', 'sage', 'gold']);
+});

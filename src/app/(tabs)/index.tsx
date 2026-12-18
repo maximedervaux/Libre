@@ -1,9 +1,11 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { AchievementSheet } from '../../achievements/AchievementSheet';
+import type { Reward } from '../../achievements/catalog';
 import { markCelebrated, newlyUnlocked } from '../../achievements/celebrate';
+import { useFinish } from '../../book3d/FinishProvider';
 import { hasBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
@@ -47,6 +49,9 @@ export default function Home() {
   const focused = useIsFocused();
   const { data, reload } = useQuery(loadHome);
   useReloadOnReturn(reload);
+  const { choose, reload: reloadFinish } = useFinish();
+  // Books added or deleted elsewhere may have locked the finish worn: the covers show it.
+  useFocusEffect(reloadFinish);
   // The load whose achievements were dealt with: the next one, on the next focus, has none left.
   const [closedFor, setClosedFor] = useState<object>();
 
@@ -62,6 +67,16 @@ export default function Home() {
           : 'Ce succès n’a pas pu être enregistré.',
         data.unlocked.length > 1 ? 'Ils vous seront montrés de nouveau.' : 'Il vous sera montré de nouveau.',
       );
+    }
+  }
+
+  /** « Essayer » puts the finish on every book, then celebrates like « Plus tard ». */
+  async function tryReward(reward: Reward) {
+    void celebrate();
+    try {
+      await (reward.kind === 'edge' ? choose('edge', reward.id) : choose('ribbon', reward.id));
+    } catch {
+      Alert.alert('Cette finition n’a pas pu être appliquée.', 'Vous la trouverez dans le Profil.');
     }
   }
 
@@ -91,8 +106,7 @@ export default function Home() {
       <AchievementSheet
         achievements={data.unlocked}
         visible={focused && closedFor !== data}
-        // Hook for the finishes (Task 22): apply the reward it is given, then celebrate.
-        onTry={() => void celebrate()}
+        onTry={(reward) => void tryReward(reward)}
         onLater={() => void celebrate()}
       />
     </Screen>

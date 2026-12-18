@@ -2,7 +2,10 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { colors, space } from '../shared/theme';
 import { Body } from '../shared/ui/Text';
+import { Edge } from './Edge';
 import { faceTransform, type Face } from './faceTransform';
+import type { Finish } from './finish';
+import { Ribbon, RIBBON_HANG } from './Ribbon';
 
 // With depth kept, iOS clips the faces against the back plane; Android needs it.
 const FLATTEN = Platform.OS === 'ios';
@@ -10,7 +13,6 @@ const DISTANCE = 900;
 const TILT = 0.15;
 // Each face overflows by half a point: otherwise edge smoothing would show the background at the edges.
 const OVERLAP = 1;
-const PAGE_LINES = [0, 1, 2, 3, 4, 5];
 
 type Props = {
   face: Face;
@@ -22,12 +24,16 @@ type Props = {
   coverLoaded: boolean;
   title: string;
   author: string;
+  finish: Finish;
   onRatio: (ratio: number) => void;
 };
 
 export function BookFace(props: Props) {
-  const { face, angle, width, height, thickness } = props;
-  const faceWidth = (face === 'front' || face === 'back' ? width : thickness) + OVERLAP;
+  const { face, angle, width, height, thickness, finish } = props;
+  const faceWidth = face === 'spine' || face === 'pages' ? thickness + OVERLAP
+    : face === 'ribbon' ? width : width + OVERLAP;
+  // The ribbon's plane reaches as far above the book as it hangs below: its centre stays the book's.
+  const hang = face === 'ribbon' ? height * RIBBON_HANG : 0;
   const transform = useAnimatedStyle(() => {
     const pose = { width, thickness, rotateX: TILT, rotateY: angle.get(), distance: DISTANCE };
     const { matrix, visible } = faceTransform(face, pose, FLATTEN);
@@ -37,9 +43,21 @@ export function BookFace(props: Props) {
   return (
     <Animated.View
       renderToHardwareTextureAndroid
-      style={[styles.face, { width: faceWidth, height, left: (width - faceWidth) / 2 }, transform]}
+      style={[
+        styles.face,
+        { width: faceWidth, height: height + 2 * hang, top: -hang, left: (width - faceWidth) / 2 },
+        transform,
+      ]}
     >
-      {face === 'pages' ? <Pages /> : face === 'front' ? <Front {...props} /> : <Binding {...props} />}
+      {face === 'ribbon' ? (
+        finish.ribbon !== 'none' && <Ribbon ribbon={finish.ribbon} width={width} height={height} top={hang} />
+      ) : face === 'pages' ? (
+        <Edge edge={finish.edge} />
+      ) : face === 'front' ? (
+        <Front {...props} />
+      ) : (
+        <Binding {...props} />
+      )}
     </Animated.View>
   );
 }
@@ -99,16 +117,8 @@ function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Prop
   );
 }
 
-function Pages() {
-  return (
-    <View style={styles.pages}>
-      {PAGE_LINES.map((line) => <View key={line} style={styles.pageLine} />)}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  face: { position: 'absolute', top: 0, overflow: 'hidden' },
+  face: { position: 'absolute', overflow: 'hidden' },
   typographic: { flex: 1, justifyContent: 'space-between', padding: space.m, backgroundColor: colors.ink },
   onInk: { color: colors.paper },
   binding: { flex: 1, backgroundColor: colors.ink },
@@ -121,6 +131,4 @@ const styles = StyleSheet.create({
     color: 'white',
     transform: [{ rotate: '90deg' }],
   },
-  pages: { flex: 1, flexDirection: 'row', justifyContent: 'space-evenly', backgroundColor: '#EFE6D2' },
-  pageLine: { width: StyleSheet.hairlineWidth, backgroundColor: colors.rule },
 });
