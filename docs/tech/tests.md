@@ -3,7 +3,7 @@
 ## Lancer
 
 ```sh
-npm test                                  # TZ=Europe/Paris jest
+npm test                                  # jest, en TZ=Europe/Paris
 npm test -- src/readings/stats.test.ts    # un fichier
 npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests, comme le hook
@@ -14,7 +14,7 @@ npm run check                             # types + lint + tests, comme le hook
 ## Configuration
 
 - Preset `jest-expo` (dans `package.json`, clé `jest`). Pas de fichier `jest.config`.
-- `TZ=Europe/Paris` est fixé par le script `test` : les cas de minuit et de changement d'heure (`toLocalDate`, `addDays`, `mondayOf`, séance qui commence avant minuit) en dépendent. Lancer `npx jest` sans ce `TZ` peut faire échouer ces tests.
+- `TZ=Europe/Paris` est fixé par `jest.config.js`, et non dans le script npm, que cmd.exe ne sait pas lancer. Sous Windows, `TZ` n'est pas fixé (la bibliothèque C ne comprend pas « Europe/Paris » et SQLite passerait en UTC) : Windows doit être à l'heure de Paris, sinon Jest s'arrête avec un message. Les cas de minuit et de changement d'heure (`toLocalDate`, `addDays`, `mondayOf`, séance qui commence avant minuit) en dépendent. `npx jest` seul l'applique aussi.
 - `tsconfig.json` déclare `types: ["jest", "node"]` (nécessaire avec TypeScript 6).
 - ESLint relâche ses règles dans `src/test/**` et `**/*.test.ts` : `as`, `!`, `async` sans `await` et `max-lines` y sont permis.
 

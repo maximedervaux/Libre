@@ -42,19 +42,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "test": "TZ=Europe/Paris jest",
+    "test": "jest",
     "check": "tsc --noEmit && eslint . --max-warnings 0 && npm test",
     "prepare": "git config core.hooksPath .githooks"
   },
-  "private": true,
-  "jest": {
-    "preset": "jest-expo",
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "<rootDir>/.worktrees/"
-    ],
-    "modulePathIgnorePatterns": [
-      "<rootDir>/.worktrees/"
-    ]
-  }
+  "private": true
 }

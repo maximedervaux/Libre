@@ -45,7 +45,7 @@ Le lanceur de l'app est `expo-router/entry` (`main` de `package.json`). Les écr
 | Commande | Effet |
 |---|---|
 | `npm run check` | `tsc --noEmit && eslint . --max-warnings 0 && npm test` : types, lint, tests. Doit passer avant chaque commit. |
-| `npm test` | `TZ=Europe/Paris jest` |
+| `npm test` | `jest` (fuseau `Europe/Paris` fixé par `jest.config.js`) |
 | `npm test -- src/books/isbn.test.ts` | un seul fichier |
 | `npm test -- -t 'double tap'` | les tests dont le nom contient le texte |
 | `npx tsc --noEmit` | types seuls |
