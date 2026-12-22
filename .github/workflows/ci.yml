@@ -107,7 +107,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false # the introduction must play
+          # The emulator's own launcher may hang while it starts: its dialog would cover the app.
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am force-stop com.google.android.apps.nexuslauncher
             adb install app-release.apk
             maestro test .maestro --format junit --output report.xml --debug-output maestro-debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
