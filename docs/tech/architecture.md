@@ -29,7 +29,7 @@ Règles :
 | `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
 | `home/` | Accueil : livres en cours, activité | `activity`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
-| `notes/` | Notes et repère | `notes`, `NoteInputs`, `NoteList`, `Bookmark` |
+| `notes/` | Notes et repère | `notes`, `progress`, `NoteInputs`, `NoteList`, `Bookmark` |
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses` et `timing` (démos, fonctions pures), `layout`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `OnboardingBook`, `PagerControls`, `demos/*` |
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |

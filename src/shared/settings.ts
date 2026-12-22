@@ -5,7 +5,8 @@ export type SettingKey =
   | 'onboarded'
   | 'celebrated'
   | 'finishEdge'
-  | 'finishRibbon';
+  | 'finishRibbon'
+  | 'progressMode';
 
 export async function getSetting(db: Db, key: SettingKey): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(

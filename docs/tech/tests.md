@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-47 fichiers de test, 579 tests, une dizaine de secondes sous Windows.
+48 fichiers de test, 596 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -20,7 +20,7 @@ npm run check                             # types + lint + tests + gardes, comme
 
 ## Ce qui est testé
 
-La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
+La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, progression, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
 
 ## Outils
 
