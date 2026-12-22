@@ -36,6 +36,17 @@ Une adresse construite par morceaux échappe à la garde : la relecture reste n�
 
 `ios` compile l'app mais ne la lance pas : les essais sur iPhone restent manuels, avec Expo Go. Les actions sont fixées par leur empreinte ; les mettre à jour à la main.
 
+## Publier une version
+
+La CI signe ses APK avec la clé de test du modèle Expo, publique. L'APK publié est celui de l'artefact `apk`, signé de nouveau avec la clé privée de Libre : elle reste hors du dépôt et hors de GitHub, chez Maxime. Empreinte SHA-256 du certificat : `304c0acc331d915651e7bcddc3ec7d51bae6acea17588a469c8c6706caa8c4a1`.
+
+1. Augmenter `version` et `android.versionCode` dans `app.json`, attendre une CI verte, télécharger l'artefact `apk`.
+2. `apksigner sign --ks <clé> --ks-key-alias libre --ks-pass file:<mot de passe> --out Libre-X.Y.Z.apk app-release.apk`
+3. `apksigner verify --print-certs Libre-X.Y.Z.apk` : l'empreinte doit être celle ci-dessus.
+4. `gh release create vX.Y.Z Libre-X.Y.Z.apk`, sur le commit construit par la CI.
+
+Android refuse une mise à jour signée par une autre clé : sans cette clé, plus aucune mise à jour possible. Un APK de la CI ne s'installe donc pas par-dessus une version publiée.
+
 ## Agents
 
 [.claude/agents/](../../.claude/agents/) : `developpeur` réalise une tâche sans la committer, puis `relecteur-code` et `relecteur-plateformes` la relisent sans rien modifier. Un commit demande leurs deux accords et un contrôle vert. Maxime seul fusionne.
