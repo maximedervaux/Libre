@@ -123,10 +123,12 @@ Import (« Importer une sauvegarde ») :
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
 | 1 | `TabsLayout` lit `onboarded` (`useQuery`). Sans réponse : `null` (papier). Sans le réglage : `<Redirect href="/bienvenue" />`. Un lien profond vers un autre écran saute cette étape (voir [architecture.md](architecture.md)). | `app/(tabs)/_layout.tsx` |
-| 2 | `/bienvenue` : quatre pages en défilement horizontal paginé (`pages.ts`), `CarouselDots`. « Passer » (pages 1 à 3) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
+| 2 | `/bienvenue` : cinq pages plein écran en défilement horizontal paginé (`pages.ts`), un livre 3D commun, une démo par page (voir « La présentation » dans [ui.md](ui.md)). « Passer » (pages 1 à 4) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
 | 3 | « Scanner mon premier livre » et « Plus tard » : `setSetting('onboarded', '1')`, puis `dismissTo('/')`, puis `push('/scan')` pour le scan. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
 | 4 | Échec de l'écriture : verrou levé, alerte « La présentation n'a pas pu se fermer. », le réglage n'est pas posé. | idem |
 | 5 | Le Profil : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène au Profil. | `app/(tabs)/profil.tsx` |
+
+Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin du glissement), et repart de zéro au retour. Le ruban rouge et la tranche dorée de la page 4 sont passés à `Book3D` par la propriété `finish` : la présentation ne lit ni n'écrit la finition choisie.
 
 ## 10. Succès : calculer, puis célébrer
 

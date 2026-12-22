@@ -74,6 +74,7 @@ export function sessionMinutes(ms: number): number {
 
 /** mm:ss, then h:mm:ss. */
 export function formatElapsed(ms: number): string {
+  'worklet';
   const seconds = Math.floor(ms / 1000);
   const hours = Math.floor(seconds / 3600);
   const rest = [Math.floor(seconds / 60) % 60, seconds % 60]

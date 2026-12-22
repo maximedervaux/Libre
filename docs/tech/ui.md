@@ -76,6 +76,28 @@ Barre de progression : `AchievementPreview`. Remplissage `peach`, contour `muted
 
 Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`, `FinishPreview`, `AchievementItem`.
 
+## La présentation
+
+Fichiers : [src/onboarding/](../../src/onboarding/). Cinq pages plein écran (`accents`), jusque sous les barres système ; un seul `Book3D` posé par-dessus (`OnboardingBook`), qui reste en place pendant que les pages glissent derrière lui.
+
+- **Une horloge** (`useDemo`) : `clock` va de 0 à `DURATIONS[page]` en `withTiming` linéaire, pour la page courante seulement, puis s'arrête. Tout se déduit de la page et de l'instant : `poseAt(page, t)` (livre), `timeOf(demo, index)` (décor). Quitter, balayer vite ou revenir ne laisse donc aucun état à réparer. Une page quittée garde son dernier instant (`paused`).
+- **Enchaînement** : pendant `BLEND` (450 ms), `blend` mène de la pose affichée à celle de la nouvelle démo. Entre deux pages, le livre se penche avec le doigt (`swing`) et change de place et de taille (`interpolate` sur le défilement).
+- **React** n'apprend que la page courante et la finition (`wornBy`), par `scheduleOnRN`. Le minuteur est fait de rouleaux de chiffres déplacés sur le fil UI (`demos/Timer`), avec `formatElapsed`.
+
+| Page | Démo (instants dans `timing.ts`) | Durée |
+|---|---|---|
+| 1 `Arrive` | un tour, puis la couverture s'ouvre ; une lumière s'étend derrière | 2,5 s |
+| 2 `Scan` | le trait lit le code-barres, le cadre s'élargit, le livre surgit | 2,7 s |
+| 3 `Timer` | un tour lent, de 00:00 à 25:00 | 4,8 s |
+| 4 `Unlock` | feuille « Première page », ruban, puis un tour pendant lequel la tranche devient dorée | 3,3 s |
+| 5 `Close` | le livre s'ouvre, se referme et se pose sur un trait | 2,4 s |
+
+- **Mise en page** : le texte prend sa hauteur, la scène le reste (au moins 15 % de l'écran). `bookBox` y place le livre au-dessus de la bande du décor (`stripHeight`), d'après l'étendue réelle de chaque démo (`ABOVE`, `BELOW`, mesurée dans `layout.test.ts` : changer une pose peut demander de les ajuster). Titre jusqu'à 96 avec `adjustsFontSizeToFit`, sur une ligne pour un mot seul. Sur un écran court, `fitText` réduit le titre, puis les textes, pour que tout se voie à la police normale. Les boutons de la page 5 restent en bas ; au-delà de `fontScale` 1,3, ils défilent avec le texte.
+- **« Passer »** est posé par-dessus les pages, qui lui gardent sa hauteur : rien ne bouge quand il disparaît.
+- **Lecteur d'écran** : livre, scènes et pages non courantes masqués ; « Page 2 sur 5. Scannez. » annoncé 400 ms après l'arrivée, à la suite de ce qui se lit (`queue`, iOS) ; les points sont un élément `adjustable` qui change de page.
+- **Animations réduites** : horloge directement à la fin, livre et décor en fondu de 200 ms, sans penché. Un décor reste invisible tant que sa page n'est pas courante.
+- Décor sans mise à l'échelle du système (`allowFontScaling={false}`) : il est décoratif et sa place est comptée.
+
 ## Accessibilité
 
 - **Barre d'état** : icônes sombres demandées dans `_layout.tsx` (`StatusBar` de React Native). Expo Go les règle lui-même et cache un oubli : vérifier dans un vrai APK.
@@ -83,18 +105,18 @@ Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre d
 - **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
 - **Libellés** : tout `Pressable` a un `accessibilityRole` ; tout bouton sans texte a un `accessibilityLabel` précis (« Supprimer 30 min du 16 décembre 2026 »). Icônes et couvertures sont masquées au lecteur d'écran, le texte voisin dit tout. Graphiques (`WeekChart`, `YearGrid`, `Book3D`) : un seul élément `image` avec un libellé qui résume.
 - **Messages** : erreurs en `accessibilityRole="alert"` et `accessibilityLiveRegion="polite"` ; sur iOS, `AccessibilityInfo.announceForAccessibility` (`SearchMessage`, déplacements dans `RankingList`).
-- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes et couverture typographique `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
+- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes, titre du dos et décor de la présentation `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
 - **Actions alternatives** : un geste a toujours un équivalent (`accessibilityActions` « Monter / Descendre d'une place / Retirer du classement » sur `RankingRow`).
 - **Animations réduites** : `useReducedMotion()` ; le mouvement est remplacé par un fondu de 200 ms avec `ReduceMotion.Never` (sinon Reanimated supprimerait aussi le fondu). Voir `Book3D`, `TabBar`, `RankingRow`. Dans le carrousel de l'accueil, `BookCard` supprime simplement la rotation des couvertures.
 
 ## Animations
 
 - Toujours `react-native-reanimated` : `useSharedValue`, `useAnimatedStyle`, `withTiming`, `withSpring`, calculés sur le fil UI. Lire et écrire avec `.get()` / `.set()`.
-- Une fonction appelée dans un style animé ou un geste est un worklet (`'worklet';`), ex. `faceTransform`, `nearness` dans `TabParts`.
+- Une fonction appelée dans un style animé ou un geste est un worklet (`'worklet';`), ex. `faceTransform`, `nearness` dans `TabParts`. Un worklet n'est pas remonté en tête de fichier comme une fonction : le définir **avant** celui qui l'appelle (sinon « … is not a function »).
 - Rappeler du code JS depuis un worklet : `scheduleOnRN` de `react-native-worklets` (`RankingList`).
 - Gestes : `react-native-gesture-handler` 3, API hook `usePanGesture` (`Book3D`) ; `Gesture.Pan()` seulement pour `react-native-reorderable-list`, qui attend encore la classe (d'où l'unique `@ts-expect-error` du projet).
 - Défilement suivi par `useAnimatedScrollHandler` (carrousel de l'accueil).
-- Le mouvement est réservé aux moments qui comptent : scan, ouverture d'une fiche, rangement, onglet actif. Le reste est immédiat.
+- Le mouvement est réservé aux moments qui comptent : présentation, scan, ouverture d'une fiche, rangement, onglet actif. Le reste est immédiat.
 - Aucun `setState` à chaque image : un compteur qui tourne (`Elapsed`) est isolé dans son propre composant.
 
 ## Le livre en 3D
@@ -106,6 +128,8 @@ Fichiers : [src/book3d/](../../src/book3d/). Pas de moteur 3D.
 - **iOS** : `flatten` (profondeur aplatie), sinon le fond coupe les faces. **Android** : pas d'aplatissement, React Native décompose la matrice ; chaque face a `renderToHardwareTextureAndroid` pour éviter un filet clair aux arêtes. Chaque face déborde d'un point (`OVERLAP`).
 - Face avant : couverture typographique (encre, titre et auteur) jusqu'au chargement de l'image. Dos et tranche : encre avec la couverture floutée (`blurRadius 20`) à 35 %, titre du dos tourné à 90°. Pages : `Edge` (voir « Finitions »).
 - Entrée `scan` : un tour complet et une échelle de 0,6 à 1 en ressort ; entrée `open` : de 0 à `REST`. Le doigt fait tourner (0,01 rad par point) ; au lâcher, l'élan amène au tour entier le plus proche, sans rebond. Animations réduites : apparition et retour au repos en fondu.
+- **Livre piloté** : avec `driver` (`angle`, `open`, `ribbon` en valeurs partagées), `Book3D` n'a ni entrée ni geste, et peut s'ouvrir. Deux faces s'ajoutent : `page` (première page) et `inside` (envers de la couverture, `Inside.tsx`), cachées tant que `open` vaut 0. `front` et `inside` tournent autour de l'arête du dos. Android redessine chaque face avec une caméra centrée sur elle : `pinHinge` y ramène la charnière contre le dos. Sert à la présentation seulement.
+- `finish` remplace la finition de `FinishProvider` pour ce livre-là, sans toucher au choix.
 - `Halo` : la couverture très floutée (`blurRadius 45`), le grain, puis un `radial-gradient` qui fond vers `paper`. Rien n'est affiché tant que l'image n'est pas chargée. Le parent doit centrer ses enfants.
 - Utilisé dans `/nouveau`, `/couverture` et la fiche (`BookStage`), avec une scène de 380 et un livre de 240 de haut. Sans halo dans `FinishPreview` : 120 de haut au Profil, 240 sur `/finitions`.
 

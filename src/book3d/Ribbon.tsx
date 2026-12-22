@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import type { RibbonId } from '../achievements/catalog';
 
 /** Its stripes, side by side: one for a plain ribbon, three for the French flag. */
@@ -41,6 +42,19 @@ export function Ribbon({ ribbon, width, height, top = 0, tucked = true }: Props)
         <View key={colour} style={[styles.stripe, { backgroundColor: colour }]} />
       ))}
     </View>
+  );
+}
+
+/** The same, sliding out of the pages as `out` goes from 0 to 1. Without it, it simply hangs. */
+export function SlidingRibbon({ out, ...ribbon }: Props & { out?: SharedValue<number> }) {
+  const { height } = ribbon;
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateY: ((out?.get() ?? 1) - 1) * height * (RIBBON_HANG + SIZE.tucked) }],
+  }));
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, slide]}>
+      <Ribbon {...ribbon} />
+    </Animated.View>
   );
 }
 

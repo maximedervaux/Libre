@@ -1,17 +1,5 @@
+import { contrast, luminance } from '../test/contrast';
 import { accents, colors } from './theme';
-
-/** WCAG contrast ratio of two `#RRGGBB` colours, from 1 to 21. */
-function contrast(a: string, b: string) {
-  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (lighter! + 0.05) / (darker! + 0.05);
-}
-
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5]
-    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
 
 test('le contraste va de 1 à 21, dans les deux sens', () => {
   expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);

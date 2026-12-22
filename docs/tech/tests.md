@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-41 fichiers de test, 415 tests, une dizaine de secondes sous Windows.
+45 fichiers de test, 463 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -20,7 +20,7 @@ npm run check                             # types + lint + tests + gardes, comme
 
 ## Ce qui est testé
 
-La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`…) pour l'être.
+La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
 
 ## Outils
 
@@ -42,6 +42,10 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 - Notices BnF réelles enregistrées dans [src/test/bnf/](../../src/test/bnf/) (`asterix`, `empty`, `madeleines`, `onePiece67`, `redRising`, `troneDeFer`), lues avec `readFileSync`.
 - Délais : `jest.useFakeTimers()` puis `jest.useRealTimers()` dans `afterEach`.
 - Module voisin : `jest.mock('./lookup', () => ({ bnfCover: async () => undefined }))` pour isoler `covers.ts`.
+
+### Contrastes
+
+[src/test/contrast.ts](../../src/test/contrast.ts) : `contrast(a, b)` et `luminance(hex)` (WCAG), pour `theme.test.ts` et `pages.test.ts`.
 
 ### Dates fixes
 

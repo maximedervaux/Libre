@@ -2,10 +2,12 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { colors, space } from '../shared/theme';
 import { Body } from '../shared/ui/Text';
+import type { BookDriver } from './Book3D';
 import { Edge } from './Edge';
 import { faceTransform, type Face } from './faceTransform';
 import type { Finish } from './finish';
-import { Ribbon, RIBBON_HANG } from './Ribbon';
+import { Endpaper, FirstPage } from './Inside';
+import { RIBBON_HANG, SlidingRibbon } from './Ribbon';
 
 // With depth kept, iOS clips the faces against the back plane; Android needs it.
 const FLATTEN = Platform.OS === 'ios';
@@ -17,6 +19,7 @@ const OVERLAP = 1;
 type Props = {
   face: Face;
   angle: SharedValue<number>;
+  driver?: BookDriver;
   width: number;
   height: number;
   thickness: number;
@@ -29,13 +32,14 @@ type Props = {
 };
 
 export function BookFace(props: Props) {
-  const { face, angle, width, height, thickness, finish } = props;
+  const { face, angle, driver, width, height, thickness, finish, title } = props;
+  const open = driver?.open;
   const faceWidth = face === 'spine' || face === 'pages' ? thickness + OVERLAP
     : face === 'ribbon' ? width : width + OVERLAP;
   // The ribbon's plane reaches as far above the book as it hangs below: its centre stays the book's.
   const hang = face === 'ribbon' ? height * RIBBON_HANG : 0;
   const transform = useAnimatedStyle(() => {
-    const pose = { width, thickness, rotateX: TILT, rotateY: angle.get(), distance: DISTANCE };
+    const pose = { width, thickness, rotateX: TILT, rotateY: angle.get(), distance: DISTANCE, open: open?.get() };
     const { matrix, visible } = faceTransform(face, pose, FLATTEN);
     return { opacity: visible ? 1 : 0, transform: [{ matrix }] };
   });
@@ -50,9 +54,15 @@ export function BookFace(props: Props) {
       ]}
     >
       {face === 'ribbon' ? (
-        finish.ribbon !== 'none' && <Ribbon ribbon={finish.ribbon} width={width} height={height} top={hang} />
+        finish.ribbon !== 'none' && (
+          <SlidingRibbon ribbon={finish.ribbon} width={width} height={height} top={hang} out={driver?.ribbon} />
+        )
       ) : face === 'pages' ? (
         <Edge edge={finish.edge} />
+      ) : face === 'page' ? (
+        <FirstPage title={title} height={height} />
+      ) : face === 'inside' ? (
+        <Endpaper />
       ) : face === 'front' ? (
         <Front {...props} />
       ) : (
@@ -64,12 +74,18 @@ export function BookFace(props: Props) {
 
 // The title stands in for the cover while the image is missing, then fades out: its dark
 // background would draw an outline around a light cover.
-function Front({ coverUri, coverLoaded, title, author, height, onRatio }: Props) {
+function Front({ coverUri, coverLoaded, title, author, height, driver, onRatio }: Props) {
+  // The book of a demo wears its short title large, whatever the reader's font size.
+  const size = height * (driver ? 0.17 : 0.08);
   return (
     <>
       {!coverLoaded && (
         <View style={[styles.typographic, { padding: height / 15 }]}>
-          <Body numberOfLines={5} style={[styles.onInk, { fontSize: height * 0.08, lineHeight: height * 0.1 }]}>
+          <Body
+            numberOfLines={5}
+            allowFontScaling={!driver}
+            style={[styles.onInk, { fontSize: size, lineHeight: size * 1.25 }]}
+          >
             {title}
           </Body>
           <Body numberOfLines={2} style={[styles.onInk, { fontSize: height * 0.05, lineHeight: height * 0.07 }]}>
@@ -98,7 +114,7 @@ function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Prop
       )}
       {face === 'spine' && (
         <Body
-          numberOfLines={1}
+          numberOfLines={1} allowFontScaling={false} // The spine keeps its width.
           style={[
             styles.spineTitle,
             {

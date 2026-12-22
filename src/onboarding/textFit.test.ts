@@ -1,0 +1,64 @@
+import { PAGES } from './pages';
+import { COMPACT, fitText, NORMAL } from './textFit';
+
+/** Widths of Georgia, in thousandths of its size. Noto Serif, on Android, is 11 % wider. */
+const GEORGIA: Record<string, number> = {
+  ' ': 241, ',': 270, '-': 374, '.': 270, ':': 313, E: 653, F: 599, P: 610, S: 561, a: 504, b: 560,
+  c: 454, d: 574, e: 483, g: 509, h: 582, i: 293, l: 286, m: 881, n: 591, o: 539, p: 571, r: 410,
+  s: 432, t: 345, u: 575, v: 497, x: 505, z: 444, é: 483, '’': 227,
+};
+const widthOf = (text: string, size: number) =>
+  ([...text].reduce((sum, letter) => sum + (GEORGIA[letter] ?? 1000), 0) / 1000) * 1.11 * size;
+
+/** Word by word, as a phone does. */
+function wrap(text: string, size: number, width: number): number {
+  let lines = 1;
+  let current = '';
+  for (const word of text.split(' ')) {
+    const next = current === '' ? word : `${current} ${word}`;
+    if (widthOf(next, size) <= width) current = next;
+    else {
+      lines += 1;
+      current = word;
+    }
+  }
+  return lines;
+}
+
+const BUTTONS = ['Scanner mon premier livre', 'Plus tard'];
+const last = PAGES[4]!;
+
+test.each([
+  ['360 × 640, trois boutons', 360, 640, 24, 48],
+  ['320 × 568, trois boutons', 320, 568, 24, 48],
+  ['320 × 568, iPhone', 320, 568, 20, 0],
+  ['375 × 667, iPhone SE', 375, 667, 20, 0],
+  ['390 × 844', 390, 844, 47, 34],
+])('%s : tout le texte de la page 5 se voit à la police normale', (_, width, screen, above, below) => {
+  const height = screen - above - 8 - below - 44;
+  const minStage = screen * 0.15;
+  const { title, sizes } = fitText(last, { width, height, minStage, fontScale: 1, buttons: BUTTONS });
+  const inner = width - 48;
+  // The title also shrinks until « chez vous. » fits in the width.
+  const titleSize = Math.min(title, inner / widthOf('chez vous.', 1));
+  const text = 8 + 2 * titleSize * 1.36
+    + sizes.gap + wrap(last.line, sizes.line.fontSize, inner) * sizes.line.lineHeight
+    + sizes.gap + wrap(last.aside!, sizes.aside.fontSize, inner) * sizes.aside.lineHeight;
+  // Around the label: padding, border, and the icon with its gap.
+  const scan = Math.max(44, wrap(BUTTONS[0]!, 17, inner - 60) * 25 + 2);
+  expect(text + 16 + scan + 8 + 44 + minStage).toBeLessThanOrEqual(height);
+  expect(title).toBeGreaterThanOrEqual(30);
+});
+
+test('quand la place ne manque pas, rien ne rétrécit', () => {
+  for (const page of PAGES) {
+    const fit = fitText(page, { width: 390, height: 719, minStage: 127, fontScale: 1, buttons: [] });
+    expect(fit).toEqual({ title: 96, sizes: NORMAL });
+  }
+});
+
+test('sur un écran court, la grande police garde un titre lisible ; au-delà de 130 %, le texte défile', () => {
+  const room = { width: 320, height: 444, minStage: 85, buttons: BUTTONS };
+  expect(fitText(last, { ...room, fontScale: 1.3 })).toEqual({ title: 28, sizes: COMPACT });
+  expect(fitText(last, { ...room, fontScale: 2 })).toEqual({ title: 96, sizes: NORMAL });
+});

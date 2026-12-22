@@ -296,10 +296,10 @@ Tasks 25 à 27. La spec a été mise à jour (sections 8, 10, 11, hors périmèt
 
 **Files:** Modify `src/onboarding/{Onboarding,OnboardingPage,pages}.ts(x)` ; Create `src/onboarding/demos/{Arrive,Scan,Timer,Unlock,Close}.tsx` et un `src/onboarding/OnboardingBook.tsx` ; peut-être `src/book3d/Book3D.tsx` (finition passée en propriété, sans toucher au choix enregistré)
 
-- [ ] Cinq pages plein écran, textes mot pour mot de la spec (section 10), fond de couleur pleine, titre XXL (`adjustsFontSizeToFit`, tient en une ou deux lignes à 200 %).
-- [ ] Un seul livre 3D « Libre » partagé par les pages, piloté par la position du défilement (`scroll` déjà en valeur partagée) : chaque démo est une animation Reanimated, hors du fil JS, lancée quand sa page devient la page courante et rejouée au retour.
-- [ ] Démos : 1 arrivée en tournant puis ouverture ; 2 cadre de scan sur un faux code-barres, puis le livre surgit ; 3 rotation lente et minuteur qui défile (00:00 → 25:00) ; 4 feuille de succès miniature « Première page », puis ruban rouge et tranche dorée sur le livre (aperçu local : le choix réel des finitions n'est pas modifié) ; 5 le livre se referme et se pose.
-- [ ] Animations réduites : état final de chaque page, en fondu. Lecteur d'écran : titre et ligne lus, démos masquées (`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`).
+- [x] Cinq pages plein écran, textes mot pour mot de la spec (section 10), fond de couleur pleine, titre XXL (`adjustsFontSizeToFit`, tient en une ou deux lignes à 200 %).
+- [x] Un seul livre 3D « Libre » partagé par les pages, piloté par la position du défilement (`scroll` déjà en valeur partagée) : chaque démo est une animation Reanimated, hors du fil JS, lancée quand sa page devient la page courante et rejouée au retour.
+- [x] Démos : 1 arrivée en tournant puis ouverture ; 2 cadre de scan sur un faux code-barres, puis le livre surgit ; 3 rotation lente et minuteur qui défile (00:00 → 25:00) ; 4 feuille de succès miniature « Première page », puis ruban rouge et tranche dorée sur le livre (aperçu local : le choix réel des finitions n'est pas modifié) ; 5 le livre se referme et se pose.
+- [x] Animations réduites : état final de chaque page, en fondu. Lecteur d'écran : titre et ligne lus, démos masquées (`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`).
 - [ ] 60 images par seconde sur l'émulateur Android ; pas de saut quand « Passer » disparaît.
 - [ ] CHECK + BUNDLE, puis sur Android : premier lancement, « Passer », retour arrière sur une page, animations réduites, police à 200 %, « Revoir la présentation ».
-- [ ] Commit `feat: présentation plein écran animée`.
+- [x] Commit `feat: présentation plein écran animée`.
