@@ -48,10 +48,10 @@ Index : `readingsByDate ON readings(date)`.
 
 Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
 
-La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée, et pas encore affichée. Elle diffère du repère : `getProgress` prend la note de plus grand `id` qui a une **page**, avec le total du livre, en une requête ; une note qui n'a qu'un chapitre ne compte pas. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
+La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée. Elle diffère du repère : `getProgress` prend la note de plus grand `id` qui a une **page**, avec le total du livre, en une requête ; une note qui n'a qu'un chapitre ne compte pas. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
 - une page au-delà du total compte comme la dernière, dans les deux modes : 500 sur 380 donne « Page 380 sur 380 » et « 100 % » ;
 - le pourcentage est arrondi en dessous, en multipliant avant de diviser : `29 / 100 * 100` vaut un peu moins de 29 ;
-- sans total : « Page 142 », même en mode pourcentage.
+- sans total : « Page 142 », même en mode pourcentage. `progressView` rend alors `null` : l'écran n'affiche rien de plus que le repère.
 
 ### `timer`
 
@@ -78,7 +78,7 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
 | `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
 | `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
-| `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | personne encore : l'affichage reste à faire |
+| `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | `createModeStore` ([progressMode.ts](../../src/notes/progressMode.ts)) |
 
 **Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
 

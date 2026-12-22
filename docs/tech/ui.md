@@ -35,6 +35,7 @@ Couleurs écrites hors du thème : `#EFE6D2` (tranche en papier, `Edge`), les co
 - `ink` sur chaque accent : ≥ 4,5:1.
 - `levels` : chaque niveau plus foncé que le précédent, avec un contraste ≥ 1,2:1 entre voisins.
 - `faded` sur `lavender` et `peach` : ≥ 3:1 ; `faded` contre `ink` : ≥ 3:1.
+- `progressColors` sur `paper` et chaque accent : contour (`muted`) et rempli (`ink`) ≥ 3:1, texte (`ink`) ≥ 4,5:1.
 
 Ajouter une couleur de texte ou un accent : ajouter le test correspondant.
 
@@ -73,6 +74,14 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |
 
 Barre de progression : `AchievementPreview`. Remplissage `peach`, contour `muted` (la pêche seule se perd sur le papier), sans animation. Titre et barre forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 9 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
+
+Progression d'un livre : `ProgressBar` ([ProgressBar.tsx](../../src/notes/ProgressBar.tsx)), sur la fiche (papier) et dans `BookCard` (aplat). Contour `muted`, rempli `ink` : un accent se perdrait sur la carte du même accent.
+
+- Les deux textes sont toujours là, l'un sur l'autre : le plus long (en pages) donne la hauteur, rien ne saute. Fondu de 200 ms, immédiat en animations réduites (réglage par défaut de `withTiming`). « 37 % » a une espace insécable à l'écran seulement (`progressView`).
+- Au moins 44 pt à toucher (`minHeight`), sans hauteur fixe. L'appui long est celui de `Pressable` (500 ms) : un défilement ou un doigt qui bouge de plus de 10 pt l'annule.
+- Fiche : un élément lu « Page 142 sur 380, 37 % », avec l'action `longpress` « Afficher en pourcentage » / « Afficher en pages ». Ni rôle `progressbar` ni `accessibilityValue` : le pourcentage serait dit deux fois.
+- Accueil : la carte est un seul bouton, donc `onPress` retire `ProgressBar` du lecteur d'écran. La carte dit la progression (`cardLabel`, sans répéter la page du repère) et porte l'action. Appui court : ouvre le livre ; appui long : bascule sans l'ouvrir.
+- Le libellé est le même dans les deux modes : `testID` (`progression-pages`, `progression-percent`) les distingue dans les parcours Maestro.
 
 Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`, `FinishPreview`, `AchievementItem`.
 

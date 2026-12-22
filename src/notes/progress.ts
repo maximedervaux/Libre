@@ -2,13 +2,13 @@ import type { Db } from '../shared/db';
 import { getSetting } from '../shared/settings';
 
 /** `pages` is null when the book has no number of pages. */
-type Progress = { page: number; pages: number | null };
+export type ReadingProgress = { page: number; pages: number | null };
 
 export type ProgressMode = 'pages' | 'percent';
 
 /** The page of the last note added with one. A note with only a chapter does not count. */
-export function getProgress(db: Db, bookId: string): Promise<Progress | null> {
-  return db.getFirstAsync<Progress>(
+export function getProgress(db: Db, bookId: string): Promise<ReadingProgress | null> {
+  return db.getFirstAsync<ReadingProgress>(
     `SELECT notes.page, books.pages FROM notes JOIN books ON books.id = notes.bookId
      WHERE notes.bookId = ? AND notes.page IS NOT NULL
      ORDER BY notes.id DESC LIMIT 1`,
@@ -18,7 +18,7 @@ export function getProgress(db: Db, bookId: string): Promise<Progress | null> {
 
 /** `ratio` goes from 0 to 1, null without a total. `spoken` is for the screen reader. */
 export function formatProgress(
-  { page, pages }: Progress,
+  { page, pages }: ReadingProgress,
   mode: ProgressMode,
 ): { text: string; ratio: number | null; spoken: string } {
   if (pages === null || pages < 1) {
@@ -35,6 +35,16 @@ export function formatProgress(
     ratio: reached / pages,
     spoken: `${inPages}, ${inPercent}`,
   };
+}
+
+/** What the screen shows, or null: without a total, the bookmark already says the page. */
+export function progressView(progress: ReadingProgress | null) {
+  if (progress === null) return null;
+  const { text: inPages, ratio, spoken } = formatProgress(progress, 'pages');
+  if (ratio === null) return null;
+  // The number and its sign never go on two lines.
+  const inPercent = formatProgress(progress, 'percent').text.replace(' ', '\u00A0');
+  return { inPages, inPercent, ratio, spoken };
 }
 
 /** In pages, unless the reader chose otherwise. */

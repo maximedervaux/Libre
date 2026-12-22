@@ -72,7 +72,10 @@ Annulation : « Annuler la lecture » (`TimerControls`, après « Annuler cette 
 4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
 5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`BookmarkCard`, carte beurre « Reprendre ») et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
 
-Fichiers : `notes/*`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
+6. Progression (`ProgressBar`) : sous le repère, pour les livres en cours qui ont un nombre de pages et une note avec une page ; sinon rien. Fiche : `getProgress` dans `loadPage`. Accueil : `listCurrentBooks` la déduit du repère et de `book.pages`, et ne relit la base que si le repère n'a qu'un chapitre. Relue au focus, comme le repère.
+7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
+
+Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
 
 ## 6. Classement
 

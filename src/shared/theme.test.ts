@@ -1,5 +1,5 @@
 import { contrast, luminance } from '../test/contrast';
-import { accents, colors } from './theme';
+import { accents, colors, progressColors } from './theme';
 
 test('le contraste va de 1 à 21, dans les deux sens', () => {
   expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);
@@ -34,3 +34,13 @@ test('les barres des autres jours restent visibles sur le dégradé, et distinct
   }
   expect(contrast(colors.faded, colors.ink)).toBeGreaterThanOrEqual(3);
 });
+
+test.each([['paper', colors.paper], ...Object.entries(accents)])(
+  'progression sur %s : le contour, le rempli et le texte se voient',
+  (_, background) => {
+    // The empty part of the bar shows the background.
+    expect(contrast(progressColors.outline, background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(progressColors.fill, background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(progressColors.text, background)).toBeGreaterThanOrEqual(4.5);
+  },
+);

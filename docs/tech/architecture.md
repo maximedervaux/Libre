@@ -28,8 +28,8 @@ Règles :
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
 | `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
-| `home/` | Accueil : livres en cours, activité | `activity`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
-| `notes/` | Notes et repère | `notes`, `progress`, `NoteInputs`, `NoteList`, `Bookmark` |
+| `home/` | Accueil : livres en cours, activité | `activity`, `cardLabel`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
+| `notes/` | Notes, repère et progression | `notes`, `progress`, `progressMode`, `useProgressMode`, `NoteInputs`, `NoteList`, `Bookmark`, `ProgressBar` |
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses` et `timing` (démos, fonctions pures), `layout`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `OnboardingBook`, `PagerControls`, `demos/*` |
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |
@@ -48,11 +48,12 @@ GestureHandlerRootView
 └─ SQLiteProvider databaseName="libre.db" onInit={migrate}
    └─ TimerProvider               (un seul minuteur, visible partout)
       └─ FinishProvider           (finition portée par tous les livres 3D)
-         └─ Stack                 (en-tête papier, sans ombre, police serif)
-            ├─ (tabs)             (headerShown: false)
-            ├─ bienvenue          (headerShown: false)
-            ├─ succes, finitions  (titre d'en-tête)
-            └─ temps              (presentation: 'formSheet', hauteur du contenu)
+         └─ ProgressModeProvider  (progression en pages ou en pourcentage)
+            └─ Stack              (en-tête papier, sans ombre, police serif)
+               ├─ (tabs)          (headerShown: false)
+               ├─ bienvenue       (headerShown: false)
+               ├─ succes, finitions (titre d'en-tête)
+               └─ temps           (presentation: 'formSheet', hauteur du contenu)
 ```
 
 Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
@@ -133,5 +134,6 @@ Points à connaître :
 | minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload` |
 | verrou des onglets | [tabLock](../../src/shared/tabLock.ts) | `useTabLock(locked)` |
 | finition | [FinishProvider](../../src/book3d/FinishProvider.tsx) | `useFinish()` : `finish`, `unlocked`, `choose`, `reload` |
+| affichage de la progression | [ProgressModeProvider](../../src/notes/useProgressMode.tsx) | `useProgressMode()` : `mode` (`null` avant la première lecture), `toggle`, `accessibility` |
 
 Pas d'autre état global : chaque écran relit la base à chaque focus avec `useQuery` (voir [conventions.md](conventions.md)).

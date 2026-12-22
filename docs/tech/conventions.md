@@ -60,6 +60,7 @@ test: lecture d'un livre inconnu, tests des couvertures séparés
 | `useTabLock(locked)` | [tabLock.ts](../../src/shared/tabLock.ts) | changer d'onglet ou appuyer sur retour Android pendant une opération critique | pendant le remplacement des données à l'import |
 | `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
 | `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre supprimé, import) |
+| `useProgressMode()` | [useProgressMode.tsx](../../src/notes/useProgressMode.tsx) | un seul choix pages / pourcentage pour toutes les progressions, écran du dessous compris | afficher une progression ; `accessibility` se pose sur l'élément que lit le lecteur d'écran (la carte entière sur l'accueil) |
 
 ## Pièges déjà rencontrés
 
@@ -84,6 +85,7 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Recherche sans accents ni apostrophe courbe | `normalizeText` (NFD, minuscules, `’` → `'`), filtre en JS car `LIKE` ne gère pas les accents | `text.ts`, `search.ts` |
 | Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, onglets verrouillés | `backup/*` |
 | Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 403/429 | `covers.ts` |
+| `Progress.tsx` à côté de `progress.ts` : sous Windows et macOS, `./Progress` trouve les deux | deux fichiers d'un dossier ne diffèrent jamais par la seule casse | `ProgressBar.tsx` |
 | Très grande police qui cache un bouton | hauteurs calculées avec `fontScale`, textes qui passent à la ligne | voir [ui.md](ui.md) |
 | Metro ne voit pas les fichiers modifiés dans un worktree (watchman surveille la racine du dépôt principal : « Recrawled… ») ; un « Reload » sert l'ancien bundle (`Bundled … (1 module)`) | relancer `npx expo start --clear` (avec `--port` si besoin) après les modifications, avant de juger une capture ; au besoin `watchman watch-del` puis `watch-project` sur le dossier | [demarrer.md](demarrer.md) |
 | `Redirect` dans le layout racine : le navigateur n'est pas monté | rediriger depuis `(tabs)/_layout.tsx` ; un lien profond saute alors la présentation | [architecture.md](architecture.md) |

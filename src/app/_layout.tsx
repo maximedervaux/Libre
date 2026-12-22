@@ -3,6 +3,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FinishProvider } from '../book3d/FinishProvider';
+import { ProgressModeProvider } from '../notes/useProgressMode';
 import { migrate } from '../shared/migrations';
 import { colors, fonts } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
@@ -32,33 +33,35 @@ export default function RootLayout() {
       <SQLiteProvider databaseName="libre.db" onInit={migrate}>
         <TimerProvider>
           <FinishProvider>
-            <Stack
-              screenOptions={{
-                contentStyle: { backgroundColor: colors.paper },
-                headerStyle: { backgroundColor: colors.paper },
-                headerShadowVisible: false,
-                headerTintColor: colors.ink,
-                headerTitleStyle: { fontFamily: fonts.serif },
-                headerBackButtonDisplayMode: 'minimal',
-                // iOS 26 goes back from anywhere: turning a book would leave the screen.
-                fullScreenGestureEnabled: false,
-              }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
-              <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
-              <Stack.Screen name="succes" options={{ title: 'Succès' }} />
-              <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
-              <Stack.Screen
-                name="temps"
-                options={{
-                  presentation: 'formSheet',
-                  sheetAllowedDetents: 'fitToContents',
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: 24,
-                  headerShown: false,
+            <ProgressModeProvider>
+              <Stack
+                screenOptions={{
+                  contentStyle: { backgroundColor: colors.paper },
+                  headerStyle: { backgroundColor: colors.paper },
+                  headerShadowVisible: false,
+                  headerTintColor: colors.ink,
+                  headerTitleStyle: { fontFamily: fonts.serif },
+                  headerBackButtonDisplayMode: 'minimal',
+                  // iOS 26 goes back from anywhere: turning a book would leave the screen.
+                  fullScreenGestureEnabled: false,
                 }}
-              />
-            </Stack>
+              >
+                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
+                <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
+                <Stack.Screen name="succes" options={{ title: 'Succès' }} />
+                <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
+                <Stack.Screen
+                  name="temps"
+                  options={{
+                    presentation: 'formSheet',
+                    sheetAllowedDetents: 'fitToContents',
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 24,
+                    headerShown: false,
+                  }}
+                />
+              </Stack>
+            </ProgressModeProvider>
           </FinishProvider>
         </TimerProvider>
       </SQLiteProvider>

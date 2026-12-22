@@ -6,7 +6,10 @@ import { Edge } from '../book3d/Edge';
 import { useFinish } from '../book3d/FinishProvider';
 import { Ribbon } from '../book3d/Ribbon';
 import { openBook } from '../books/BookRow';
-import { formatPlace, type Note } from '../notes/notes';
+import { formatPlace } from '../notes/notes';
+import { progressView } from '../notes/progress';
+import { ProgressBar } from '../notes/ProgressBar';
+import { useProgressMode } from '../notes/useProgressMode';
 import { AddTimeButton } from '../readings/AddTimeButton';
 import { type Accent, colors, space } from '../shared/theme';
 import { Card } from '../shared/ui/Card';
@@ -14,6 +17,7 @@ import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
 import { BookTimer } from '../timer/BookTimer';
 import type { CurrentBook } from './activity';
+import { cardLabel } from './cardLabel';
 
 const COVER_WIDTH = 112;
 const COVER_HEIGHT = COVER_WIDTH * 1.5;
@@ -36,17 +40,12 @@ type Props = CurrentBook & {
   interval: number;
 };
 
-/** The whole summary is one button: its label replaces every text inside. */
-function labelOf(title: string, author: string, bookmark: Note | null, position: string | null) {
-  const place = bookmark ? [`Repère : ${formatPlace(bookmark)}`, bookmark.text] : [];
-  return [title, author, ...place, position ?? ''].filter((part) => part !== '').join(', ');
-}
-
 export function BookCard(props: Props) {
-  const { book, bookmark, width, tone, position, scroll, turns, stop, interval } = props;
+  const { book, bookmark, progress, width, tone, position, scroll, turns, stop, interval } = props;
   const { id, title, author, cover } = book;
   const reduced = useReducedMotion();
   const { finish } = useFinish();
+  const { accessibility } = useProgressMode();
   // With a large system font, the text goes under the cover instead of being squeezed.
   const { fontScale } = useWindowDimensions();
   const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
@@ -60,7 +59,8 @@ export function BookCard(props: Props) {
     <Card tone={tone} style={[styles.card, { width }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={labelOf(title, author, bookmark, position)}
+        accessibilityLabel={cardLabel(props, position)}
+        {...(progressView(progress) && accessibility)}
         onPress={() => openBook(id)}
         style={({ pressed }) => [styles.summary, stacked && styles.stacked, pressed && styles.pressed]}
       >
@@ -88,6 +88,7 @@ export function BookCard(props: Props) {
               )}
             </View>
           )}
+          <ProgressBar progress={progress} onPress={() => openBook(id)} />
         </View>
       </Pressable>
       <BookTimer bookId={id} inCard />

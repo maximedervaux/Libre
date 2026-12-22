@@ -71,3 +71,28 @@ test('livres en cours : le dernier lu ou annoté en premier', async () => {
     [['B', undefined], ['C', 12], ['D', undefined]],
   );
 });
+
+test('livres en cours : leur progression, lue en base seulement si le repère n’a pas de page', async () => {
+  const books: [string, string, string[], string?][] = [
+    // title, pages, pages of its notes, chapter of a last note
+    ['Sans total', '', ['142']],
+    ['Sans note', '380', []],
+    ['Page', '380', ['200', '142']],
+    ['Chapitre', '380', ['142'], '12'],
+  ];
+  for (const [title, pages, notes, chapter] of books) {
+    const book = await addBook(db, { title, author: '', genre: null, isbn: '', pages }, now);
+    await setStatus(db, book.id, 'reading', now);
+    for (const page of notes) await saveNote(db, { bookId: book.id, text: '', page, chapter: '' }, now);
+    if (chapter) await saveNote(db, { bookId: book.id, text: '', page: '', chapter }, now);
+  }
+  const reads = jest.spyOn(db, 'getFirstAsync');
+  const current = await listCurrentBooks(db);
+  expect(Object.fromEntries(current.map(({ book, progress }) => [book.title, progress]))).toEqual({
+    'Sans total': null,
+    'Sans note': null,
+    Page: { page: 142, pages: 380 },
+    Chapitre: { page: 142, pages: 380 },
+  });
+  expect(reads).toHaveBeenCalledTimes(4 + 1); // one bookmark per book, one progress
+});

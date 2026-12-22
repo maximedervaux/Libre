@@ -25,6 +25,13 @@ export type Accent = keyof typeof accents;
 /** The sunset of the moodboard: lavender melting into peach. */
 export const sunset = `linear-gradient(160deg, ${accents.lavender} 0%, ${accents.peach} 100%)`;
 
+/** On paper and on any accent: the outline shows how long the bar is, the fill how far it goes. */
+export const progressColors = {
+  outline: colors.muted,
+  fill: colors.ink,
+  text: colors.ink,
+} as const;
+
 export const fonts = {
   serif: Platform.select({ ios: 'Georgia', default: 'serif' }),
   mono: Platform.select({ ios: 'Menlo', default: 'monospace' }),

@@ -9,6 +9,8 @@ import { StatusPicker } from '../../books/StatusPicker';
 import { BookmarkCard } from '../../notes/Bookmark';
 import { NoteList } from '../../notes/NoteList';
 import { getBookmark, listNotes } from '../../notes/notes';
+import { getProgress } from '../../notes/progress';
+import { ProgressBar } from '../../notes/ProgressBar';
 import { AddTimeButton } from '../../readings/AddTimeButton';
 import { ReadingHistory } from '../../readings/ReadingHistory';
 import { deleteReading, listReadings } from '../../readings/readings';
@@ -21,10 +23,11 @@ import { useQuery } from '../../shared/useQuery';
 import { BookTimer } from '../../timer/BookTimer';
 
 async function loadPage(db: Db, id: string) {
-  const [book, readings, notes, bookmark] = await Promise.all([
+  const [book, readings, notes, bookmark, progress] = await Promise.all([
     getBook(db, id), listReadings(db, id), listNotes(db, id), getBookmark(db, id),
+    getProgress(db, id),
   ]);
-  return { book, readings, notes, bookmark };
+  return { book, readings, notes, bookmark, progress };
 }
 
 export default function BookPage() {
@@ -75,7 +78,12 @@ export default function BookPage() {
             <BookTimer bookId={id} />
             <AddTimeButton bookId={id} />
           </View>
-          {data.bookmark && <BookmarkCard note={data.bookmark} />}
+          {data.bookmark && (
+            <View style={styles.actions}>
+              <BookmarkCard note={data.bookmark} />
+              {book.status === 'reading' && <ProgressBar progress={data.progress} />}
+            </View>
+          )}
           <NoteList bookId={id} notes={data.notes} />
           <ReadingHistory
             readings={data.readings}

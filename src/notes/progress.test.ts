@@ -3,7 +3,7 @@ import type { Db } from '../shared/db';
 import { setSetting } from '../shared/settings';
 import { openTestDb } from '../test/openTestDb';
 import { deleteNote, listNotes, saveNote } from './notes';
-import { formatProgress, getProgress, getProgressMode } from './progress';
+import { formatProgress, getProgress, getProgressMode, progressView } from './progress';
 
 const now = new Date('2026-12-17T10:00:00Z');
 
@@ -81,6 +81,19 @@ test.each([null, 0])('sans total (%s) : la page seule, dans les deux modes', (pa
   const alone = { text: 'Page 142', ratio: null, spoken: 'Page 142' };
   expect(formatProgress({ page: 142, pages }, 'pages')).toEqual(alone);
   expect(formatProgress({ page: 142, pages }, 'percent')).toEqual(alone);
+});
+
+test('à l’écran : les deux textes, « 37 % » insécable, la barre et le lecteur d’écran', () => {
+  expect(progressView({ page: 142, pages: 380 })).toEqual({
+    inPages: 'Page 142 sur 380',
+    inPercent: '37\u00A0%',
+    ratio: 142 / 380,
+    spoken: 'Page 142 sur 380, 37 %',
+  });
+});
+test('à l’écran : rien sans note avec une page, ni sans nombre de pages', () => {
+  expect(progressView(null)).toBeNull();
+  expect(progressView({ page: 142, pages: null })).toBeNull();
 });
 
 test('affichage : en pages par défaut ou si la valeur est inconnue', async () => {
