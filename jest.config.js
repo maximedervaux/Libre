@@ -10,6 +10,7 @@ if (process.platform !== 'win32') {
 
 module.exports = {
   preset: 'jest-expo',
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.worktrees/'],
+  // The .mjs tests of scripts/ and .claude/ run with `node --test` (scripts/check.mjs).
+  testPathIgnorePatterns: ['/node_modules/', '\\.mjs$', '<rootDir>/.worktrees/'],
   modulePathIgnorePatterns: ['<rootDir>/.worktrees/'],
 };

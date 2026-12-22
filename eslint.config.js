@@ -5,6 +5,8 @@ const tseslint = require('typescript-eslint');
 module.exports = defineConfig([
   { ignores: ['dist/**', '.expo/**', '.worktrees/**'] },
   expo,
+  // No comment may turn a rule off: fix the cause.
+  { linterOptions: { noInlineConfig: true } },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],

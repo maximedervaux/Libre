@@ -30,6 +30,7 @@ Ajouter une requête de recherche : passer par `request` avec un délai explicit
 - La base `libre.db` : livres, genres, états, lectures, notes, repères, classements, minuteur, réglages.
 - Les photos de couverture (`makeDraft`, `savePhoto`) : recadrées et enregistrées localement, jamais envoyées.
 - La sauvegarde JSON : écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
+- La sauvegarde Google d'Android ne prend rien : `android.allowBackup` vaut `false` dans [app.json](../../app.json), choix de Maxime du 22/12/2026, vérifié par `npm run check`. Sans ce réglage, Android copierait la base et les photos.
 - Aucune statistique d'usage, aucun rapport de plantage, aucune bibliothèque d'analyse.
 
 La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ; micro et enregistrement audio sont désactivés (`microphonePermission: false`, `recordAudioAndroid: false`).
