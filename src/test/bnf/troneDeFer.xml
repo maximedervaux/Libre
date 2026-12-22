@@ -19,6 +19,11 @@
 <mxc:subfield code="f">George R. R. Martin</mxc:subfield>
 <mxc:subfield code="g">traduit de l'américain par Jean Sola</mxc:subfield>
 </mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 vol. (785 p.)</mxc:subfield>
+<mxc:subfield code="c">cartes, couv. ill. en coul.</mxc:subfield>
+<mxc:subfield code="d">19 cm</mxc:subfield>
+</mxc:datafield>
 <mxc:datafield tag="461" ind1=" " ind2="0">
 <mxc:subfield code="0">42128928</mxc:subfield>
 <mxc:subfield code="t">Le trône de fer</mxc:subfield>

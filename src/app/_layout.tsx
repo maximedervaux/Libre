@@ -3,7 +3,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FinishProvider } from '../book3d/FinishProvider';
-import { migrate } from '../shared/db';
+import { migrate } from '../shared/migrations';
 import { colors, fonts } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Screen } from '../shared/ui/Screen';

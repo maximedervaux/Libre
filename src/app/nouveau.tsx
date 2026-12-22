@@ -9,7 +9,7 @@ import { addBook, getBook } from '../books/books';
 import { prefill } from '../books/bookValues';
 import { ensureCover } from '../books/covers';
 import { normalizeIsbn } from '../books/isbn';
-import { findCover, lookupBook } from '../books/lookup';
+import { searchBook } from '../books/lookup';
 import type { Lookup } from '../books/openLibrary';
 import { discardDraft, draftFile, isDraftName } from '../books/photoDraft';
 import { savePhoto } from '../books/photos';
@@ -43,6 +43,8 @@ function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | nul
   const db = useSQLiteContext();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [foundCover, setFoundCover] = useState<string | null>(null);
+  /** Comes after the book, when Open Library knows it without its number of pages. */
+  const [bnfPages, setBnfPages] = useState<number | null>(null);
   const [coverSearched, setCoverSearched] = useState(false);
   const [attempt, setAttempt] = useState(0);
   /** Another ISBN is in the field, and no book was filled in: the search is about another book. */
@@ -51,10 +53,14 @@ function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | nul
   useEffect(() => {
     if (isbn === null) return;
     let active = true;
-    void lookupBook(isbn).then((result) => {
+    const search = searchBook(isbn);
+    void search.book.then((result) => {
       if (active) setLookup(result);
     });
-    void findCover(isbn).then((url) => {
+    void search.pages.then((pages) => {
+      if (active) setBnfPages(pages);
+    });
+    void search.cover.then((url) => {
       if (!active) return;
       setFoundCover((previous) => url ?? previous);
       setCoverSearched(true);
@@ -73,7 +79,7 @@ function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | nul
     setAttempt((count) => count + 1);
   }
 
-  const initial = prefill(isbn ?? '', corrected ? null : lookup);
+  const initial = prefill(isbn ?? '', corrected ? null : lookup, bnfPages);
   const found = corrected ? null : foundCover;
   const cover = photo !== null ? draftFile(photo).uri : found;
   const canPhotograph = found === null && (isbn === null || corrected || coverSearched);

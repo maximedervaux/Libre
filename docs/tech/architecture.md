@@ -26,7 +26,7 @@ Règles :
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
 | `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
-| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
+| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
 | `home/` | Accueil : livres en cours, activité | `activity`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
 | `notes/` | Notes et repère | `notes`, `NoteInputs`, `NoteList`, `Bookmark` |
@@ -34,9 +34,9 @@ Règles :
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |
 | `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid` |
-| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
+| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
-| `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml` |
+| `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
 | `timer/` | Minuteur et fin de séance | `timer`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` |
 
 ## Arbre des composants racine

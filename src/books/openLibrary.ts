@@ -1,9 +1,10 @@
 import { guessGenre } from '../genres/guessGenre';
 import { isRecord } from '../shared/guards';
 import { request } from '../shared/request';
+import { isPageCount } from './bookValues';
 
 export type Lookup =
-  | { status: 'found'; title: string; author: string; genre: string | null }
+  | { status: 'found'; title: string; author: string; genre: string | null; pages: number | null }
   | { status: 'notFound' }
   | { status: 'unavailable' };
 
@@ -32,6 +33,7 @@ function parseLookup(body: unknown, isbn: string): Lookup {
     title: entry.title,
     author: namesOf(entry.authors).join(', '),
     genre: guessGenre(namesOf(entry.subjects)),
+    pages: isPageCount(entry.number_of_pages) ? entry.number_of_pages : null,
   };
 }
 

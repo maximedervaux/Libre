@@ -9,8 +9,11 @@ export type Db = Pick<SQLiteDatabase, 'execAsync' | 'withTransactionAsync'> & {
   getFirstAsync<T>(sql: string, ...params: Param[]): Promise<T | null>;
 };
 
-const SCHEMA = `
-PRAGMA foreign_keys = ON;
+/**
+ * The tables as the v1 made them, created when missing. A phone already in use keeps its own:
+ * a column is added by a step of `migrations.ts`, never here.
+ */
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS books (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, genre TEXT,
   status TEXT NOT NULL CHECK (status IN ('toRead', 'reading', 'finished')),
@@ -28,7 +31,3 @@ CREATE TABLE IF NOT EXISTS timer (
   startedAt TEXT NOT NULL, elapsedMs INTEGER NOT NULL, runningSince TEXT);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
-
-export async function migrate(db: Db): Promise<void> {
-  await db.execAsync(SCHEMA);
-}

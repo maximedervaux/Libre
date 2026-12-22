@@ -25,6 +25,7 @@ export default function EditBook() {
             title: book.title,
             author: book.author,
             genre: book.genre,
+            pages: String(book.pages ?? ''),
             isbn: isbnOf(id) ?? '',
           }}
           isbnEditable={false}

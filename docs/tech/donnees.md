@@ -21,6 +21,7 @@ Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'imag
 | `overallRank` | INTEGER | | place dans le classement général, à partir de 1 ; trous possibles |
 | `genreRank` | INTEGER | | place dans le classement de son genre |
 | `rankedAt` | TEXT | | instant ISO de la première mise en classement ; NULL dès qu'il n'est plus dans aucun classement |
+| `pages` | INTEGER | | nombre de pages, 1 à 99 999 (JS : `isPageCount`, `parsePages`) ; NULL = inconnu. Ajoutée par la migration 1 |
 
 ### `readings`
 
@@ -77,12 +78,30 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 
 ## Migrations
 
-Il n'y a pas de système de versions. `migrate(db)` exécute le script `SCHEMA` (que des `CREATE TABLE IF NOT EXISTS` et `CREATE INDEX IF NOT EXISTS`) à chaque ouverture, via `SQLiteProvider onInit={migrate}`.
+`migrate(db)` ([migrations.ts](../../src/shared/migrations.ts)) tourne à chaque ouverture, via `SQLiteProvider onInit={migrate}` :
 
-Conséquences :
-- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit (c'est ainsi qu'est venue `settings`).
-- Ajouter ou changer une colonne d'une table existante : `CREATE TABLE IF NOT EXISTS` ne fait rien sur une base déjà créée. Il faut introduire un vrai mécanisme (par ex. `PRAGMA user_version` et des `ALTER TABLE` numérotés) et le tester avec `openTestDb`. Ne pas modifier une colonne dans `SCHEMA` en croyant que les téléphones existants suivront.
-- Penser aussi au format de sauvegarde (`version: 1` dans [createBackup.ts](../../src/backup/createBackup.ts)) et à `parseBackup`, qui refuse une version plus récente.
+1. `PRAGMA foreign_keys = ON`, **hors transaction** : SQLite l'ignore dedans.
+2. Une seule transaction (`inTransaction`) : lire `PRAGMA user_version`, exécuter `SCHEMA` ([db.ts](../../src/shared/db.ts), que des `CREATE … IF NOT EXISTS`), puis les étapes manquantes de `STEPS`, puis écrire la nouvelle `user_version`. Tout ou rien, version comprise : interrompue, elle recommence à l'ouverture suivante.
+
+| `user_version` | Étape |
+|---|---|
+| 0 | la v1, ou une base neuve : `SCHEMA` seul |
+| 1 | `ALTER TABLE books ADD COLUMN pages INTEGER` |
+
+**Une seule migration à la fois, pour toute l'app** (`createQueue` au niveau du module, `PRAGMA foreign_keys` compris). Si `SQLiteProvider` est remonté pendant `onInit`, expo-sqlite rouvre la **même connexion native** mais donne un nouvel objet `Db` : la file d'`inTransaction`, une par objet, ne les sépare pas. Le second `BEGIN` échouerait et son `ROLLBACK` annulerait la transaction du premier, ce qui pourrait laisser `user_version = 1` sans la colonne, pour toujours. Un échec ne bloque pas l'appel suivant (« Réessayer »).
+
+Une base neuve passe par les mêmes étapes qu'une base mise à jour. Une base d'une version plus récente (`user_version` trop grande) est refusée avant toute écriture : « Vos données viennent d'une version plus récente de Libre. », affiché par l'`ErrorBoundary`.
+
+Règles :
+- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit.
+- Ajouter ou changer une colonne : une nouvelle étape **à la fin** de `STEPS`, jamais dans `SCHEMA`. Une étape livrée ne change plus. Pas de `BEGIN` ni d'`inTransaction` dans une étape.
+- `PRAGMA user_version = n` n'accepte pas de paramètre lié ; un `ROLLBACK` l'annule (testé).
+- Tester avec `openEmptyDb` rempli par le schéma d'origine, comparé ligne à ligne avant et après (`migrations.test.ts`).
+- Penser aux requêtes qui listent les colonnes de `books` (`addBook`, `updateBook`, `createBackup`, `restoreBackup`) et au format de sauvegarde.
+
+## Format de sauvegarde
+
+`version: 2` ([createBackup.ts](../../src/backup/createBackup.ts)) : comme la version 1, plus `pages` sur chaque livre. `parseBackup` accepte les deux et rend toujours le format 2 : `pages` vaut `null` pour un fichier v1, et une valeur absente ou invalide dans un fichier v2 le fait refuser. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans l'app v1 aussi.
 
 ## Succès : calculés, jamais stockés
 

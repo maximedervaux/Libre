@@ -16,6 +16,11 @@
 <mxc:subfield code="b">Texte imprimé</mxc:subfield>
 <mxc:subfield code="f">[Emmanuel Renault]</mxc:subfield>
 </mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 coffret</mxc:subfield>
+<mxc:subfield code="c">ill. en coul., couv. ill. en coul.</mxc:subfield>
+<mxc:subfield code="d">30 x 42 cm</mxc:subfield>
+</mxc:datafield>
 <mxc:datafield tag="700" ind1=" " ind2="|">
 <mxc:subfield code="3">15064341</mxc:subfield>
 <mxc:subfield code="o">ISNI0000000079950586</mxc:subfield>

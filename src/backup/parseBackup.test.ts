@@ -3,12 +3,12 @@ import { parseBackup } from './parseBackup';
 const iso = '2026-12-17T10:00:00.000Z';
 const book = {
   id: '9782070360024', title: 'T', author: '', genre: 'Roman', status: 'finished', addedAt: iso,
-  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, readings: [], notes: [],
+  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, pages: 380, readings: [], notes: [],
 };
 const other = { ...book, id: 'local-mja1b2c3-x4y5z6' };
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, exportedAt: iso, books });
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
 const without = (key: string) => Object.fromEntries(Object.entries(book).filter(([k]) => k !== key));
 
 test.each([
@@ -17,6 +17,8 @@ test.each([
   ['livre retiré des classements', file({ ...book, rankedAt: iso })],
   ['identifiant local court', file({ ...book, id: 'local-mja1b2c3-i' })],
   ['repère sans texte', file({ ...book, notes: [{ ...note, text: '', page: 1 }, { ...note, text: '', chapter: 'II' }] })],
+  ['nombre de pages inconnu', file({ ...book, pages: null })],
+  ['plus grand nombre de pages', file({ ...book, pages: 99_999 })],
   ['journée entière', file({ ...book, readings: [{ ...reading, minutes: 1440 }] })],
 ])('accepte : %s', (_name, text) => {
   expect(parseBackup(text)).toEqual(JSON.parse(text));
@@ -43,6 +45,8 @@ test.each([
   ['rang nul', file({ ...book, overallRank: 0 })],
   ['rang décimal', file({ ...book, genreRank: 1.5 })],
   ['rang en texte', file({ ...book, overallRank: '1' })],
+  ...[0, -1, 1.5, 100_000, '380', ''].map((pages): [string, string] =>
+    [`nombre de pages ${JSON.stringify(pages)}`, file({ ...book, pages })]),
   ['minutes décimales', file({ ...book, readings: [{ ...reading, minutes: 1.5 }] })],
   ['minutes en texte', file({ ...book, readings: [{ ...reading, minutes: '10' }] })],
   ['plus d’une journée', file({ ...book, readings: [{ ...reading, minutes: 1441 }] })],
@@ -52,6 +56,21 @@ test.each([
   ['date de note fausse', file({ ...book, notes: [{ ...note, updatedAt: null }] })],
 ])('refuse : %s', (_name, text) => {
   expect(() => parseBackup(text)).toThrow('Ce fichier n’est pas une sauvegarde Libre valide.');
+});
+
+const v1 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, exportedAt: iso, books });
+test('une sauvegarde de la v1 s’importe, sans nombre de pages', () => {
+  const old = without('pages');
+  const { version, books } = parseBackup(v1({ ...old, readings: [reading], notes: [note] }));
+  expect(version).toBe(2);
+  expect(books).toEqual([{ ...book, pages: null, readings: [reading], notes: [note] }]);
+});
+test('une sauvegarde de la v1 reste validée', () => {
+  expect(() => parseBackup(v1({ ...without('pages'), title: '' }))).toThrow('pas une sauvegarde Libre valide.');
+});
+test.each([3, 40])('refuse la version %i, plus récente', (version) => {
+  expect(() => parseBackup(JSON.stringify({ app: 'libre', version, exportedAt: iso, books: [] }))).toThrow(
+    'Cette sauvegarde vient d’une version plus récente de Libre.');
 });
 
 test('ignore les champs inconnus', () => {

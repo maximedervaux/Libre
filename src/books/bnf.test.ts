@@ -14,7 +14,8 @@ afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 test('livre trouvé, sans le traducteur ; seul l’ISBN est envoyé', async () => {
   const fetch = reply(read('redRising'));
   expect(await lookupBnf(isbn)).toEqual({
-    status: 'found', title: 'Red rising', author: 'Pierce Brown', genre: null, coverUrl: coverOf('cb45651350v'),
+    status: 'found', title: 'Red rising', author: 'Pierce Brown', genre: null, pages: 601,
+    coverUrl: coverOf('cb45651350v'),
   });
   expect(fetch).toHaveBeenCalledTimes(1);
   const url = new URL(fetch.mock.calls[0]![0] as string);
@@ -25,13 +26,13 @@ test('livre trouvé, sans le traducteur ; seul l’ISBN est envoyé', async () =
 });
 
 test.each([
-  ['troneDeFer', 'Le trône de fer - tome 1', 'George R. R. Martin'],
-  ['onePiece67', 'One Piece - tome 67 : Cool fight', 'Eiichirō Oda'],
-  ['madeleines', 'Madeleines & crèmes brûlées', 'Emmanuel Renault'],
-  ['asterix', 'Astérix le Gaulois', 'Albert Uderzo, René Goscinny'],
-])('notice réelle %s', async (file, title, author) => {
+  ['troneDeFer', 'Le trône de fer - tome 1', 'George R. R. Martin', 785],
+  ['onePiece67', 'One Piece - tome 67 : Cool fight', 'Eiichirō Oda', 240],
+  ['madeleines', 'Madeleines & crèmes brûlées', 'Emmanuel Renault', null],
+  ['asterix', 'Astérix le Gaulois', 'Albert Uderzo, René Goscinny', 48],
+])('notice réelle %s', async (file, title, author, pages) => {
   reply(read(file));
-  expect(await lookupBnf(isbn)).toMatchObject({ status: 'found', title, author });
+  expect(await lookupBnf(isbn)).toMatchObject({ status: 'found', title, author, pages });
 });
 
 test.each([
@@ -69,7 +70,7 @@ test('auteur principal sans rôle indiqué, et auteur connu sous un seul nom', a
 
 test('identifiant de notice inattendu : le livre, sans adresse de couverture', async () => {
   reply(read('redRising').replaceAll('ark:/12148/cb45651350v', 'ark:/12148/x&amp;y=1'));
-  expect(await lookupBnf(isbn)).toEqual({ status: 'found', title: 'Red rising', author: 'Pierce Brown', genre: null });
+  expect(await lookupBnf(isbn)).toEqual({ status: 'found', title: 'Red rising', author: 'Pierce Brown', genre: null, pages: 601 });
 });
 
 test.each([

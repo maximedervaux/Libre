@@ -13,7 +13,8 @@ export type Note = {
 /** As typed. */
 export type NoteFields = { text: string; page: string; chapter: string };
 
-const MAX_PAGE = 99_999;
+/** Also the greatest number of pages of a book. */
+export const MAX_PAGE = 99_999;
 
 export function isBlank({ text, page, chapter }: NoteFields): boolean {
   return (text + page + chapter).trim() === '';

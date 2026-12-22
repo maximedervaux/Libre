@@ -16,6 +16,11 @@
 <mxc:subfield code="f">texte de René Goscinny</mxc:subfield>
 <mxc:subfield code="g">dessins d'albert Uderzo</mxc:subfield>
 </mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="c">ill.</mxc:subfield>
+<mxc:subfield code="a">1 volume/48 pages</mxc:subfield>
+<mxc:subfield code="d">30 cm</mxc:subfield>
+</mxc:datafield>
 <mxc:datafield tag="461" ind1=" " ind2="0">
 <mxc:subfield code="0">43388366</mxc:subfield>
 <mxc:subfield code="t">&#136;Une &#137;aventure d'Astérix</mxc:subfield>

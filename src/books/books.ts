@@ -1,4 +1,5 @@
 import type { Db } from '../shared/db';
+import { parsePages } from './bookValues';
 import { normalizeIsbn } from './isbn';
 
 export type Status = 'toRead' | 'reading' | 'finished';
@@ -15,16 +16,18 @@ export type Book = {
   overallRank: number | null;
   genreRank: number | null;
   rankedAt: string | null;
+  pages: number | null;
 };
 
-type BookInput = { title: string; author: string; genre: string | null };
+/** `pages` as typed. Not given, a new book has none and an existing one keeps its own. */
+type BookInput = { title: string; author: string; genre: string | null; pages?: string };
 
 const LOCAL_PREFIX = 'local-';
 
-function clean(input: BookInput): BookInput {
+function clean(input: BookInput) {
   const title = input.title.trim();
   if (title === '') throw new Error('Le titre est obligatoire.');
-  return { title, author: input.author.trim(), genre: input.genre?.trim() || null };
+  return { title, author: input.author.trim(), genre: input.genre?.trim() || null, pages: parsePages(input.pages ?? '') };
 }
 
 function newLocalId(now: Date): string {
@@ -46,7 +49,7 @@ export async function addBook(
   input: BookInput & { isbn: string },
   now: Date,
 ): Promise<{ id: string; existing: boolean }> {
-  const { title, author, genre } = clean(input);
+  const { title, author, genre, pages } = clean(input);
   let id = newLocalId(now);
   if (input.isbn.trim() !== '') {
     const isbn = normalizeIsbn(input.isbn);
@@ -54,20 +57,20 @@ export async function addBook(
     id = isbn;
   }
   const result = await db.runAsync(
-    "INSERT OR IGNORE INTO books (id, title, author, genre, status, addedAt) VALUES (?, ?, ?, ?, 'toRead', ?)",
-    id, title, author, genre, now.toISOString(),
+    "INSERT OR IGNORE INTO books (id, title, author, genre, pages, status, addedAt) VALUES (?, ?, ?, ?, ?, 'toRead', ?)",
+    id, title, author, genre, pages, now.toISOString(),
   );
   return { id, existing: result.changes === 0 };
 }
 
 export async function updateBook(db: Db, id: string, input: BookInput): Promise<void> {
-  const { title, author, genre } = clean(input);
+  const { title, author, genre, pages } = clean(input);
   // A new genre invalidates the position inside the old one, and the date if it was the only one.
   await db.runAsync(
-    `UPDATE books SET title = ?, author = ?,
+    `UPDATE books SET title = ?, author = ?, pages = CASE WHEN ? THEN ? ELSE pages END,
        rankedAt = CASE WHEN genre IS ? OR overallRank IS NOT NULL THEN rankedAt ELSE NULL END,
        genreRank = CASE WHEN genre IS ? THEN genreRank ELSE NULL END, genre = ? WHERE id = ?`,
-    title, author, genre, genre, genre, id,
+    title, author, input.pages === undefined ? 0 : 1, pages, genre, genre, genre, id,
   );
 }
 

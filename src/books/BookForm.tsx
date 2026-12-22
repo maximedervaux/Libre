@@ -49,6 +49,15 @@ export function BookForm({ initial, isbnEditable, onSubmit, onIsbnEdit }: Props)
         autoCorrect={false}
       />
       <GenrePicker value={values.genre} onChange={(genre) => change({ genre })} />
+      <Field
+        label="Nombre de pages (facultatif)"
+        value={values.pages}
+        onChangeText={(pages) => change({ pages })}
+        keyboardType="number-pad"
+        // Adds a key above the iOS number pad, which has no return key.
+        returnKeyType="done"
+        inputAccessoryViewButtonLabel="OK"
+      />
       {isbnEditable && (
         <Field
           label="ISBN (facultatif)"

@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-45 fichiers de test, 463 tests, une dizaine de secondes sous Windows.
+47 fichiers de test, 579 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -26,7 +26,7 @@ La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISB
 
 ### Base réelle en mémoire : `openTestDb`
 
-[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`.
+[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate` (`migrations.test.ts`).
 
 ### Système de fichiers en mémoire : `memoryFileSystem`
 
@@ -39,6 +39,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 ### Réponses réseau
 
 - `fetch` : `jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok, text: async () => body } as Response)`, puis `jest.restoreAllMocks()` dans `afterEach`. On vérifie aussi l'adresse appelée (seul l'ISBN part).
+- Réponse Open Library réelle, raccourcie : [src/test/openLibrary/dune.json](../../src/test/openLibrary/dune.json).
 - Notices BnF réelles enregistrées dans [src/test/bnf/](../../src/test/bnf/) (`asterix`, `empty`, `madeleines`, `onePiece67`, `redRising`, `troneDeFer`), lues avec `readFileSync`.
 - Délais : `jest.useFakeTimers()` puis `jest.useRealTimers()` dans `afterEach`.
 - Module voisin : `jest.mock('./lookup', () => ({ bnfCover: async () => undefined }))` pour isoler `covers.ts`.

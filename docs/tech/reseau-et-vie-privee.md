@@ -9,7 +9,7 @@ Il n'y en a pas d'autres dans `src/` : `fetch` n'est appelé que dans [request.t
 | # | Méthode | Adresse exacte | Délai | Appelé par | Envoie |
 |---|---|---|---|---|---|
 | 1 | GET | `https://openlibrary.org/api/books?bibkeys=ISBN:<isbn>&format=json&jscmd=data` | 10 s (défaut de `request`) | `lookupIsbn` ← `lookupBook` | l'ISBN |
-| 2 | GET | `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&query=<bib.isbn adj "<isbn>" encodé>` | 20 s (`BNF_TIMEOUT_MS`) | `lookupBnf` ← `lookupBook`, `bnfCover` | l'ISBN |
+| 2 | GET | `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&query=<bib.isbn adj "<isbn>" encodé>` | 20 s (`BNF_TIMEOUT_MS`) | `lookupBnf` ← `searchBook` (livre ou couverture absents d'Open Library, ou livre sans nombre de pages), `bnfCover` | l'ISBN |
 | 3 | HEAD | `https://covers.openlibrary.org/b/isbn/<isbn>-L.jpg?default=false` | 10 s | `findCover` (`/nouveau`) | l'ISBN |
 | 4 | HEAD | `https://catalogue.bnf.fr/couverture?&appName=NE&idArk=<ark>&couverture=1` | 20 s | `findCover` | l'identifiant ARK tiré de la notice BnF de cet ISBN |
 | 5 | GET (téléchargement) | adresse 3 ou 4 | aucun délai fixé dans le code | `File.downloadFileAsync` dans `ensureCover`, `reloadCovers` | idem 3 ou 4 |
@@ -39,6 +39,7 @@ La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ;
 
 - Un ISBN inconnu renvoie `{}` avec un statut 200 : `parseLookup` le traite comme `notFound`. Un corps qui n'est pas un objet donne `unavailable`.
 - `authors`, `subjects` et `cover` peuvent manquer, `cover` même quand l'image existe : l'image est toujours demandée par ISBN, jamais lue dans la réponse.
+- `number_of_pages` peut manquer : seul un entier de 1 à 99 999 est repris.
 - Les sujets sont bruités : `guessGenre` exige un minimum de sujets concordants (spécifiques : au moins 2 et 12 % ; larges : au moins 1 et 10 %) et ne propose rien plutôt que de se tromper.
 - Couvertures : refus au-delà d'environ 100 en 5 minutes (commentaire de `PAUSE_MS`). D'où une couverture toutes les 3 s après un import, et l'arrêt sur 403 ou 429.
 
@@ -46,9 +47,11 @@ La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ;
 
 - Lente : souvent 2 à 5 s, parfois plus de 10 s. Délai de 20 s.
 - Réponse XML UNIMARC lue par expressions régulières ([bnf.ts](../../src/books/bnf.ts)) : titre en 200 `$a`, tome `$h`, partie `$i` ; auteurs en 700/701 (702 si rôle `070`) `$b $a`.
+- Nombre de pages : zone 215 `$a`, lu par [bnfPages.ts](../../src/books/bnfPages.ts). Le dernier nombre suivi de « p. », « p » ou « pages », sans les planches (« 221 p.-[8] p. de pl. » → 221). Rien pour « non paginé », plusieurs volumes ou deux nombres à la suite (« 335-318 p. »).
+- La notice est demandée, avec le seul ISBN, quand Open Library a le livre mais pas un nombre de pages valide, même si la couverture est trouvée. Titre, auteur et genre restent ceux d'Open Library.
 - `notFound` seulement si le catalogue dit `numberOfRecords 0` sans `diagnostics` ; une réponse illisible ou une recherche en échec donnent `unavailable`.
 - Le genre n'est jamais pris à la BnF : peu de notices ont des sujets, et celles des livres pour enfants disent « Romans ».
-- La notice d'un ISBN est demandée une fois, puis partagée entre recherche, couverture et téléchargement (`bnfRecord`).
+- La notice d'un ISBN est demandée une fois, puis partagée entre recherche, nombre de pages, couverture et téléchargement (`bnfRecord`).
 - L'adresse d'image (`/couverture?…&appName=NE…`) répond 500 quand il n'y a pas d'image.
 
 ## À vérifier avant de publier sur les stores

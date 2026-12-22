@@ -78,6 +78,27 @@ test('changer de genre efface le rang dans le genre, pas le rang général', asy
   expect(await getBook(db, id)).toMatchObject({ overallRank: 2, genreRank: null, genre: 'Essai' });
 });
 
+test('nombre de pages : ajouté, gardé, corrigé, effacé', async () => {
+  const { id } = await addBook(db, { ...camus, pages: ' 194 ' }, now);
+  const pages = async () => (await getBook(db, id))!.pages;
+  expect(await pages()).toBe(194);
+  await updateBook(db, id, { title: 'T', author: 'A', genre: 'Essai' }); // pages not given
+  expect(await pages()).toBe(194);
+  await updateBook(db, id, { title: 'T', author: 'A', genre: 'Essai', pages: '200' });
+  expect(await pages()).toBe(200);
+  await updateBook(db, id, { title: 'T', author: 'A', genre: 'Essai', pages: '' });
+  expect(await pages()).toBeNull();
+});
+
+test('nombre de pages invalide : refusé, rien n’est enregistré', async () => {
+  await expect(addBook(db, { ...camus, pages: '0' }, now)).rejects.toThrow('Ce nombre de pages n’est pas valide.');
+  expect(await listBooks(db)).toEqual([]);
+  const { id } = await addBook(db, plain('T'), now);
+  expect((await getBook(db, id))!.pages).toBeNull();
+  await expect(updateBook(db, id, { ...plain('U'), pages: '1,5' })).rejects.toThrow('Ce nombre de pages');
+  expect((await getBook(db, id))!.title).toBe('T');
+});
+
 test('supprimer un livre supprime lectures, notes et minuteur', async () => {
   const { id } = await addBook(db, camus, now);
   await db.runAsync("INSERT INTO readings (bookId, date, minutes, createdAt) VALUES (?, '2026-12-17', 20, 'd')", id);

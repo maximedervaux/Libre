@@ -1,4 +1,5 @@
 import { isBookId, type Status } from '../books/books';
+import { isPageCount } from '../books/bookValues';
 import { noteProblem } from '../notes/notes';
 import { isValidDate, parseMinutes } from '../shared/dates';
 import { isRecord } from '../shared/guards';
@@ -6,7 +7,7 @@ import type { Backup } from './createBackup';
 
 type BackupBook = Backup['books'][number];
 
-const VERSION = 1;
+const VERSION = 2;
 
 function check(valid: boolean): asserts valid {
   if (!valid) throw new Error('Ce fichier n’est pas une sauvegarde Libre valide.');
@@ -45,6 +46,13 @@ function parseRank(value: unknown): number | null {
   return value;
 }
 
+/** The v1 did not know them. */
+function parsePages(value: unknown, version: number): number | null {
+  if (version === 1 || value === null) return null;
+  check(isPageCount(value));
+  return value;
+}
+
 function parseList<T>(value: unknown, parse: (item: unknown) => T): T[] {
   check(Array.isArray(value));
   const items: unknown[] = value;
@@ -76,7 +84,7 @@ function parseNote(value: unknown): BackupBook['notes'][number] {
   };
 }
 
-function parseBook(value: unknown): BackupBook {
+function parseBook(value: unknown, version: number): BackupBook {
   check(isRecord(value));
   const book: BackupBook = {
     id: parseText(value.id),
@@ -89,6 +97,7 @@ function parseBook(value: unknown): BackupBook {
     overallRank: parseRank(value.overallRank),
     genreRank: parseRank(value.genreRank),
     rankedAt: parseOptionalTime(value.rankedAt),
+    pages: parsePages(value.pages, version),
     readings: parseList(value.readings, parseReading),
     notes: parseList(value.notes, parseNote),
   };
@@ -108,16 +117,17 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Rebuilds every object from its known fields. Throws a message for the reader. */
+/** Rebuilds every object from its known fields, in the current format. Throws a message for the reader. */
 export function parseBackup(text: string): Backup {
   const file = parseJson(text);
   check(isRecord(file) && file.app === 'libre' && typeof file.version === 'number');
-  if (file.version > VERSION) {
+  const { version } = file;
+  if (version > VERSION) {
     throw new Error('Cette sauvegarde vient d’une version plus récente de Libre.');
   }
-  check(file.version === VERSION);
+  check(version === 1 || version === VERSION);
   const exportedAt = parseTime(file.exportedAt);
-  const books = parseList(file.books, parseBook);
+  const books = parseList(file.books, (book) => parseBook(book, version));
   checkUnique(books.map((book) => book.id));
   checkUnique(books.flatMap(({ overallRank }) => (overallRank === null ? [] : String(overallRank))));
   checkUnique(

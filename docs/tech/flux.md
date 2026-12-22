@@ -9,17 +9,19 @@ Chaque parcours, pas à pas, avec ses fichiers. Chemins relatifs à `src/`.
 | 1 | `/scan` demande la caméra une fois (`useCameraAccess`), relit la permission au retour des réglages. Refusée ou en échec : message, bouton « Autoriser la caméra » ou « Ouvrir les réglages ». « Saisir à la main » est toujours là. | `app/scan.tsx`, `shared/useCameraAccess.ts`, `shared/ui/CameraAccessButton.tsx` |
 | 2 | `CameraView` ne lit que l'EAN-13. Le même code arrive plusieurs fois par seconde : `createScanHandler` ne laisse passer que le premier ISBN valide (`normalizeIsbn`). | `books/scanHandler.ts`, `books/isbn.ts` |
 | 3 | `getBook(db, isbn)` : livre connu → `replace` vers `/livre/[id]` ; sinon `replace` vers `/nouveau?isbn=`. Si l'écran a été quitté entre-temps, rien. Base illisible : « Réessayer ». | `app/scan.tsx` |
-| 4 | `/nouveau` lance en parallèle `lookupBook(isbn)` et `findCover(isbn)`. Le livre 3D apparaît tout de suite (entrée `scan`), couverture typographique en attendant l'image. | `app/nouveau.tsx`, `books/lookup.ts` |
-| 5 | `lookupBook` : Open Library (`lookupIsbn`, 10 s) ; si `found`, fini. Sinon la BnF (`lookupBnf`, 20 s). Résultat : `found`, `notFound` (les deux ont répondu sans le livre) ou `unavailable` (une source muette pourrait l'avoir). | `books/openLibrary.ts`, `books/bnf.ts` |
+| 4 | `/nouveau` appelle `searchBook(isbn)`, qui lance en parallèle `lookupBook` et `findCover`, et rend trois réponses (`book`, `cover`, `pages`), affichées chacune à son arrivée. Le livre 3D apparaît tout de suite (entrée `scan`), couverture typographique en attendant l'image. | `app/nouveau.tsx`, `books/lookup.ts` |
+| 5 | `lookupBook` : Open Library (`lookupIsbn`, 10 s) ; si `found`, fini. Sinon la BnF (`lookupBnf`, 20 s). Résultat : `found`, `notFound` (les deux ont répondu sans le livre) ou `unavailable` (une source muette pourrait l'avoir). Le nombre de pages vient de la même réponse (`number_of_pages`, ou zone 215 de la BnF). Trouvé sur Open Library sans nombre de pages valide : `pages` le demande à la notice BnF, même si la couverture est trouvée ; un échec laisse le champ vide, sans message. | `books/openLibrary.ts`, `books/bnf.ts`, `books/bnfPages.ts` |
 | 6 | `findCover` : `HEAD` sur l'image Open Library ; si ce n'est pas une image, adresse de couverture de la notice BnF puis `HEAD` dessus. Retient la dernière adresse trouvée (`knownCover`). | `books/lookup.ts` |
 | 7 | `SearchMessage` : « Recherche du livre… », « Livre introuvable… », « La recherche ne répond pas… » + « Réessayer » (relance les deux recherches). Hauteur fixe pour que le formulaire ne saute pas. | `books/SearchMessage.tsx` |
-| 8 | `BookForm` part de `prefill(isbn, lookup)` ; un champ touché (même vidé) gagne sur une réponse tardive (`withEdits`). Taper un autre ISBN avant que le livre soit trouvé (`corrected`) ignore la recherche en cours. | `books/BookForm.tsx`, `books/bookValues.ts` |
+| 8 | `BookForm` part de `prefill(isbn, lookup, bnfPages)` (pages d'Open Library, sinon de la notice BnF) ; un champ touché (même vidé) gagne sur une réponse tardive (`withEdits`). Taper un autre ISBN avant que le livre soit trouvé (`corrected`) ignore la recherche en cours. | `books/BookForm.tsx`, `books/bookValues.ts` |
 | 9 | Aucune image trouvée (ou saisie à la main) : bouton « Photographier la couverture » → `/couverture` sans `id` (voir 2). | `app/nouveau.tsx` |
-| 10 | « Enregistrer » (`useOnce`) : `addBook` (`INSERT OR IGNORE`, titre obligatoire, ISBN normalisé ou id local). ISBN déjà présent : `existing`, rien n'est créé. | `books/books.ts` |
+| 10 | « Enregistrer » (`useOnce`) : `addBook` (`INSERT OR IGNORE`, titre obligatoire, ISBN normalisé ou id local, nombre de pages vide ou de 1 à 99 999). ISBN déjà présent : `existing`, rien n'est créé. | `books/books.ts` |
 | 11 | Nouveau livre : `addCover` enregistre la photo si elle existe (`savePhoto`), sinon lance sans attendre `ensureCover` avec l'adresse déjà trouvée, seulement si l'id enregistré est l'ISBN cherché. Puis `replace` vers `/livre/[id]`. | `app/nouveau.tsx`, `books/covers.ts` |
 | 12 | Sur la fiche, `BookStage` appelle `ensureCover` une fois par ouverture et affiche en attendant `knownCover(isbn) ?? coverUrl(isbn)`. | `books/BookStage.tsx` |
 
 `ensureCover(db, book, found?)` ([covers.ts](../../src/books/covers.ts)) : ne fait rien si le livre a déjà une couverture ou pas d'ISBN ; relit `cover` en base ; télécharge `found`, sinon l'image Open Library puis celle de la BnF, dans `covers/<id>-web.jpg` ; l'enregistre si `cover IS NULL`. Les appels simultanés pour un livre partagent un seul téléchargement (`inFlight`). Ne rejette jamais.
+
+`searchBook` ne demande la notice BnF qu'une fois par recherche, même si elle échoue ; « Réessayer » est une nouvelle recherche.
 
 Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notice BnF demandée (une par ISBN, oubliée si `unavailable` pour pouvoir redemander) et la dernière adresse d'image trouvée. Aucun cache HTTP maison.
 
@@ -99,14 +101,14 @@ Fichiers : `notes/*`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de s�
 Fichiers : `backup/*`, `books/covers.ts`, `books/photos.ts`.
 
 Export (« Exporter mes données ») :
-1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 1, exportedAt, books: [{ …livre sans cover, readings, notes }] }`, ordre d'insertion.
+1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 2, exportedAt, books: [{ …livre sans cover, readings, notes }] }`, ordre d'insertion.
 2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
 3. `shareAsync` (JSON, UTI `public.json`). Sur Android, en plus, « Enregistrer sur le téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
 
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
 2. `File.pickFileAsync` ; fichier de plus de 50 Mo ou illisible = texte vide = invalide.
-3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (plus récente : message dédié), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` ⇔ terminé, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
+3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1 ou 2 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` ⇔ terminé, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
 4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
 5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
 6. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL.

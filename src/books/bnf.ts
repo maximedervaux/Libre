@@ -1,4 +1,5 @@
 import { request } from '../shared/request';
+import { pagesOf } from './bnfPages';
 import type { Lookup } from './openLibrary';
 
 export type BnfLookup = Lookup & { coverUrl?: string };
@@ -98,6 +99,7 @@ function parseRecords(xml: string): BnfLookup | null {
       title,
       author: authorsOf(fields),
       genre: null,
+      pages: pagesOf(first(fields.find(({ tag }) => tag === '215'), 'a')),
       ...(ark !== undefined && { coverUrl: coverUrlOf(ark) }),
     };
   }

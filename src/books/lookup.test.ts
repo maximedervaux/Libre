@@ -8,19 +8,23 @@ const bnfEmpty = readFileSync(join(__dirname, '../test/bnf/empty.xml'), 'utf8');
 const olCover = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
 const bnfCover = 'https://catalogue.bnf.fr/couverture?&appName=NE&idArk=ark:/12148/cb45651350v&couverture=1';
 
-type Answer = { body?: string; status?: number; type?: string };
+type Answer = { body?: string; status?: number; type?: string; after?: Promise<void> };
 const OFFLINE: Answer = { status: 0 };
 const IMAGE: Answer = { type: 'image/jpeg' };
 const MISSING: Answer = { status: 404 };
-const olBook: Answer = {
-  body: JSON.stringify({ [`ISBN:${isbn}`]: { title: 'Dune - tome 1', authors: [{ name: 'Frank Herbert' }] } }),
-};
+const olBookWith = (extra: object): Answer => ({
+  body: JSON.stringify({
+    [`ISBN:${isbn}`]: { title: 'Dune - tome 1', authors: [{ name: 'Frank Herbert' }], ...extra },
+  }),
+});
+const olBook = olBookWith({});
 
 let calls: string[];
 let lookupBook: typeof Lookup.lookupBook;
 let findCover: typeof Lookup.findCover;
 let bnfAddress: typeof Lookup.bnfCover;
 let knownCover: typeof Lookup.knownCover;
+let searchBook: typeof Lookup.searchBook;
 
 type Source = 'olBook' | 'olCover' | 'bnfBook' | 'bnfCover';
 function sourceOf(url: string): Source {
@@ -33,7 +37,8 @@ function web(answers: Partial<Record<Source, Answer>>) {
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const source = sourceOf(input as string);
     calls.push(`${init?.method ?? 'GET'} ${source}`);
-    const { body = '', status = 200, type = 'text/html' } = answers[source] ?? MISSING;
+    const { body = '', status = 200, type = 'text/html', after } = answers[source] ?? MISSING;
+    await after;
     if (status === 0) throw new TypeError('Network request failed');
     return {
       ok: status === 200,
@@ -47,11 +52,11 @@ function web(answers: Partial<Record<Source, Answer>>) {
 beforeEach(() => {
   calls = [];
   jest.resetModules(); // nothing remembered from the previous test
-  ({ lookupBook, findCover, bnfCover: bnfAddress, knownCover } = jest.requireActual<typeof Lookup>('./lookup'));
+  ({ lookupBook, findCover, bnfCover: bnfAddress, knownCover, searchBook } = jest.requireActual<typeof Lookup>('./lookup'));
 });
 afterEach(() => jest.restoreAllMocks());
 
-const redRising = { status: 'found', title: 'Red rising', author: 'Pierce Brown' };
+const redRising = { status: 'found', title: 'Red rising', author: 'Pierce Brown', pages: 601 };
 
 describe('lookupBook', () => {
   test('trouvé sur Open Library : la BnF n’est pas interrogée', async () => {
@@ -129,6 +134,68 @@ test('l’adresse de la BnF pour un téléchargement : la notice déjà lue, san
   await lookupBook(isbn);
   expect(await bnfAddress(isbn)).toBe(bnfCover);
   expect(calls).toEqual(['GET olBook', 'GET bnfBook']);
+});
+
+describe('searchBook : le livre, sa couverture et son nombre de pages', () => {
+  const all = async () => {
+    const { book, cover, pages } = searchBook(isbn);
+    return { book: await book, cover: await cover, pages: await pages };
+  };
+  const bnfCalls = () => calls.filter((call) => call === 'GET bnfBook').length;
+  const dune = { status: 'found', title: 'Dune - tome 1', author: 'Frank Herbert', genre: null, pages: null };
+
+  test('Open Library donne les pages : la BnF n’est pas interrogée', async () => {
+    web({ olBook: olBookWith({ number_of_pages: 928 }), olCover: IMAGE });
+    expect(await all()).toEqual({ book: { ...dune, pages: 928 }, cover: olCover, pages: null });
+    expect(bnfCalls()).toBe(0);
+  });
+
+  test.each([['absentes', {}], ['invalides', { number_of_pages: 0 }]])(
+    'pages %s d’Open Library : celles de la BnF, le reste d’Open Library',
+    async (_name, extra) => {
+      web({ olBook: olBookWith(extra), olCover: IMAGE, bnfBook: { body: bnfRecord } });
+      expect(await all()).toEqual({ book: dune, cover: olCover, pages: 601 });
+      expect(calls.sort()).toEqual(['GET bnfBook', 'GET olBook', 'HEAD olCover']);
+    },
+  );
+
+  test('couverture et pages absentes : une seule notice pour les deux', async () => {
+    web({ olBook, bnfBook: { body: bnfRecord }, bnfCover: IMAGE });
+    expect(await all()).toEqual({ book: dune, cover: bnfCover, pages: 601 });
+    expect(bnfCalls()).toBe(1);
+  });
+
+  test('le livre n’attend pas la BnF', async () => {
+    let release = () => {};
+    const late = new Promise<void>((resolve) => (release = resolve));
+    web({ olBook, olCover: IMAGE, bnfBook: { body: bnfRecord, after: late } });
+    const { book, pages } = searchBook(isbn);
+    expect(await book).toEqual(dune);
+    release();
+    expect(await pages).toBe(601);
+  });
+
+  test.each([['hors ligne', OFFLINE], ['en panne', { status: 500 }], ['sans le livre', { body: bnfEmpty }]])(
+    'BnF %s : le livre reste trouvé, et elle n’est interrogée qu’une fois',
+    async (_name, bnfBook) => {
+      web({ olBook, bnfBook });
+      expect(await all()).toEqual({ book: dune, cover: null, pages: null });
+      expect(bnfCalls()).toBe(1);
+    },
+  );
+
+  test('la BnF échoue pour la couverture avant la réponse d’Open Library : pas redemandée', async () => {
+    let release = () => {};
+    const late = new Promise<void>((resolve) => (release = resolve));
+    web({ olBook: { ...olBook, after: late }, bnfBook: OFFLINE });
+    const { cover, pages } = searchBook(isbn);
+    expect(await cover).toBeNull();
+    release();
+    expect(await pages).toBeNull();
+    expect(bnfCalls()).toBe(1);
+    web({ olBook, bnfBook: { body: bnfRecord } }); // « Réessayer » asks again
+    expect((await all()).pages).toBe(601);
+  });
 });
 
 test('un livre inconnu de la BnF ne lui est demandé qu’une fois', async () => {

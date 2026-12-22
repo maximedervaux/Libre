@@ -17,6 +17,10 @@
 <mxc:subfield code="f">Pierce Brown</mxc:subfield>
 <mxc:subfield code="g">traduit de l'anglais (États-Unis) par H. Lenoir</mxc:subfield>
 </mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 vol. (601 p.)</mxc:subfield>
+<mxc:subfield code="d">18 cm</mxc:subfield>
+</mxc:datafield>
 <mxc:datafield tag="461" ind1=" " ind2="0">
 <mxc:subfield code="0">45762542</mxc:subfield>
 <mxc:subfield code="t">Red rising</mxc:subfield>

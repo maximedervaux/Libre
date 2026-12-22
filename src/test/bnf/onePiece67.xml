@@ -18,6 +18,10 @@
 <mxc:subfield code="i">Cool fight</mxc:subfield>
 <mxc:subfield code="f">Eiichiro Oda</mxc:subfield>
 </mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 vol. (240 p.)</mxc:subfield>
+<mxc:subfield code="d">18 x 12 cm</mxc:subfield>
+</mxc:datafield>
 <mxc:datafield tag="461" ind1=" " ind2="0">
 <mxc:subfield code="0">38888890</mxc:subfield>
 <mxc:subfield code="t">One piece</mxc:subfield>

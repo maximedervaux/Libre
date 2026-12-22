@@ -1,4 +1,4 @@
-import { addBook, setStatus } from '../books/books';
+import { addBook, getBook, setStatus } from '../books/books';
 import { saveNote } from '../notes/notes';
 import { saveRanking } from '../ranking/ranking';
 import { addReading } from '../readings/readings';
@@ -19,10 +19,10 @@ beforeEach(async () => {
 
 /** One book in each status, one without ISBN, a genre made by the reader, gaps in the ranks. */
 async function seed(to: Db) {
-  const add = async (title: string, genre: string | null, isbn = '') =>
-    (await addBook(to, { title, author: 'Autrice', genre, isbn }, now)).id;
+  const add = async (title: string, genre: string | null, isbn = '', pages = '') =>
+    (await addBook(to, { title, author: 'Autrice', genre, isbn, pages }, now)).id;
   await add('À lire', null);
-  const reading = await add('L’étranger', 'Roman', '9782070360024');
+  const reading = await add('L’étranger', 'Roman', '9782070360024', '194');
   const a = await add('Été « 1 »', 'Mangas d’Osaka');
   const b = await add('Fini\n2', 'Mangas d’Osaka');
   const c = await add('Retiré', 'Mangas d’Osaka');
@@ -45,6 +45,8 @@ test('exporter puis importer redonne les mêmes données', async () => {
   await addBook(other, { title: 'Ancien', author: '', genre: null, isbn: '' }, now);
   await restoreBackup(other, parseBackup(JSON.stringify(backup)));
   expect(await createBackup(other, now)).toEqual(backup);
+  expect(backup.version).toBe(2);
+  expect((await getBook(other, '9782070360024'))!.pages).toBe(194);
 });
 test('l’export contient tout, sauf les couvertures', async () => {
   await seed(db);
@@ -88,8 +90,8 @@ test('importer remplace tout, minuteur et couvertures compris', async () => {
 
 const iso = now.toISOString();
 const book = { id: '9782070360024', title: 'T', author: '', genre: null, status: 'toRead', addedAt: iso,
-  finishedAt: null, overallRank: null, genreRank: null, rankedAt: null, readings: [], notes: [] };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, exportedAt: iso, books });
+  finishedAt: null, overallRank: null, genreRank: null, rankedAt: null, pages: null, readings: [], notes: [] };
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
 
@@ -109,7 +111,7 @@ test.each([
 ])('refuse : %s', (_name, text) =>
   expect(() => parseBackup(text)).toThrow('Ce fichier n’est pas une sauvegarde Libre valide.'));
 test('refuse une version plus récente', () =>
-  expect(() => parseBackup('{"app":"libre","version":2}')).toThrow('Cette sauvegarde vient d’une version plus récente de Libre.'));
+  expect(() => parseBackup('{"app":"libre","version":3}')).toThrow('Cette sauvegarde vient d’une version plus récente de Libre.'));
 test('un échec pendant l’import ne modifie rien', async () => {
   await seed(db);
   const before = await createBackup(db, now);
