@@ -73,15 +73,13 @@ const styles = StyleSheet.create({
   // Grows with the text; at least 44 points to press.
   progress: { minHeight: 44, justifyContent: 'center', gap: space.s },
   pressed: { opacity: 0.6 },
-  // Outlined, like the bar of the achievements: its end shows even when it is nearly empty.
   track: {
     height: 8,
-    borderWidth: 1,
-    borderColor: progressColors.outline,
     borderRadius: 4,
+    backgroundColor: progressColors.track,
     overflow: 'hidden',
   },
-  fill: { height: '100%', backgroundColor: progressColors.fill },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: progressColors.fill },
   text: { color: progressColors.text },
   hidden: { opacity: 0 },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },

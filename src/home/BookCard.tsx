@@ -15,7 +15,7 @@ import { type Accent, colors, space } from '../shared/theme';
 import { Card } from '../shared/ui/Card';
 import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
-import { BookTimer } from '../timer/BookTimer';
+import { CardTimer } from '../timer/BookTimer';
 import type { CurrentBook } from './activity';
 import { cardLabel } from './cardLabel';
 
@@ -91,7 +91,7 @@ export function BookCard(props: Props) {
           <ProgressBar progress={progress} onPress={() => openBook(id)} />
         </View>
       </Pressable>
-      <BookTimer bookId={id} inCard />
+      <CardTimer bookId={id} bookmark={bookmark} />
       <AddTimeButton bookId={id} />
     </Card>
   );

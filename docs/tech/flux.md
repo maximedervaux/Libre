@@ -81,11 +81,11 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 
 ## 5. Notes et repère
 
-1. `NoteList` (« + ») ou `BookmarkCard` → `navigate('/note', { bookId, id? })`.
+1. `NoteList` → `navigate('/note', { bookId, id? })`.
 2. `note.tsx` valide `id` (`parseId`) et vérifie que la note appartient au livre.
 3. `NoteForm` : page, chapitre, quelques mots (`NoteInputs`) ; `noteProblem` avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
 4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
-5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`BookmarkCard`, carte beurre « Reprendre ») et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
+5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`ResumeCard`, carte beurre « Reprendre » qui lance le minuteur ; `BookmarkCard`, sans action, pendant la séance ou pour un livre terminé) et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
 
 6. Progression (`ProgressBar`) : sous le repère, pour les livres en cours qui ont un nombre de pages et une note avec une page ; sinon rien. Fiche : `getProgress` dans `loadPage`. Accueil : `listCurrentBooks` la déduit du repère et de `book.pages`, et ne relit la base que si le repère n'a qu'un chapitre. Relue au focus, comme le repère.
 7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
@@ -106,7 +106,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 
 | Écran | Chargement | Contenu |
 |---|---|---|
-| Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche), « Activité » (10 dernières actions) |
+| Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
 | Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Mes données » (`BackupSection`) |
 
 - Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
@@ -121,7 +121,7 @@ Fichiers : `backup/*`, `books/covers.ts`, `books/photos.ts`.
 Export (« Exporter mes données ») :
 1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 2, exportedAt, books: [{ …livre sans cover, readings, notes }] }`, ordre d'insertion.
 2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
-3. `shareAsync` (JSON, UTI `public.json`). Sur Android, en plus, « Enregistrer sur le téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
+3. `shareAsync` (JSON, UTI `public.json`). Sur Android, `chooseDestination` demande d'abord où mettre le fichier ; « Téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
 
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.

@@ -36,10 +36,8 @@ test('les barres des autres jours restent visibles sur le dégradé, et distinct
 });
 
 test.each([['paper', colors.paper], ...Object.entries(accents)])(
-  'progression sur %s : le contour, le rempli et le texte se voient',
+  'progression sur %s : le rempli et le texte se voient',
   (_, background) => {
-    // The empty part of the bar shows the background.
-    expect(contrast(progressColors.outline, background)).toBeGreaterThanOrEqual(3);
     expect(contrast(progressColors.fill, background)).toBeGreaterThanOrEqual(3);
     expect(contrast(progressColors.text, background)).toBeGreaterThanOrEqual(4.5);
   },
