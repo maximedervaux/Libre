@@ -46,10 +46,27 @@ Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dos
 | Fichier de `modules/reading-notification/` | Rôle |
 |---|---|
 | `expo-module.config.json` | Android seulement (`platforms`), classe Kotlin à charger |
-| `android/` | `build.gradle`, manifeste et `ReadingNotificationModule.kt` (paquet `app.libre.readingnotification`) ; vide pour l'instant, il ne déclare que son nom |
+| `android/src/main/AndroidManifest.xml` | `POST_NOTIFICATIONS`, `ActionReceiver` et `FinishActivity`, non exportés |
+| `ReadingNotificationModule.kt` | l'interface vue par le JS, la demande d'autorisation, l'événement `onAction` |
+| `ReadingTimer.kt` | point d'entrée unique, sous verrou : `show`, `hide`, appui sur un bouton, lecture des appuis |
+| `ReadingNotification.kt` | canal « Minuteur de lecture » et notification, boutons compris |
+| `ActionReceiver.kt` | « Pause » et « Reprendre », sans ouvrir l'app |
+| `FinishActivity.kt` | « Terminer » : pause, puis ouvre l'app |
+| `SessionStore.kt` | `SharedPreferences` : séance affichée et appuis en attente |
+| `Session.kt`, `PendingActions.kt` | logique pure : temps écoulé, effet d'un bouton, file des appuis |
 | `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |
 
 Seul [src/timer/lockScreen.ts](../../src/timer/lockScreen.ts) importe ce module. Sans lui (Expo Go, iPhone, tests), ses fonctions ne font rien. Aucun écran ne l'appelle encore.
+
+### Fonctionnement de la notification
+
+- **Aucun code ne tourne** : Android fait défiler le temps depuis `when` (maintenant − temps écoulé). Pas de service au premier plan.
+- **Un appui, app ouverte ou fermée** : la notification change tout de suite, puis la séance et `{ action, at }` sont écrits ensemble (`commit`), puis `onAction` part si le JS tourne. Le module ne touche jamais à SQLite : le JS lit `takePendingActions()`, qui rend et vide la file sous le même verrou, et décide de ce qu'il ignore.
+- **« Terminer » passe par une activité** : depuis Android 12, un receiver lancé par une notification ne peut pas en ouvrir une. `FinishActivity` n'affiche rien et a sa propre tâche. Téléphone verrouillé, Android ne la lance qu'après le déverrouillage : l'heure enregistrée est alors celle du déverrouillage, pas celle de l'appui. « Pause » garde l'heure exacte. Si le lecteur renonce à déverrouiller, la séance continue.
+- **« Terminer » n'ouvre pas `libre://seance`** : ce lien resterait celui de la tâche de l'app, et rouvrirait l'écran de fin aux retours suivants. L'app s'ouvre comme depuis son icône ; le JS trouve `finish` parmi les appuis et va lui-même à `/seance`.
+- **Changement d'heure du téléphone** : tout est en heure murale, comme `timer.ts`. Le chronomètre affiché continue sans saut, et suit la nouvelle heure à la prochaine mise à jour. Une horloge reculée n'enlève rien, une horloge avancée compte en trop. Le fuseau et l'heure d'été n'y changent rien.
+- **Notification balayée** (possible depuis Android 14, téléphone déverrouillé), autorisation refusée ou canal coupé : Android ignore l'affichage sans erreur, la séance continue. Une notification balayée revient au prochain `show`.
+- `setLocalOnly` : le titre ne part pas vers une montre.
 
 ## Arbre des composants racine
 

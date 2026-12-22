@@ -8,10 +8,13 @@ export type ReadingSession = {
   running: boolean;
 };
 
-/** A button pressed on the notification, at its exact time in milliseconds. */
+/**
+ * A button pressed on the notification, and when, in milliseconds. On a locked phone, `finish`
+ * carries the time it was unlocked: Android waits for it.
+ */
 export type ReadingAction = { action: 'pause' | 'resume' | 'finish'; at: number };
 
-/** What the Kotlin side must offer. It is still empty: nothing calls it yet. */
+/** What the Kotlin side offers. */
 declare class ReadingNotificationModule extends NativeModule<{ onAction: () => void }> {
   show(session: ReadingSession): void;
   hide(): void;

@@ -35,6 +35,8 @@ Ajouter une requête de recherche : passer par `request` avec un délai explicit
 
 La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ; micro et enregistrement audio sont désactivés (`microphonePermission: false`, `recordAudioAndroid: false`).
 
+`POST_NOTIFICATIONS` (manifeste de `modules/reading-notification`) sert à la notification du minuteur, créée sur le téléphone, sans serveur. Le titre du livre y est visible, écran verrouillé compris (spec, section 13). Il est gardé dans les `SharedPreferences` de l'app jusqu'à la fin de la séance, et n'est pas transmis à une montre (`setLocalOnly`).
+
 ## Limites d'Open Library
 
 - Un ISBN inconnu renvoie `{}` avec un statut 200 : `parseLookup` le traite comme `notFound`. Un corps qui n'est pas un objet donne `unavailable`.

@@ -30,7 +30,7 @@ Une adresse construite par morceaux échappe à la garde : la relecture reste n�
 |---|---|
 | `check` | `npm run check` sous Linux |
 | `bundles` | `expo-doctor`, bundles iOS et Android |
-| `android` | APK release (arm64 et x86_64), téléchargeable dans l'artefact `apk` |
+| `android` | tests Kotlin du module natif, puis APK release (arm64 et x86_64), sans trace de l’app de développement, téléchargeable dans l’artefact `apk` |
 | `ios` | compilation pour le simulateur, sans signature |
 | `e2e` | l'APK sur un émulateur, mise à jour depuis l'APK de la branche de base (données intactes), puis parcours [.maestro/](../../.maestro/) ; captures dans l'artefact `maestro` |
 
