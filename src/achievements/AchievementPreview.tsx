@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
     backgroundColor: progressColors.track,
     overflow: 'hidden',
   },
-  fill: { height: '100%', borderRadius: 6, backgroundColor: colors.levels[3] },
+  fill: { height: '100%', borderRadius: 6, backgroundColor: colors.levels[4] },
 });
