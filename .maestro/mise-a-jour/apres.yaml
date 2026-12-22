@@ -1,0 +1,29 @@
+appId: app.libre
+name: Mise à jour, tout est encore là
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Succès débloqué
+    timeout: 60000
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+- tapOn: Bibliothèque
+- tapOn: Candide
+- extendedWaitUntil:
+    visible: Page 142
+    timeout: 10000
+- scrollUntilVisible:
+    element: .*45 min.*
+# The new version can write in the updated database.
+- scrollUntilVisible:
+    element: Modifier
+    direction: UP
+- tapOn: Modifier
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Page 142
+    timeout: 10000

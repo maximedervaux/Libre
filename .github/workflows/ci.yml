@@ -82,6 +82,9 @@ jobs:
     needs: android
     runs-on: ubuntu-26.04
     timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read # the APK of the base branch
     env:
       MAESTRO_VERSION: 2.14.0
       MAESTRO_CLI_NO_ANALYTICS: 1
@@ -92,6 +95,16 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: apk }
+      - name: APK of the base branch, to update from
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=apk&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == env.BASE
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+          if [ -n "$run" ]; then gh run download "$run" -n apk -D ancienne; fi
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -114,7 +127,8 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell am force-stop com.google.android.apps.nexuslauncher
-            adb install app-release.apk
+            sh .github/mise-a-jour.sh
+            adb install -r app-release.apk
             maestro test .maestro --format junit --output report.xml --debug-output maestro-debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() # the pictures of the screens are worth a look, even when all passes

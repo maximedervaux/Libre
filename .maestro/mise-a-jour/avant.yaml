@@ -1,0 +1,51 @@
+appId: app.libre
+name: Mise à jour, ancienne version remplie
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Ajouter un temps
+    timeout: 15000
+- tapOn: Ajouter un temps
+- tapOn: 45 min
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 10000
+- scrollUntilVisible:
+    element: Ajouter une note
+- tapOn: Ajouter une note
+- tapOn: Page
+- inputText: "142"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Page 142
+    timeout: 10000
+# A session left running, as when the phone updates the app at night.
+- scrollUntilVisible:
+    element: Lire
+    direction: UP
+- tapOn: Lire
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+- stopApp

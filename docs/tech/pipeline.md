@@ -32,7 +32,7 @@ Une adresse construite par morceaux échappe à la garde : la relecture reste n�
 | `bundles` | `expo-doctor`, bundles iOS et Android |
 | `android` | APK release (arm64 et x86_64), téléchargeable dans l'artefact `apk` |
 | `ios` | compilation pour le simulateur, sans signature |
-| `e2e` | l'APK sur un émulateur, parcours [.maestro/](../../.maestro/) |
+| `e2e` | l'APK sur un émulateur, mise à jour depuis l'APK de la branche de base (données intactes), puis parcours [.maestro/](../../.maestro/) ; captures dans l'artefact `maestro` |
 
 `ios` compile l'app mais ne la lance pas : les essais sur iPhone restent manuels, avec Expo Go. Les actions sont fixées par leur empreinte ; les mettre à jour à la main.
 
