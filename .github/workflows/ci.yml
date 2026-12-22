@@ -111,9 +111,11 @@ jobs:
             adb install app-release.apk
             maestro test .maestro --format junit --output report.xml --debug-output maestro-debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always() # the pictures of the screens are worth a look, even when all passes
         with:
           name: maestro
+          include-hidden-files: true
           path: |
             report.xml
             maestro-debug
+            ~/.maestro/tests

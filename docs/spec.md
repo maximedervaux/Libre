@@ -196,6 +196,8 @@ Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres
 ## Hors périmètre v1
 
 - **IA (plus tard)** : recommandations « Que lire ensuite ? » avec la propre clé API de l'utilisateur (Anthropic, Gemini, OpenAI), puis aide à la compréhension d'un livre. Les recommandations ont été codées puis retirées de la v1 le 20/12/2026 ; le code et leur spec sont gardés sur la branche `ia`.
+- **Police pour la dyslexie (plus tard)** : dans le Profil, une case à cocher qui passe l'app dans une police plus lisible, comme sur une liseuse. (Idée de Maxime, 22/12/2026)
+- **Nouveautés après une mise à jour (plus tard)** : une petite feuille qui monte du bas de l'écran et présente les changements de la nouvelle version. (Idée de Maxime, 22/12/2026)
 - **Synchronisation automatique (plus tard)** : via Google Drive ou un serveur, à choisir. Un serveur reviendrait sur le principe « aucun compte, aucun serveur ».
 - Boutons du minuteur sur l'écran verrouillé : sur Android dans la v1.1 (section 13), sur iPhone plus tard.
 - Lecture d'EPUB ou de PDF, compte, statistiques au-delà de l'accueil et du Profil, rappels, mode sombre.

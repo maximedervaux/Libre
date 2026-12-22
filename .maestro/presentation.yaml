@@ -1,0 +1,43 @@
+appId: app.libre
+name: Présentation, page par page
+---
+# Each page is shown at the end of its demo; the pictures are kept with the CI run.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Libre\.
+    timeout: 60000
+- takeScreenshot: presentation-1-debut
+- waitForAnimationToEnd
+- takeScreenshot: presentation-1
+- swipe: {direction: LEFT}
+- assertVisible: Scannez\.
+- waitForAnimationToEnd
+- takeScreenshot: presentation-2
+- swipe: {direction: LEFT}
+- assertVisible: Lisez\.
+- waitForAnimationToEnd
+- takeScreenshot: presentation-3
+- swipe: {direction: LEFT}
+- assertVisible: Classez\. Débloquez\.
+- waitForAnimationToEnd
+- takeScreenshot: presentation-4
+- swipe: {direction: LEFT}
+- assertVisible: Tout reste chez vous\.
+- assertNotVisible: Passer
+- waitForAnimationToEnd
+- takeScreenshot: presentation-5
+# Back to a page, then on again: nothing breaks.
+- swipe: {direction: RIGHT}
+- assertVisible: Classez\. Débloquez\.
+- swipe: {direction: LEFT}
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 10000
+- tapOn: Profil
+- scrollUntilVisible:
+    element: Personnaliser
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: profil
