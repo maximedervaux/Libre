@@ -13,7 +13,8 @@ Versions lues dans [package.json](../../package.json) et [.nvmrc](../../.nvmrc).
 | Brique | Version |
 |---|---|
 | Node | 26 (`.nvmrc`) |
-| Expo SDK | `expo` ~58.1.4, lancé dans Expo Go uniquement |
+| Expo SDK | `expo` ~58.1.4, lancé dans Expo Go |
+| App de développement Android | `expo-dev-client` ~58.0.23, seulement pour le module `reading-notification` |
 | React / React Native | 19.3.0 / 0.88.2 |
 | TypeScript | ~6.0.3, `strict` et `noUncheckedIndexedAccess` |
 | Navigation | `expo-router` ~58.1.1 (pile + `expo-router/js-tabs`) |
@@ -49,7 +50,7 @@ Versions lues dans [package.json](../../package.json) et [.nvmrc](../../.nvmrc).
 
 1. Lis la spec avant de changer un comportement. En cas d'écart entre spec et code, demande à Maxime.
 2. Node 26. Vérifie `node -v` avant toute commande.
-3. Expo Go seulement : pas de module natif, pas de dossier `ios/` ou `android/`. Installe avec `npx expo install`, versions stables.
+3. Expo Go, sauf le module `reading-notification`, testé dans l'app de développement ([demarrer.md](demarrer.md)). Sans lui, l'app marche quand même. Pas d'autre module natif, pas de dossier `ios/` ou `android/` versionné à la racine. Installe avec `npx expo install`, versions stables.
 4. Seul l'ISBN quitte le téléphone. Pas de compte, de serveur, de suivi, de pub.
 5. Les écrans affichent. La logique et le SQL vivent dans les modules de domaine, prennent `db` et `now` en paramètres, et sont testés.
 6. Pas de `any`, de `as` ni de `!` hors tests. Toute donnée extérieure est validée avant d'être typée.

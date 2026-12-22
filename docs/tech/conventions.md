@@ -33,7 +33,7 @@ Un seul `@ts-expect-error` dans le projet (`RankingList`, type de `panGesture` d
 - **Code, noms et commentaires en anglais ; interface en français.** Les noms de routes sont en français (`/bibliotheque`, `/ranger`, paramètre `etape`) car ce sont des adresses visibles.
 - Typographie française dans l'interface : apostrophe courbe `’`, guillemets « », espace avant `:`, points de suspension `…`. On dit « ajouter un temps », jamais « noter un temps » (« note » est réservé aux notes écrites).
 - Commentaires : courts, ils disent pourquoi, pas quoi.
-- Dépendances : `npx expo install <paquet>`, versions stables seulement, compatibles Expo Go. Pas de dépendance qui ne serve pas une fonction de la spec. Lire les types dans `node_modules` ou la doc Expo du SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`), pas de mémoire : les API changent à chaque SDK.
+- Dépendances : `npx expo install <paquet>`, versions stables seulement, compatibles Expo Go (seule exception : `expo-dev-client`, outil de l'app de développement). Pas de dépendance qui ne serve pas une fonction de la spec. Lire les types dans `node_modules` ou la doc Expo du SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`), pas de mémoire : les API changent à chaque SDK.
 
 ## Commits
 
@@ -87,5 +87,5 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 403/429 | `covers.ts` |
 | `Progress.tsx` à côté de `progress.ts` : sous Windows et macOS, `./Progress` trouve les deux | deux fichiers d'un dossier ne diffèrent jamais par la seule casse | `ProgressBar.tsx` |
 | Très grande police qui cache un bouton | hauteurs calculées avec `fontScale`, textes qui passent à la ligne | voir [ui.md](ui.md) |
-| Metro ne voit pas les fichiers modifiés dans un worktree (watchman surveille la racine du dépôt principal : « Recrawled… ») ; un « Reload » sert l'ancien bundle (`Bundled … (1 module)`) | relancer `npx expo start --clear` (avec `--port` si besoin) après les modifications, avant de juger une capture ; au besoin `watchman watch-del` puis `watch-project` sur le dossier | [demarrer.md](demarrer.md) |
+| Metro ne voit pas les fichiers modifiés dans un worktree (watchman surveille la racine du dépôt principal : « Recrawled… ») ; un « Reload » sert l'ancien bundle (`Bundled … (1 module)`) | relancer `npm start -- --clear` (avec `--port` si besoin) après les modifications, avant de juger une capture ; au besoin `watchman watch-del` puis `watch-project` sur le dossier | [demarrer.md](demarrer.md) |
 | `Redirect` dans le layout racine : le navigateur n'est pas monté | rediriger depuis `(tabs)/_layout.tsx` ; un lien profond saute alors la présentation | [architecture.md](architecture.md) |

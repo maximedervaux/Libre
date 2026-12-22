@@ -11,12 +11,12 @@ Il faut [nvm](https://github.com/nvm-sh/nvm) et l'app Expo Go sur le téléphone
 ```sh
 nvm install      # Node 26, version lue dans .nvmrc
 npm install
-npx expo start --go
+npm start        # Expo Go
 ```
 
 Scanner ensuite le QR code : avec l'appareil photo sur iPhone, avec Expo Go sur Android. Le téléphone et l'ordinateur doivent être sur le même réseau.
 
-Garder `--go` : sans lui, Expo cherche une app de développement. Appuyer sur `s` pour changer de mode.
+La notification du minuteur (Android) est du code natif, absent d'Expo Go : elle se teste dans une [app de développement](docs/tech/demarrer.md#app-de-développement-android).
 
 ## Vérifier
 
@@ -42,3 +42,5 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `shared/` : base SQLite, dates, thème et composants communs.
 - `test/` : base de données en mémoire pour les tests.
 - `timer/` : le minuteur et la fin de séance.
+
+`modules/reading-notification/` est le module natif Android de la notification du minuteur.

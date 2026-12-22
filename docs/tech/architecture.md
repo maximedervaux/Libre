@@ -37,7 +37,19 @@ Règles :
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
-| `timer/` | Minuteur et fin de séance | `timer`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` |
+| `timer/` | Minuteur et fin de séance | `timer`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm`, `lockScreen` (accès au module natif) |
+
+## Dossier `modules/`
+
+Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dossier `modules/` par défaut) : rien à déclarer dans `package.json`.
+
+| Fichier de `modules/reading-notification/` | Rôle |
+|---|---|
+| `expo-module.config.json` | Android seulement (`platforms`), classe Kotlin à charger |
+| `android/` | `build.gradle`, manifeste et `ReadingNotificationModule.kt` (paquet `app.libre.readingnotification`) ; vide pour l'instant, il ne déclare que son nom |
+| `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |
+
+Seul [src/timer/lockScreen.ts](../../src/timer/lockScreen.ts) importe ce module. Sans lui (Expo Go, iPhone, tests), ses fonctions ne font rien. Aucun écran ne l'appelle encore.
 
 ## Arbre des composants racine
 

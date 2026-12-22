@@ -9,8 +9,8 @@ export const ALLOWED_HOSTS = ['openlibrary.org', 'covers.openlibrary.org', 'cata
 /** A new dependency is a decision: add it here in the same commit, with the reason in its body. */
 export const ALLOWED_DEPENDENCIES = [
   '@expo/vector-icons', '@react-native-community/datetimepicker', 'expo', 'expo-camera',
-  'expo-constants', 'expo-file-system', 'expo-font', 'expo-image-manipulator', 'expo-linking',
-  'expo-router', 'expo-sharing', 'expo-sqlite', 'react', 'react-dom', 'react-native',
+  'expo-constants', 'expo-dev-client', 'expo-file-system', 'expo-font', 'expo-image-manipulator',
+  'expo-linking', 'expo-router', 'expo-sharing', 'expo-sqlite', 'react', 'react-dom', 'react-native',
   'react-native-gesture-handler', 'react-native-reanimated', 'react-native-reorderable-list',
   'react-native-safe-area-context', 'react-native-screens', 'react-native-worklets',
 ];
