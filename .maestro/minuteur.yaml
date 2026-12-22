@@ -1,6 +1,7 @@
 appId: app.libre
 name: Minuteur, depuis la notification
 ---
+# Needs .github/telephone.py, which opens the notifications and closes the app through adb.
 # The permission window belongs to Android and changes with its version: it is allowed beforehand.
 - launchApp:
     clearState: true
@@ -36,16 +37,7 @@ name: Minuteur, depuis la notification
     timeout: 10000
 
 # The notification: title, running time, buttons.
-- waitForAnimationToEnd
-- repeat: # a swipe is lost while the notifications are still closing
-    times: 3
-    while:
-      notVisible: Lecture en cours
-    commands:
-      - swipe:
-          start: 50%, 0%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+- evalScript: ${http.get('http://localhost:8123/notifications')}
 - extendedWaitUntil:
     visible: Lecture en cours
     timeout: 10000
@@ -76,16 +68,7 @@ name: Minuteur, depuis la notification
 - takeScreenshot: minuteur-app-pause
 
 # Resume, then finish: the app opens the end of session screen.
-- waitForAnimationToEnd
-- repeat: # a swipe is lost while the notifications are still closing
-    times: 3
-    while:
-      notVisible: En pause · .*
-    commands:
-      - swipe:
-          start: 50%, 0%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+- evalScript: ${http.get('http://localhost:8123/notifications')}
 - extendedWaitUntil:
     visible: En pause · .*
     timeout: 10000
@@ -121,18 +104,9 @@ name: Minuteur, depuis la notification
     visible: Mettre en pause
     timeout: 10000
 - pressKey: Home
-- waitForAnimationToEnd # Android only closes an app that has left the screen
-- killApp
-- waitForAnimationToEnd
-- repeat: # a swipe is lost while the notifications are still closing
-    times: 3
-    while:
-      notVisible: Lecture en cours
-    commands:
-      - swipe:
-          start: 50%, 0%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+- evalScript: ${output.closed = http.get('http://localhost:8123/fermer').ok}
+- assertTrue: ${output.closed}
+- evalScript: ${http.get('http://localhost:8123/notifications')}
 - extendedWaitUntil:
     visible: Lecture en cours
     timeout: 10000
@@ -158,10 +132,7 @@ name: Minuteur, depuis la notification
     timeout: 10000
 
 # Nothing left in the notifications, which are really open.
-- waitForAnimationToEnd
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
+- evalScript: ${http.get('http://localhost:8123/notifications')}
 - waitForAnimationToEnd
 - assertVisible: Manage|Gérer
 - assertNotVisible: En pause · .*

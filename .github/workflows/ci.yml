@@ -144,7 +144,7 @@ jobs:
             adb shell am force-stop com.google.android.apps.nexuslauncher
             sh .github/mise-a-jour.sh
             adb install -r app-release.apk
-            maestro test .maestro --format junit --output report.xml --debug-output maestro-debug
+            sh .github/parcours.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() # the pictures of the screens are worth a look, even when all passes
         with:
