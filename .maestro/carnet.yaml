@@ -14,6 +14,10 @@ name: Du livre ajouté au livre classé
 # Add a book by hand, camera refused.
 - tapOn: Bibliothèque
 - tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
 - tapOn: Saisir à la main
 - tapOn: Titre
 - inputText: Candide

@@ -3,8 +3,8 @@ import { COMPACT, fitText, NORMAL } from './textFit';
 
 /** Widths of Georgia, in thousandths of its size. Noto Serif, on Android, is 11 % wider. */
 const GEORGIA: Record<string, number> = {
-  ' ': 241, ',': 270, '-': 374, '.': 270, ':': 313, E: 653, F: 599, P: 610, S: 561, a: 504, b: 560,
-  c: 454, d: 574, e: 483, g: 509, h: 582, i: 293, l: 286, m: 881, n: 591, o: 539, p: 571, r: 410,
+  ' ': 241, ',': 270, '-': 374, '.': 270, ':': 313, C: 642, D: 750, E: 653, F: 599, P: 610, S: 561,
+  a: 504, b: 560, c: 454, d: 574, e: 483, g: 509, h: 582, i: 293, l: 286, m: 881, n: 591, o: 539, p: 571, q: 560, r: 410,
   s: 432, t: 345, u: 575, v: 497, x: 505, z: 444, é: 483, '’': 227,
 };
 const widthOf = (text: string, size: number) =>
@@ -52,13 +52,26 @@ test.each([
 
 test('quand la place ne manque pas, rien ne rétrécit', () => {
   for (const page of PAGES) {
-    const fit = fitText(page, { width: 390, height: 719, minStage: 127, fontScale: 1, buttons: [] });
+    const fit = fitText(page, { width: 608, height: 1200, minStage: 127, fontScale: 1, buttons: [] });
     expect(fit).toEqual({ title: 96, sizes: NORMAL });
+  }
+});
+
+test.each([320, 360, 390, 412])('%i de large : aucun mot du titre n’est coupé', (width) => {
+  for (const page of PAGES.filter(({ titleLines }) => titleLines === 2)) {
+    for (const fontScale of [1, 1.3, 1.5, 2]) {
+      const { title } = fitText(page, { width, height: 760, minStage: 127, fontScale, buttons: [] });
+      const drawn = fontScale > 1.3 ? title * fontScale : title;
+      for (const word of page.title.split(' ')) {
+        expect(widthOf(word, drawn)).toBeLessThanOrEqual(width - 48);
+      }
+    }
   }
 });
 
 test('sur un écran court, la grande police garde un titre lisible ; au-delà de 130 %, le texte défile', () => {
   const room = { width: 320, height: 444, minStage: 85, buttons: BUTTONS };
   expect(fitText(last, { ...room, fontScale: 1.3 })).toEqual({ title: 28, sizes: COMPACT });
-  expect(fitText(last, { ...room, fontScale: 2 })).toEqual({ title: 96, sizes: NORMAL });
+  // Drawn twice as large by the phone: 95, where « chez » and « vous. » still fit.
+  expect(fitText(last, { ...room, fontScale: 2 })).toEqual({ title: 47.5, sizes: NORMAL });
 });
