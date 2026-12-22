@@ -44,17 +44,32 @@ Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notic
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
 | 1 | « Lire » (`BookTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx` |
-| 2 | `TimerProvider` sérialise ses actions (`createQueue`), relit la base après chacune, et lit le minuteur au montage. | `timer/TimerProvider.tsx` |
+| 2 | `createTimerActions` sérialise les actions (`createQueue`) : appuis de la notification d'abord, puis l'action, puis relecture de la base, puis notification. `TimerProvider` lit le minuteur au montage. | `timer/timerActions.ts`, `timer/TimerProvider.tsx` |
 | 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
 | 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
 | 5 | Pause : `elapsedMs += now - runningSince`, `runningSince = NULL`. Reprise : `runningSince = now`. Horloge reculée : `elapsed` ajoute `max(0, …)`. | `timer/timer.ts` |
 | 6 | « Terminer » : pause puis `navigate('/seance')`. | `timer/TimerControls.tsx` |
-| 7 | `/seance` lit le minuteur en base (pas le contexte). Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Durée et note facultative modifiables. | `app/seance.tsx`, `timer/SessionForm.tsx` |
+| 7 | `/seance` lit le minuteur en base (pas le contexte) par `latest()`, qui applique d'abord les appuis de la notification. Elle relit si la notification change le minuteur ou au retour dans l'app ; des minutes déjà tapées restent. Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Durée et note facultative modifiables. | `app/seance.tsx`, `timer/session.ts`, `timer/SessionForm.tsx` |
 | 8 | « Enregistrer » : la note est validée d'abord ; puis `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » → « en cours ») ; puis `saveNote`. Si seule la note échoue, l'écran ne propose plus que la note. | `timer/timer.ts`, `readings/readings.ts` |
 
 Survie : l'app tuée, le téléphone verrouillé ou redémarré, `startedAt`, `elapsedMs` et `runningSince` restent en base ; au prochain lancement `TimerProvider` relit et le temps écoulé se recalcule depuis l'horloge.
 
 Annulation : « Annuler la lecture » (`TimerControls`, après « Annuler cette lecture ? ») ou « Ne pas enregistrer » (`SessionForm`) appellent `discard(startedAt)` → `DELETE FROM timer WHERE startedAt = ?`. Seul le minuteur que l'utilisateur voyait est supprimé, jamais un autre démarré depuis. Supprimer le livre supprime aussi le minuteur (cascade) et `BookHeaderActions` appelle `reloadTimer`.
+
+### Notification (Android, avec le module natif)
+
+Le module est décrit dans [architecture.md](architecture.md). Sans lui, `hasLockScreen` est faux : rien n'est écouté, demandé, lu ni écrit en plus.
+
+| Quand | Ce qui se passe | Fichiers |
+|---|---|---|
+| Lancement, retour au premier plan, `onAction` | `reload()` : une action vide, qui applique donc les appuis en attente puis remet ou retire la notification. | `timer/useLockScreen.ts` |
+| Avant chaque action et chaque `latest()` | `applyPresses` prend les appuis (`takePendingActions` vide la file du téléphone), les garde en mémoire et les applique. Échec : l'action est refusée, la notification n'est pas touchée, les appuis attendent la prochaine action, même après « Réessayer » de l'`ErrorBoundary`. Limite connue : si le processus meurt entre la lecture de la file et l'écriture en base (quelques millisecondes, plus si le disque est plein), l'appui est perdu ; la durée reste modifiable à la fin. | `timer/lockScreenSession.ts` |
+| Application | Une seule transaction, chaque appui à son heure (`at`), dans l'ordre de la file, jamais trié. Ignorés : sans séance, antérieur à `startedAt`, déjà appliqué (réglage `lockScreenPresses`). Horloge reculée pendant la séance : la pause compte, sans rien ajouter ni enlever ; reculée avant son début : l'appui est ignoré, la pause dans l'app marche. | `timer/applyLockScreenActions.ts` |
+| Après chaque action réussie | `followTimer` : `show` avec le titre et le temps relus en base, ou `hide` sans séance. Une erreur du module est ignorée. | `timer/lockScreenSession.ts` |
+| « Terminer » | Si c'est le dernier appui retenu, `finishing` porte le `startedAt` de la séance. `FinishPressed`, rendu avec les onglets (donc navigateur monté et présentation finie), l'efface et va à `/seance` par `navigate`. Une reprise ou une fin de séance entre-temps l'efface aussi : la lecture continue, aucun écran ne s'ouvre. | `timer/timerActions.ts`, `timer/FinishPressed.tsx` |
+| Premier « Lire » | Le minuteur démarre, puis `askPermissionOnce` demande l'autorisation, une seule fois (réglage `notificationsAsked`). Accordée : `reload()`, car Android a ignoré le premier `show`. Refusée : rien. | `timer/lockScreenSession.ts` |
+
+Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces actions : `timer.ts` (par le contexte), suppression d'un livre (`BookHeaderActions`), import (`BackupSection`). Renommer le livre de la séance aussi (`modifier.tsx`).
 
 ## 4. Temps ajouté à la main
 

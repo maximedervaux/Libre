@@ -37,7 +37,7 @@ Règles :
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
-| `timer/` | Minuteur et fin de séance | `timer`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm`, `lockScreen` (accès au module natif) |
+| `timer/` | Minuteur et fin de séance | `timer`, `timerActions` (file des actions), `session`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` ; notification : `lockScreen` (accès au module natif), `lockScreenSession`, `applyLockScreenActions`, `useLockScreen`, `FinishPressed` |
 
 ## Dossier `modules/`
 
@@ -56,14 +56,14 @@ Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dos
 | `Session.kt`, `PendingActions.kt` | logique pure : temps écoulé, effet d'un bouton, file des appuis |
 | `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |
 
-Seul [src/timer/lockScreen.ts](../../src/timer/lockScreen.ts) importe ce module. Sans lui (Expo Go, iPhone, tests), ses fonctions ne font rien. Aucun écran ne l'appelle encore.
+Seul [src/timer/lockScreen.ts](../../src/timer/lockScreen.ts) importe ce module. Sans lui (Expo Go, iPhone, tests), ses fonctions ne font rien. Le branchement au minuteur est dans [flux.md](flux.md), parcours 3.
 
 ### Fonctionnement de la notification
 
 - **Aucun code ne tourne** : Android fait défiler le temps depuis `when` (maintenant − temps écoulé). Pas de service au premier plan.
 - **Un appui, app ouverte ou fermée** : la notification change tout de suite, puis la séance et `{ action, at }` sont écrits ensemble (`commit`), puis `onAction` part si le JS tourne. Le module ne touche jamais à SQLite : le JS lit `takePendingActions()`, qui rend et vide la file sous le même verrou, et décide de ce qu'il ignore.
 - **« Terminer » passe par une activité** : depuis Android 12, un receiver lancé par une notification ne peut pas en ouvrir une. `FinishActivity` n'affiche rien et a sa propre tâche. Téléphone verrouillé, Android ne la lance qu'après le déverrouillage : l'heure enregistrée est alors celle du déverrouillage, pas celle de l'appui. « Pause » garde l'heure exacte. Si le lecteur renonce à déverrouiller, la séance continue.
-- **« Terminer » n'ouvre pas `libre://seance`** : ce lien resterait celui de la tâche de l'app, et rouvrirait l'écran de fin aux retours suivants. L'app s'ouvre comme depuis son icône ; le JS trouve `finish` parmi les appuis et va lui-même à `/seance`.
+- **« Terminer » n'ouvre pas `libre://seance`** : ce lien resterait celui de la tâche de l'app, et rouvrirait l'écran de fin aux retours suivants. L'app s'ouvre comme depuis son icône ; le JS trouve `finish` parmi les appuis et va lui-même à `/seance` (`FinishPressed`).
 - **Changement d'heure du téléphone** : tout est en heure murale, comme `timer.ts`. Le chronomètre affiché continue sans saut, et suit la nouvelle heure à la prochaine mise à jour. Une horloge reculée n'enlève rien, une horloge avancée compte en trop. Le fuseau et l'heure d'été n'y changent rien.
 - **Notification balayée** (possible depuis Android 14, téléphone déverrouillé), autorisation refusée ou canal coupé : Android ignore l'affichage sans erreur, la séance continue. Une notification balayée revient au prochain `show`.
 - `setLocalOnly` : le titre ne part pas vers une montre.
@@ -87,7 +87,7 @@ GestureHandlerRootView
 
 Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
 
-Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus). `TabLockProvider` permet à un écran de verrouiller la barre (`useTabLock`).
+Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `FinishPressed` y attend « Terminer » de la notification ; `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus). `TabLockProvider` permet à un écran de verrouiller la barre (`useTabLock`).
 
 ### Redirection vers la présentation
 
@@ -112,7 +112,7 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/modifier` | `modifier.tsx` | `id` | `navigate` depuis l'en-tête de la fiche |
 | `/couverture` | `couverture.tsx` | `id?` (livre enregistré), `isbn?`, `titre?` | `push` depuis `/nouveau` (sans `id`) ou `CoverActions` (avec `id`) |
 | `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
-| `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture » |
+| `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture », ou « Terminer » de la notification (`FinishPressed`) |
 | `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `BookmarkCard` |
 | `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
 
@@ -160,7 +160,7 @@ Points à connaître :
 | Contexte | Fichier | Contenu |
 |---|---|---|
 | base SQLite | `SQLiteProvider` (expo-sqlite) | `useSQLiteContext()` donne la connexion, typée `Db` par les fonctions de domaine |
-| minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload` |
+| minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload`, `latest`, et `finishing`, `endOpened` pour `FinishPressed` |
 | verrou des onglets | [tabLock](../../src/shared/tabLock.ts) | `useTabLock(locked)` |
 | finition | [FinishProvider](../../src/book3d/FinishProvider.tsx) | `useFinish()` : `finish`, `unlocked`, `choose`, `reload` |
 | affichage de la progression | [ProgressModeProvider](../../src/notes/useProgressMode.tsx) | `useProgressMode()` : `mode` (`null` avant la première lecture), `toggle`, `accessibility` |

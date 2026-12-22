@@ -20,7 +20,9 @@ type Props = { bookId: string; title: string; measured: number; startedAt: strin
 export function SessionForm({ bookId, title, measured, startedAt }: Props) {
   const db = useSQLiteContext();
   const { finish, discard } = useTimer();
-  const [text, setText] = useState(String(measured));
+  /** Null until the reader types: pressing the notification may still change `measured`. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed ?? String(measured);
   const [note, setNote] = useState({ text: '', page: '', chapter: '' });
   const [problem, setProblem] = useState<string | null>(null);
   /** The reading is in the database, its note is not: only the note remains to save. */
@@ -97,7 +99,7 @@ export function SessionForm({ bookId, title, measured, startedAt }: Props) {
           <Field
             label="Minutes lues"
             value={text}
-            onChangeText={setText}
+            onChangeText={setTyped}
             onSubmitEditing={save}
             keyboardType="number-pad"
             // Adds a key above the iOS number pad, which has no return key.

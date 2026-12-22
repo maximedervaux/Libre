@@ -79,6 +79,8 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
 | `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
 | `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | `createModeStore` ([progressMode.ts](../../src/notes/progressMode.ts)) |
+| `notificationsAsked` | `'1'` ; sa seule présence compte. Android seulement | `askPermissionOnce` ([lockScreenSession.ts](../../src/timer/lockScreenSession.ts)) |
+| `lockScreenPresses` | derniers appuis de la notification appliqués, `pause:<ms>,resume:<ms>` : rejoués, ils sont ignorés | `applyLockScreenActions` |
 
 **Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
 
@@ -157,13 +159,13 @@ Règles ([src/shared/dates.ts](../../src/shared/dates.ts)) :
 
 [src/shared/transaction.ts](../../src/shared/transaction.ts). expo-sqlite n'a qu'une connexion : deux transactions ouvertes en même temps se cassent. `inTransaction(db, task)` met chaque transaction dans une file par base (`WeakMap<Db, queue>`), une à la fois, dans l'ordre des appels ; un échec annule sa transaction et la file continue.
 
-Utilisée par : `addReading`, `finishTimer`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`.
+Utilisée par : `addReading`, `finishTimer`, `applyLockScreenActions`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`.
 
 Pièges :
 - **Ne pas imbriquer** : une tâche qui appelle `inTransaction` attend sa propre fin et bloque la file pour toujours. D'où `insertReading` (sans transaction) à côté d'`addReading` (avec) : `finishTimer` appelle la première.
 - **Écritures hors file** : une écriture faite sans `inTransaction` pendant qu'une transaction est ouverte y entre, et sera validée ou annulée avec elle. Les fonctions qui n'ont qu'une instruction à faire écrivent hors file (`addBook`, `updateBook`, `setStatus`, `deleteBook`, `saveNote`, `deleteReading`, les `UPDATE` de couverture). Tout ce qui fait plusieurs écritures liées passe par `inTransaction`.
 - **Pas de `withExclusiveTransactionAsync`** : il ouvre une seconde connexion, sur laquelle `PRAGMA foreign_keys` n'est pas posé, donc plus de `ON DELETE CASCADE`.
-- `createQueue()` (même fichier) sert aussi au `TimerProvider` pour sérialiser ses actions ; une action du minuteur peut ouvrir une transaction sans se bloquer, car les deux files sont distinctes.
+- `createQueue()` (même fichier) sert aussi à `createTimerActions` pour sérialiser les actions du minuteur ; une action du minuteur peut ouvrir une transaction sans se bloquer, car les deux files sont distinctes.
 
 ## Fichiers sur le disque
 

@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-51 fichiers de test, 618 tests, une dizaine de secondes sous Windows.
+53 fichiers de test, 652 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -42,7 +42,12 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 - Réponse Open Library réelle, raccourcie : [src/test/openLibrary/dune.json](../../src/test/openLibrary/dune.json).
 - Notices BnF réelles enregistrées dans [src/test/bnf/](../../src/test/bnf/) (`asterix`, `empty`, `madeleines`, `onePiece67`, `redRising`, `troneDeFer`), lues avec `readFileSync`.
 - Délais : `jest.useFakeTimers()` puis `jest.useRealTimers()` dans `afterEach`.
+- Module natif de la notification : `jest.mock('./lockScreen', …)` dans `timerActions.test.ts`, avec un faux téléphone (appuis en attente, autorisation) et `jest.useFakeTimers({ now })`. Sans ce mock, il est absent, comme dans Expo Go.
 - Module voisin : `jest.mock('./lookup', () => ({ bnfCover: async () => undefined }))` pour isoler `covers.ts`.
+
+### Parcours Maestro
+
+[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
 
 ### Contrastes
 

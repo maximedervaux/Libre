@@ -9,6 +9,7 @@ import { colors, space } from '../../shared/theme';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { TabBar } from '../../shared/ui/TabBar';
 import { useQuery } from '../../shared/useQuery';
+import { FinishPressed } from '../../timer/FinishPressed';
 import { TimerBar } from '../../timer/TimerBar';
 
 const isOnboarded = async (db: Db) => (await getSetting(db, 'onboarded')) !== null;
@@ -28,6 +29,7 @@ export default function TabsLayout() {
   if (!onboarded) return <Redirect href="/bienvenue" />;
   return (
     <TabLockProvider value={setLocked}>
+      <FinishPressed />
       <Tabs
         // Below the screens, not over them: nothing scrolls out of sight behind the bar.
         tabBar={(props) => (

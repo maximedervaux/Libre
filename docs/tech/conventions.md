@@ -59,7 +59,7 @@ test: lecture d'un livre inconnu, tests des couvertures séparés
 | `useReloadOnReturn(reload)` | [useReloadOnReturn.ts](../../src/shared/useReloadOnReturn.ts) | le jour a pu changer pendant que l'app dormait | écrans qui affichent « aujourd'hui » ou « cette semaine » (Accueil, Profil). `reload` stable. |
 | `useTabLock(locked)` | [tabLock.ts](../../src/shared/tabLock.ts) | changer d'onglet ou appuyer sur retour Android pendant une opération critique | pendant le remplacement des données à l'import |
 | `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
-| `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre supprimé, import) |
+| `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre renommé ou supprimé, import) ; `latest()` pour lire le minuteur dans un écran, appuis de la notification compris |
 | `useProgressMode()` | [useProgressMode.tsx](../../src/notes/useProgressMode.tsx) | un seul choix pages / pourcentage pour toutes les progressions, écran du dessous compris | afficher une progression ; `accessibility` se pose sur l'élément que lit le lecteur d'écran (la carte entière sur l'accueil) |
 
 ## Pièges déjà rencontrés
@@ -77,6 +77,7 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Lecture notée peu après minuit tombant la veille (UTC) | jour local via `toLocalDate` ; tests en `TZ=Europe/Paris` | `dates.ts` |
 | Jour calculé à l'ouverture d'un panneau resté ouvert après minuit | « Aujourd'hui » / « Hier » restent des mots jusqu'à l'enregistrement | `timeChoice.ts` |
 | Minuteur oublié la nuit, horloge reculée | durée plafonnée à 24 h, jamais négative, modifiable ; alerte au-delà de 3 h | `timer.ts`, `SessionForm.tsx` |
+| Pause faite sur la notification, vue par l'app plus tard : durée fausse | les appuis sont appliqués à leur heure avant toute action et toute lecture (`latest`) ; un écran n'appelle pas `getTimer` pour une durée | `timerActions.ts` |
 | Annuler un minuteur démarré entre-temps | suppression ciblée par `startedAt` | `timer.ts` |
 | Réponse réseau arrivée après qu'on a corrigé un champ ou l'ISBN | `withEdits` ; état `corrected` dans `/nouveau` ; `key={isbn}` pour repartir de zéro | `bookValues.ts`, `nouveau.tsx` |
 | Ancienne lecture qui écrase une plus récente | `createLoader` ne livre que la dernière lecture, rien après `stop` | `useQuery.ts` |

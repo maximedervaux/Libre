@@ -2,8 +2,8 @@ import type { Db } from './db';
 
 /** Runs one action at a time, in the order of the calls. A failure does not stop the next ones. */
 export function createQueue() {
-  let last = Promise.resolve();
-  return function run(action: () => Promise<void>): Promise<void> {
+  let last: Promise<unknown> = Promise.resolve();
+  return function run<T>(action: () => Promise<T>): Promise<T> {
     const done = last.then(action);
     last = done.catch(() => undefined);
     return done;

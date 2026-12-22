@@ -2,61 +2,23 @@ import { useSQLiteContext } from 'expo-sqlite';
 import {
   createContext, type ReactNode, useContext, useEffect, useMemo, useState,
 } from 'react';
-import type { Db } from '../shared/db';
-import { createQueue } from '../shared/transaction';
-import {
-  discardTimer, finishTimer, getTimer, pauseTimer, resumeTimer, startTimer, type Timer,
-} from './timer';
+import { createTimerActions, type Outcome, type TimerActions } from './timerActions';
+import { useLockScreen } from './useLockScreen';
 
-/** An action rejects when it fails: its caller tells the reader. `reload` never rejects. */
-type TimerActions = {
-  start: (bookId: string) => Promise<void>;
-  pause: () => Promise<void>;
-  resume: () => Promise<void>;
-  finish: (minutes: number) => Promise<void>;
-  /** Only the timer started at `startedAt`, the one the reader saw. */
-  discard: (startedAt: string) => Promise<void>;
-  /** For a change made elsewhere: book deleted, backup restored. */
-  reload: () => Promise<void>;
-};
+type TimerValue = TimerActions & Pick<Outcome, 'timer' | 'finishing'>;
 
-type Outcome = { timer: Timer | null; failure?: { error: unknown } };
-
-const TimerContext = createContext<(TimerActions & { timer: Timer | null }) | null>(null);
-
-/** One action at a time, each followed by a read. */
-function createActions(db: Db, deliver: (outcome: Outcome) => void): TimerActions {
-  const queue = createQueue();
-
-  async function read() {
-    try {
-      deliver({ timer: await getTimer(db) });
-    } catch (error) {
-      deliver({ timer: null, failure: { error } });
-    }
-  }
-  function run(action: () => Promise<void>): Promise<void> {
-    return queue(() => action().finally(read));
-  }
-
-  return {
-    start: (bookId) => run(() => startTimer(db, bookId, new Date())),
-    pause: () => run(() => pauseTimer(db, new Date())),
-    resume: () => run(() => resumeTimer(db, new Date())),
-    finish: (minutes) => run(() => finishTimer(db, minutes, new Date())),
-    discard: (startedAt) => run(() => discardTimer(db, startedAt)),
-    reload: () => run(() => Promise.resolve()),
-  };
-}
+const TimerContext = createContext<TimerValue | null>(null);
 
 /** A failed read is thrown while rendering, for the ErrorBoundary. */
 export function TimerProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
-  const [{ timer, failure }, setOutcome] = useState<Outcome>({ timer: null });
-  const [actions] = useState(() => createActions(db, setOutcome));
-  const value = useMemo(() => ({ ...actions, timer }), [actions, timer]);
+  const [outcome, setOutcome] = useState<Outcome>({ timer: null, finishing: null });
+  const { timer, finishing, failure } = outcome;
+  const [actions] = useState(() => createTimerActions(db, setOutcome));
+  const value = useMemo(() => ({ ...actions, timer, finishing }), [actions, timer, finishing]);
 
   useEffect(() => void actions.reload(), [actions]);
+  useLockScreen(actions.reload);
 
   if (failure) throw failure.error;
   return <TimerContext value={value}>{children}</TimerContext>;
