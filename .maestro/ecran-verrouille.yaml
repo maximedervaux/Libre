@@ -35,6 +35,9 @@ name: Séance sur l'écran verrouillé
     visible: Mettre en pause
     timeout: 10000
 
+- evalScript: ${output.code = http.get('http://localhost:8123/code').ok}
+- assertTrue: ${output.code}
+
 # Locked: only the session shows, and the back button does not leave it.
 - evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
 - assertTrue: ${output.locked}
@@ -58,6 +61,10 @@ name: Séance sur l'écran verrouillé
 
 # Unlocked: back to the app, the session goes on.
 - tapOn: Déverrouiller
+- waitForAnimationToEnd
+- takeScreenshot: verrouille-code
+- evalScript: ${output.unlocked = http.get('http://localhost:8123/taper').ok}
+- assertTrue: ${output.unlocked}
 - extendedWaitUntil:
     visible: Ajouter un temps
     timeout: 15000
@@ -96,7 +103,18 @@ name: Séance sur l'écran verrouillé
 - extendedWaitUntil:
     visible: Déverrouiller
     timeout: 15000
+# Giving up the code: the session waits, paused.
 - tapOn: Terminer la lecture
+- waitForAnimationToEnd
+- back
+- extendedWaitUntil:
+    visible: En pause
+    timeout: 15000
+- assertNotVisible: Minutes lues
+- tapOn: Terminer la lecture
+- waitForAnimationToEnd
+- evalScript: ${output.unlocked = http.get('http://localhost:8123/taper').ok}
+- assertTrue: ${output.unlocked}
 - extendedWaitUntil:
     visible: Minutes lues
     timeout: 15000
@@ -115,3 +133,4 @@ name: Séance sur l'écran verrouillé
 - takeScreenshot: verrouille-sans-seance
 - evalScript: ${output.unlocked = http.get('http://localhost:8123/deverrouiller').ok}
 - assertTrue: ${output.unlocked}
+- evalScript: ${http.get('http://localhost:8123/sans-code')}
