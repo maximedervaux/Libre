@@ -23,7 +23,6 @@ Règles :
 | Dossier | Rôle | Fichiers clés |
 |---|---|---|
 | `achievements/` | Succès calculés, célébration | `catalog` (`ACHIEVEMENTS`), `compute` (`computeUnlocked`), `celebrate` (`newlyUnlocked`, `markCelebrated`, `markAllCelebrated`), `AchievementSheet`, `AchievementList` |
-| `ai/` | Assistant IA facultatif : clé, modèles, recommandations | `keyStore`, `providers`, `models`, `anthropic`, `openai`, `gemini`, `fetchJson`, `schema`, `prompt`, `recommend`, `AiSection`, `KeyForm`, `ModelSheet`, `NextReadCard`, `SuggestionCard` |
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
 | `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
@@ -75,14 +74,13 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/profil` | `(tabs)/profil.tsx` | – | onglet |
 | `/bienvenue` | `bienvenue.tsx` | – | `Redirect` du layout des onglets au premier lancement ; `push` depuis « Revoir la présentation » (Profil). Sortie : `dismissTo('/')`, puis `push('/scan')` pour « Scanner mon premier livre » |
 | `/scan` | `scan.tsx` | – | `push` depuis Accueil vide et Bibliothèque |
-| `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`), `titre?` et `auteur?` (préremplissent la saisie manuelle, ignorés si `isbn` est présent ; gardés au retour de `/couverture`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` ; `push` depuis « Ajouter à lire » |
+| `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` |
 | `/livre/[id]` | `livre/[id].tsx` | `id` (ISBN-13 ou `local-…`) | `push` (`openBook`) ; `replace` après scan ou ajout |
 | `/modifier` | `modifier.tsx` | `id` | `navigate` depuis l'en-tête de la fiche |
 | `/couverture` | `couverture.tsx` | `id?` (livre enregistré), `isbn?`, `titre?` | `push` depuis `/nouveau` (sans `id`) ou `CoverActions` (avec `id`) |
 | `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
 | `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture » |
 | `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `BookmarkCard` |
-| `/recommandations` | `recommandations.tsx` | – | `push` depuis `NextReadCard` (Accueil) et `AiSection` (Profil), seulement avec une clé, un modèle et au moins 3 livres |
 | `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
 
 Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.
@@ -98,9 +96,8 @@ Choix de navigation :
 ```mermaid
 graph TD
   app[app/ écrans] --> books & readings & notes & ranking & home & profile & backup & timer & genres
-  app --> book3d & achievements & ai & onboarding
+  app --> book3d & achievements & onboarding
   achievements --> shared
-  ai --> books & shared
   onboarding --> shared
   book3d --> achievements
   profile --> book3d & achievements

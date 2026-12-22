@@ -19,7 +19,7 @@ test('une clé absente se lit null', async () => {
 test('une clé écrite se relit', async () => {
   await setSetting(db, 'onboarded', '1');
   expect(await getSetting(db, 'onboarded')).toBe('1');
-  expect(await getSetting(db, 'aiModel')).toBeNull();
+  expect(await getSetting(db, 'celebrated')).toBeNull();
 });
 test('réécrire remplace la valeur', async () => {
   await setSetting(db, 'finishEdge', 'gilded');
@@ -27,11 +27,11 @@ test('réécrire remplace la valeur', async () => {
   expect(await getSetting(db, 'finishEdge')).toBe('plain');
 });
 test('null supprime la clé', async () => {
-  await setSetting(db, 'aiProvider', 'anthropic');
-  await setSetting(db, 'aiProvider', null);
-  expect(await getSetting(db, 'aiProvider')).toBeNull();
-  await setSetting(db, 'aiProvider', null);
-  expect(await getSetting(db, 'aiProvider')).toBeNull();
+  await setSetting(db, 'finishRibbon', 'red');
+  await setSetting(db, 'finishRibbon', null);
+  expect(await getSetting(db, 'finishRibbon')).toBeNull();
+  await setSetting(db, 'finishRibbon', null);
+  expect(await getSetting(db, 'finishRibbon')).toBeNull();
 });
 test('la sauvegarde ne contient pas les réglages', async () => {
   await setSetting(db, 'onboarded', '1');

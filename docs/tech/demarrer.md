@@ -34,7 +34,7 @@ Puis scanner le QR code : avec l'appareil photo sur iPhone, avec Expo Go sur And
 
 Pourquoi Expo Go :
 - La spec impose de développer dans Expo Go, donc uniquement des bibliothèques qu'il embarque (SDK 58, version de l'Expo Go de l'App Store).
-- [app.json](../../app.json) ne déclare ni `bundleIdentifier` ni `package` : sans `--go`, les touches `a` et `i` demandent un identifiant d'app. Dans ce cas, appuyer sur `s` pour repasser en mode Expo Go.
+- [app.json](../../app.json) déclare `android.package` et `ios.bundleIdentifier` (`app.libre`) pour les builds natifs de la CI et l'APK. Pour développer, garder `--go` ; sinon, appuyer sur `s` pour repasser en mode Expo Go.
 - `/ios` et `/android` sont dans [.gitignore](../../.gitignore) : aucun code natif n'est versionné.
 - Conséquence : tout ce qui demande du code natif est hors périmètre (ex. boutons du minuteur sur l'écran verrouillé).
 
@@ -44,7 +44,7 @@ Le lanceur de l'app est `expo-router/entry` (`main` de `package.json`). Les écr
 
 | Commande | Effet |
 |---|---|
-| `npm run check` | `tsc --noEmit && eslint . --max-warnings 0 && npm test` : types, lint, tests. Doit passer avant chaque commit. |
+| `npm run check` | [scripts/check.mjs](../../scripts/check.mjs) : types, lint, tests et gardes, en parallèle (environ 20 s). Doit passer avant chaque commit. |
 | `npm test` | `jest` (fuseau `Europe/Paris` fixé par `jest.config.js`) |
 | `npm test -- src/books/isbn.test.ts` | un seul fichier |
 | `npm test -- -t 'double tap'` | les tests dont le nom contient le texte |

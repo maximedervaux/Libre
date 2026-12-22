@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "android": {
+      "package": "app.libre",
       "adaptiveIcon": {
         "backgroundColor": "#F7F2E7",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -37,8 +38,7 @@
           }
         }
       ],
-      "expo-font",
-      ["expo-secure-store", { "faceIDPermission": false }]
+      "expo-font"
     ],
     "scheme": "libre",
     "platforms": [

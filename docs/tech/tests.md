@@ -6,21 +6,21 @@
 npm test                                  # jest, en TZ=Europe/Paris
 npm test -- src/readings/stats.test.ts    # un fichier
 npm test -- -t 'changement d’heure'       # par nom
-npm run check                             # types + lint + tests, comme le hook
+npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-46 fichiers de test, environ 480 tests, moins de 2 s.
+40 fichiers de test, 410 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
-- Preset `jest-expo` (dans `package.json`, clé `jest`). Pas de fichier `jest.config`.
+- Preset `jest-expo`, dans [jest.config.js](../../jest.config.js).
 - `TZ=Europe/Paris` est fixé par `jest.config.js`, et non dans le script npm, que cmd.exe ne sait pas lancer. Sous Windows, `TZ` n'est pas fixé (la bibliothèque C ne comprend pas « Europe/Paris » et SQLite passerait en UTC) : Windows doit être à l'heure de Paris, sinon Jest s'arrête avec un message. Les cas de minuit et de changement d'heure (`toLocalDate`, `addDays`, `mondayOf`, séance qui commence avant minuit) en dépendent. `npx jest` seul l'applique aussi.
 - `tsconfig.json` déclare `types: ["jest", "node"]` (nécessaire avec TypeScript 6).
 - ESLint relâche ses règles dans `src/test/**` et `**/*.test.ts` : `as`, `!`, `async` sans `await` et `max-lines` y sont permis.
 
 ## Ce qui est testé
 
-La logique, pas les écrans : réglages, succès, finitions, clé et appels d'IA, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`…) pour l'être.
+La logique, pas les écrans : réglages, succès, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`…) pour l'être.
 
 ## Outils
 
@@ -43,26 +43,11 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 - Délais : `jest.useFakeTimers()` puis `jest.useRealTimers()` dans `afterEach`.
 - Module voisin : `jest.mock('./lookup', () => ({ bnfCover: async () => undefined }))` pour isoler `covers.ts`.
 
-### IA : aucun réseau, aucun coffre réel
-
-Les tests de `src/ai/` n'ouvrent jamais de connexion et ne touchent jamais au Keychain. Tout est injecté en paramètre, avec des valeurs par défaut réelles :
-
-| Dépendance | Injection | Exemple |
-|---|---|---|
-| `fetch` (OpenAI, Gemini) | `fetchFn?: FetchFn` (`(url, init) => Promise<Response>`) dans `fetchJson`, `postJson`, `askOpenAi`, `askGemini`, `listModels`, `recommend` | `ask.test.ts` : un faux qui vérifie l'adresse et l'en-tête, rend une `Response` ; un autre qui ne répond jamais pour tester l'annulation |
-| client du SDK Anthropic | `makeClient` (`askAnthropic`, `listAnthropicModels`) ou `anthropic` (`listModels`, `recommend`) : une fabrique `key => client` | `{ beta: { messages: { create } } }` ou `{ models: { list } }` ; une vraie erreur du SDK se fabrique avec `new Anthropic.AuthenticationError(401, …)` |
-| coffre | `vault?: Vault` (`saveKey`, `readKey`, `deleteKey`, `recommend`, `canRecommend`) | `fakeVault()` sur une `Map` ; on remplace `remove` par un rejet pour tester l'ordre de `deleteKey` |
-| annulation | `signal?: AbortSignal` | un `AbortController` annulé avant ou pendant l'appel |
-
-- La clé de test est factice et reconnaissable (`sk-LIBREFAKE-0000-TEST9876`) : les tests vérifient par exemple qu'elle n'est pas dans l'adresse d'une requête et que l'erreur du SDK, qui la contient, ne ressort pas.
-- Une note piège (`NOTE-PIEGE-…`) est enregistrée avec `saveNote` ; le test vérifie qu'elle n'est ni dans le prompt (`prompt.test.ts`) ni dans le corps envoyé (`recommend.test.ts`).
-- Les réponses de fournisseurs sont de petits objets écrits à la main (refus, texte coupé, `API_KEY_INVALID`…), lus par les `read…Answer` / `read…Models`, qui sont des fonctions pures.
-- Un test d'IA qui lance un vrai `fetch` est un bug : l'importer sans `fetchFn` ferait appeler `globalThis.fetch`.
-- Succès : `TZ=Europe/Paris` donne les cas d'« Oiseau de nuit » (`computeTime.test.ts` coupé de `compute.test.ts` pour rester sous 150 lignes).
-
 ### Dates fixes
 
 Toujours passer un `now` explicite (`new Date('2026-12-17T10:00:00Z')`) aux fonctions de domaine. Ne jamais dépendre de l'horloge réelle.
+
+Succès : `TZ=Europe/Paris` donne les cas d'« Oiseau de nuit » (`computeTime.test.ts`, coupé de `compute.test.ts` pour rester sous 150 lignes).
 
 ## Écrire un nouveau test
 

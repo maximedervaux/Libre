@@ -5,7 +5,6 @@ import { Alert, StyleSheet } from 'react-native';
 import { AchievementSheet } from '../../achievements/AchievementSheet';
 import type { Reward } from '../../achievements/catalog';
 import { markCelebrated, newlyUnlocked } from '../../achievements/celebrate';
-import { NextReadCard } from '../../ai/NextReadCard';
 import { useFinish } from '../../book3d/FinishProvider';
 import { hasBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
@@ -100,7 +99,6 @@ export default function Home() {
         <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.weekTotal)}</Hero>
         <WeekChart days={data.week} minutes={data.minutes} today={data.today} />
       </Card>
-      <NextReadCard />
       <Section title="Activité">
         <ActivityList activity={data.activity} />
       </Section>

@@ -27,7 +27,7 @@ Couleurs écrites hors du thème : `#EFE6D2` (tranche en papier, `Edge`), les co
 | `butter` | `#F4DF9C` |
 | `sage` | `#C6D7B6` |
 
-`sunset` = `linear-gradient(160deg, lavender 0%, peach 100%)`, utilisé via `experimental_backgroundImage` (cartes « Cette semaine » et « En tout »). Une ou deux couleurs par écran. Règle de l'Accueil : il porte déjà la carte « Cette semaine » en `sunset`, donc `NextReadCard` (« Que lire ensuite ? ») est une carte **simple** (bord `rule`, sans `tone`, sans grain) et n'apparaît qu'avec une clé, un modèle et 3 livres. Sur `/recommandations`, la seule couleur est le beurre des `SuggestionCard`. Sur un aplat, écrire à l'encre : `Muted` et `Label` sont trop pâles, on leur passe `style={{ color: colors.ink }}`.
+`sunset` = `linear-gradient(160deg, lavender 0%, peach 100%)`, utilisé via `experimental_backgroundImage` (cartes « Cette semaine » et « En tout »). Une ou deux couleurs par écran. Sur un aplat, écrire à l'encre : `Muted` et `Label` sont trop pâles, on leur passe `style={{ color: colors.ink }}`.
 
 ### Contrastes testés ([theme.test.ts](../../src/shared/theme.test.ts))
 

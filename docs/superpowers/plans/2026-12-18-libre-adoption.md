@@ -260,3 +260,46 @@ Les noms peuvent changer si le code existant l'impose : le rapport le dit.
   - Sur Android, avec des réponses simulées (un `fetch` ou un client injecté en test), et sans vraie clé : affichage des cinq cartes, « Ajouter à lire » préremplit `/nouveau`, « D'autres idées », chaque erreur.
   - Un essai réel ne se fait que si l'utilisateur fournit une clé. Sinon, le dire dans le rapport.
 - [ ] **Step 6: Commit** `feat: recommandations par l'IA`.
+
+---
+
+## Retours de Maxime du 20/12/2026
+
+Tasks 25 à 27. La spec a été mise à jour (sections 8, 10, 11, hors périmètre). L'IA est retirée de la v1 : son code reste sur la branche `ia` (au commit `fbf3415`).
+
+### Task 25: Retirer l'IA de la v1
+
+**Files:** Delete `src/ai/`, `src/app/recommandations.tsx` ; Modify `src/app/(tabs)/{index,profil}.tsx`, `src/app/nouveau.tsx` (préremplissage `titre`/`auteur`, s'il ne sert plus qu'à l'IA), `app.json` (plugin `expo-secure-store`), `package.json`, `docs/tech/*`
+
+- [x] Plus aucune trace de l'IA dans l'app : carte de l'Accueil, section du Profil, écran, route. Chercher `ai/`, `recommand`, `IA` dans tout `src/`.
+- [x] Désinstaller `@anthropic-ai/sdk` et `expo-secure-store` s'ils ne servent plus qu'à l'IA (vérifier avec une recherche). Retirer le plugin de `app.json`.
+- [x] Réglages : si `settings` gardait le fournisseur ou le modèle, ne plus les lire ni les écrire. Pas de migration : une ligne orpheline est sans effet.
+- [x] Doc technique : retirer l'IA de `README.md` (règle d'or 4 : seul l'ISBN quitte le téléphone), `architecture.md`, `donnees.md`, `flux.md`, `reseau-et-vie-privee.md`, `tests.md`.
+- [x] CHECK + BUNDLE. Commit `chore: IA retirée de la v1, gardée sur la branche ia`.
+
+### Task 26: Profil allégé, écrans Succès et Finitions
+
+**Files:** Create `src/app/succes.tsx`, `src/app/finitions.tsx`, `src/achievements/AchievementPreview.tsx`, `src/profile/FinishPreview.tsx` ; Modify `src/app/(tabs)/profil.tsx`, `src/app/_layout.tsx` (deux écrans de pile), `src/achievements/{AchievementList,catalog}.ts(x)` ; Test `src/achievements/preview.test.ts`
+
+**Interfaces:**
+- `previewAchievements(unlocked): { count: number; total: number; shown: Achievement[]; next: Achievement | null }` : pure, testée. `shown` : les trois derniers débloqués dans l'ordre du tableau ; `next` : le premier verrouillé, seulement si aucun n'est débloqué.
+
+- [ ] Tests d'abord : 0 débloqué → `shown` vide, `next` = Première page ; 2 → les deux ; 5 → les trois derniers du tableau ; 9 → les trois derniers, `next` nul.
+- [ ] Profil, section « Succès » : « 4 sur 9 », barre de progression (accent, contraste du texte respecté), les succès de `shown` (nom et phrase) ou `next` en grisé, puis « Tout voir » → `/succes`.
+- [ ] Écran `/succes` : la liste complète de `AchievementList`, chaque succès débloqué avec sa récompense (« Ruban rouge »).
+- [ ] Profil, section « Finitions » : petit livre 3D avec la finition actuelle, et « Personnaliser » → `/finitions`. Écran `/finitions` : le `FinishPicker` actuel, aperçu plus grand.
+- [ ] Le choix fait sur `/finitions` se voit au retour sur le Profil ; un succès gagné ailleurs met à jour l'aperçu (`useFocusEffect`, comme aujourd'hui).
+- [ ] CHECK + BUNDLE, puis sur Android : Profil à 0, 4 et 9 succès ; police à 200 % ; lecteur d'écran sur la barre de progression (« 4 succès sur 9 »).
+- [ ] Commit `feat: profil allégé, écrans Succès et Finitions`.
+
+### Task 27: Une présentation qui claque
+
+**Files:** Modify `src/onboarding/{Onboarding,OnboardingPage,pages}.ts(x)` ; Create `src/onboarding/demos/{Arrive,Scan,Timer,Unlock,Close}.tsx` et un `src/onboarding/OnboardingBook.tsx` ; peut-être `src/book3d/Book3D.tsx` (finition passée en propriété, sans toucher au choix enregistré)
+
+- [ ] Cinq pages plein écran, textes mot pour mot de la spec (section 10), fond de couleur pleine, titre XXL (`adjustsFontSizeToFit`, tient en une ou deux lignes à 200 %).
+- [ ] Un seul livre 3D « Libre » partagé par les pages, piloté par la position du défilement (`scroll` déjà en valeur partagée) : chaque démo est une animation Reanimated, hors du fil JS, lancée quand sa page devient la page courante et rejouée au retour.
+- [ ] Démos : 1 arrivée en tournant puis ouverture ; 2 cadre de scan sur un faux code-barres, puis le livre surgit ; 3 rotation lente et minuteur qui défile (00:00 → 25:00) ; 4 feuille de succès miniature « Première page », puis ruban rouge et tranche dorée sur le livre (aperçu local : le choix réel des finitions n'est pas modifié) ; 5 le livre se referme et se pose.
+- [ ] Animations réduites : état final de chaque page, en fondu. Lecteur d'écran : titre et ligne lus, démos masquées (`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`).
+- [ ] 60 images par seconde sur l'émulateur Android ; pas de saut quand « Passer » disparaît.
+- [ ] CHECK + BUNDLE, puis sur Android : premier lancement, « Passer », retour arrière sur une page, animations réduites, police à 200 %, « Revoir la présentation ».
+- [ ] Commit `feat: présentation plein écran animée`.

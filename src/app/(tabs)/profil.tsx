@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { AchievementList } from '../../achievements/AchievementList';
 import { computeUnlocked } from '../../achievements/compute';
-import { AiSection } from '../../ai/AiSection';
 import { BackupSection } from '../../backup/BackupSection';
 import { useFinish } from '../../book3d/FinishProvider';
 import { listBooks } from '../../books/books';
@@ -83,7 +82,6 @@ export default function Profile() {
           <Section title="Finitions">
             <FinishPicker book={data.preview} />
           </Section>
-          <AiSection />
           <Section title="Mes données">
             <BackupSection onImported={imported} />
           </Section>

@@ -16,12 +16,12 @@ npx expo start --go
 
 Scanner ensuite le QR code : avec l'appareil photo sur iPhone, avec Expo Go sur Android. Le téléphone et l'ordinateur doivent être sur le même réseau.
 
-Sans le mode Expo Go, les touches `i` et `a` demandent un identifiant d'app (« bundle identifier ») : appuyer sur `s` pour changer de mode.
+Garder `--go` : sans lui, Expo cherche une app de développement. Appuyer sur `s` pour changer de mode.
 
 ## Vérifier
 
 ```sh
-npm run check    # types, linter et tests, lancés aussi avant chaque commit
+npm run check    # types, linter, tests et gardes du projet, lancés aussi avant chaque commit
 ```
 
 ## Code
@@ -29,7 +29,6 @@ npm run check    # types, linter et tests, lancés aussi avant chaque commit
 Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 
 - `achievements/` : succès calculés et leur célébration.
-- `ai/` : assistant IA facultatif (clé, modèles, recommandations).
 - `app/` : les écrans, un fichier par route (Expo Router).
 - `backup/` : exporter et importer toutes les données en JSON.
 - `book3d/` : le livre en 3D, son halo, ses finitions (tranche, ruban).

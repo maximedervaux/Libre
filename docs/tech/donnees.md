@@ -1,6 +1,6 @@
 # Données
 
-Tout est sur le téléphone : une base SQLite `libre.db`, deux dossiers d'images et, pour la clé d'IA, le coffre sécurisé du système. Source : [src/shared/db.ts](../../src/shared/db.ts).
+Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'images. Source : [src/shared/db.ts](../../src/shared/db.ts).
 
 ## Schéma SQLite
 
@@ -72,10 +72,8 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
 | `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
 | `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
-| `aiProvider` | `anthropic`, `gemini` ou `openai` | `saveKey` |
-| `aiModel` | identifiant du modèle choisi | `saveKey`, `saveModel` |
 
-**Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas, le fournisseur et le modèle d'IA restent, et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
+**Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
 
 ## Migrations
 
@@ -107,14 +105,6 @@ Une requête de comptes (`EXISTS`, `COUNT`, `SUM`) et une lecture de `SELECT DIS
 - si l'utilisateur change de fuseau pendant que l'app tourne, SQLite peut garder l'ancien jusqu'au relancement ;
 - le calcul en JS exigerait de lire tous les `createdAt`.
 Les tests fixent `TZ=Europe/Paris` (22:00Z inclus, 21:59Z non, 02:59Z oui, 03:00Z exclu). Vérifié sur Android, pas sur iOS.
-
-## Clé d'IA : le coffre, pas SQLite
-
-La clé n'est ni dans `libre.db` ni dans la sauvegarde. [keyStore.ts](../../src/ai/keyStore.ts) la range dans `expo-secure-store` sous le nom `libre.aiKey`, avec `keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY` : lisible téléphone déverrouillé seulement, jamais dans le trousseau iCloud ni une sauvegarde du téléphone. Sur Android, le plugin `["expo-secure-store", { "faceIDPermission": false }]` d'[app.json](../../app.json) exclut aussi ces données de la sauvegarde automatique (Auto Backup) : ne pas le retirer, même si `faceIDPermission` semble n'être qu'un détail de Face ID.
-
-- Le coffre est derrière le type `Vault` (`get`, `set`, `remove`), `secureVault` par défaut ; les tests passent un faux.
-- Fournisseur et modèle sont dans `settings` (`aiProvider`, `aiModel`) ; `readKey` ne rend rien sans fournisseur connu **et** clé valide (`cleanKey` : 12 caractères au moins, sans espace).
-- Ordre d'écriture de `saveKey` : clé, modèle, puis fournisseur en dernier. Ordre de `deleteKey` : le coffre d'abord, puis les réglages (voir [flux.md](flux.md)).
 
 ## Le type `Db`
 

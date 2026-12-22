@@ -30,26 +30,17 @@ export default function NewBook() {
   const isbn = typeof params.isbn === 'string' ? normalizeIsbn(params.isbn) : null;
   // Given back by /couverture.
   const photo = isDraftName(params.photo) ? params.photo : null;
-  // From « Ajouter à lire », for a manual entry: the title and author an AI proposed.
-  const typed = {
-    title: typeof params.titre === 'string' ? params.titre : '',
-    author: typeof params.auteur === 'string' ? params.auteur : '',
-  };
   return (
     <Screen scroll belowHeader>
       <Stack.Screen options={{ title: 'Nouveau livre' }} />
       {/* Another ISBN is another book: nothing of the previous one may stay. */}
-      <NewBookForm key={isbn} isbn={isbn} photo={photo} typed={typed} />
+      <NewBookForm key={isbn} isbn={isbn} photo={photo} />
     </Screen>
   );
 }
 
-type FormProps = { isbn: string | null; photo: string | null; typed: { title: string; author: string } };
-
-function NewBookForm({ isbn, photo, typed }: FormProps) {
+function NewBookForm({ isbn, photo }: { isbn: string | null; photo: string | null }) {
   const db = useSQLiteContext();
-  // Kept from the first visit: coming back from /couverture brings other params.
-  const [manual] = useState(typed);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [foundCover, setFoundCover] = useState<string | null>(null);
   const [coverSearched, setCoverSearched] = useState(false);
@@ -82,8 +73,7 @@ function NewBookForm({ isbn, photo, typed }: FormProps) {
     setAttempt((count) => count + 1);
   }
 
-  const searched = prefill(isbn ?? '', corrected ? null : lookup);
-  const initial = isbn === null ? { ...searched, ...manual } : searched;
+  const initial = prefill(isbn ?? '', corrected ? null : lookup);
   const found = corrected ? null : foundCover;
   const cover = photo !== null ? draftFile(photo).uri : found;
   const canPhotograph = found === null && (isbn === null || corrected || coverSearched);
