@@ -1,0 +1,92 @@
+appId: app.libre
+name: Progression, en pages puis en pourcentage
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+
+# Add a book of 380 pages by hand, being read.
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Nombre de pages \(facultatif\)
+- tapOn: Nombre de pages \(facultatif\)
+- inputText: "380"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 15000
+- scrollUntilVisible:
+    element: En cours
+    direction: UP
+- tapOn: En cours
+
+# A note on page 142.
+- scrollUntilVisible:
+    element: Ajouter une note
+- tapOn: Ajouter une note
+- tapOn: Page
+- inputText: "142"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Reprendre
+    timeout: 10000
+
+# The label says both, whatever is shown: the id tells the mode, the pictures show the text.
+- scrollUntilVisible:
+    element:
+      id: progression-pages
+    centerElement: true
+- assertVisible: Page 142 sur 380, 37 %
+- takeScreenshot: progression-fiche-pages
+- longPressOn:
+    id: progression-pages
+- extendedWaitUntil:
+    visible:
+      id: progression-percent
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: progression-fiche-pourcentage
+
+# The home screen, left under the book, follows.
+- back
+- tapOn: Accueil
+- extendedWaitUntil:
+    visible: Succès débloqué
+    timeout: 10000
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: .*Repère . Page 142 sur 380, 37 %.*
+    timeout: 10000
+- assertVisible:
+    id: progression-percent
+- waitForAnimationToEnd
+- takeScreenshot: progression-accueil-pourcentage
+
+# So does the next launch.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: progression-percent
+    timeout: 30000

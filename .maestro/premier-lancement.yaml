@@ -1,0 +1,20 @@
+appId: app.libre
+name: Premier lancement
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 10000
+# The introduction does not come back.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 30000
+- assertNotVisible: Passer

@@ -1,0 +1,141 @@
+appId: app.libre
+name: Minuteur, depuis la notification
+---
+# Needs .github/telephone.py, which opens the notifications and closes the app through adb.
+# The permission window belongs to Android and changes with its version: it is allowed beforehand.
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+      notifications: allow
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+
+# Add a book by hand.
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 15000
+- tapOn: Lire
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+
+# The notification: title, running time, buttons.
+- evalScript: ${http.get('http://localhost:8123/notifications')}
+- extendedWaitUntil:
+    visible: Lecture en cours
+    timeout: 10000
+- assertVisible: Candide
+# Android may show it folded, without its buttons: pulling it down unfolds it.
+- runFlow:
+    when:
+      notVisible: Pause
+    commands:
+      - swipe:
+          from:
+            text: Lecture en cours
+          direction: DOWN
+          duration: 1000
+- assertVisible: Terminer
+- takeScreenshot: minuteur-notification-lecture
+
+# Pause without leaving the notifications: the app follows.
+- tapOn: Pause
+- extendedWaitUntil:
+    visible: En pause · .*
+    timeout: 10000
+- takeScreenshot: minuteur-notification-pause
+- back
+- extendedWaitUntil:
+    visible: Reprendre la lecture
+    timeout: 10000
+- takeScreenshot: minuteur-app-pause
+
+# Resume, then finish: the app opens the end of session screen.
+- evalScript: ${http.get('http://localhost:8123/notifications')}
+- extendedWaitUntil:
+    visible: En pause · .*
+    timeout: 10000
+- runFlow:
+    when:
+      notVisible: Reprendre
+    commands:
+      - swipe:
+          from:
+            text: En pause · .*
+          direction: DOWN
+          duration: 1000
+- tapOn: Reprendre
+- extendedWaitUntil:
+    visible: Lecture en cours
+    timeout: 10000
+- tapOn: Terminer
+- extendedWaitUntil:
+    visible: Minutes lues
+    timeout: 15000
+- takeScreenshot: minuteur-fin
+
+# One end of session screen, not two: leaving it once shows the book, still paused.
+- back
+- extendedWaitUntil:
+    visible: Reprendre la lecture
+    timeout: 10000
+- assertNotVisible: Minutes lues
+
+# The app closed by Android: the buttons still work, and « Terminer » opens the same screen.
+- tapOn: Reprendre la lecture
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+- pressKey: Home
+- evalScript: ${output.closed = http.get('http://localhost:8123/fermer').ok}
+- assertTrue: ${output.closed}
+- evalScript: ${http.get('http://localhost:8123/notifications')}
+- extendedWaitUntil:
+    visible: Lecture en cours
+    timeout: 10000
+- runFlow:
+    when:
+      notVisible: Pause
+    commands:
+      - swipe:
+          from:
+            text: Lecture en cours
+          direction: DOWN
+          duration: 1000
+- tapOn: Terminer
+- extendedWaitUntil:
+    visible: Minutes lues
+    timeout: 60000
+- takeScreenshot: minuteur-fin-app-fermee
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    notVisible: Minutes lues
+    timeout: 10000
+
+# Nothing left in the notifications, which are really open.
+- evalScript: ${http.get('http://localhost:8123/notifications')}
+- waitForAnimationToEnd
+- assertVisible: Manage|Gérer
+- assertNotVisible: En pause · .*
+- assertNotVisible: Lecture en cours
+- takeScreenshot: minuteur-notification-retiree
+- back

@@ -1,0 +1,86 @@
+appId: app.libre
+name: Du livre ajouté au livre classé
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+      notifications: allow # its window would cover the timer
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+
+# Add a book by hand, camera refused.
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 15000
+
+# Add a time.
+- tapOn: Ajouter un temps
+- tapOn: 30 min
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: En cours
+    timeout: 10000
+
+# Timer: read, pause, resume, finish with a note.
+- scrollUntilVisible:
+    element: Lire
+    direction: UP
+- tapOn: Lire
+- tapOn: Mettre en pause
+- tapOn: Reprendre la lecture
+- tapOn: Terminer la lecture
+- assertVisible: Minutes lues
+- scrollUntilVisible:
+    element: Page
+- tapOn: Page
+- inputText: "142"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Page 142
+    timeout: 10000
+
+# Finish the book, then rank it.
+- scrollUntilVisible:
+    element: Terminé
+    direction: UP
+- tapOn: Terminé
+- extendedWaitUntil:
+    visible: Où le placer \?
+    timeout: 10000
+- tapOn: Valider
+- extendedWaitUntil:
+    notVisible: Où le placer \?
+    timeout: 10000
+
+# Everything is still there after a restart, and the achievements are celebrated once.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: .*succès débloqués
+    timeout: 30000
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 10000
+- tapOn: Classement
+- assertVisible: .*Candide.*

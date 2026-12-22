@@ -1,0 +1,32 @@
+import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useRef } from 'react';
+import { Alert } from 'react-native';
+import { Onboarding } from '../onboarding/Onboarding';
+import { setSetting } from '../shared/settings';
+
+/**
+ * The presentation. On the first launch the tabs replace themselves with it, so it is alone in
+ * the stack: Android's back button leaves the app. Both ways out land on the home tab.
+ */
+export default function Welcome() {
+  const db = useSQLiteContext();
+  const leaving = useRef(false);
+
+  const finish = async (next: 'scan' | 'home') => {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      await setSetting(db, 'onboarded', '1');
+    } catch {
+      // Both buttons work again. After a success they stay locked while the screen goes away.
+      leaving.current = false;
+      Alert.alert('La présentation n’a pas pu se fermer.', 'Réessayez dans un instant.');
+      return;
+    }
+    router.dismissTo('/');
+    if (next === 'scan') router.push('/scan');
+  };
+
+  return <Onboarding onFinish={(next) => void finish(next)} />;
+}

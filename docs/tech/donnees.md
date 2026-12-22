@@ -1,0 +1,191 @@
+# Données
+
+Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'images. Source : [src/shared/db.ts](../../src/shared/db.ts).
+
+## Schéma SQLite
+
+`PRAGMA foreign_keys = ON` est posé par `migrate`, à chaque ouverture (le réglage vaut par connexion).
+
+### `books`
+
+| Colonne | Type | Contraintes | Sens |
+|---|---|---|---|
+| `id` | TEXT | PRIMARY KEY | ISBN-13 sans tiret, ou `local-<ms base 36>-<6 car. max>` pour un livre sans ISBN |
+| `title` | TEXT | NOT NULL | jamais vide (vérifié en JS) |
+| `author` | TEXT | NOT NULL | `''` si inconnu |
+| `genre` | TEXT | | NULL = sans genre |
+| `status` | TEXT | NOT NULL, CHECK IN (`'toRead'`, `'reading'`, `'finished'`) | « à lire » à l'ajout |
+| `cover` | TEXT | | nom de fichier, pas un chemin (voir « Fichiers ») ; NULL = pas de couverture |
+| `addedAt` | TEXT | NOT NULL | instant ISO UTC |
+| `finishedAt` | TEXT | | instant ISO UTC ; non NULL ⇔ `status = 'finished'` |
+| `overallRank` | INTEGER | | place dans le classement général, à partir de 1 ; trous possibles |
+| `genreRank` | INTEGER | | place dans le classement de son genre |
+| `rankedAt` | TEXT | | instant ISO de la première mise en classement ; NULL dès qu'il n'est plus dans aucun classement |
+| `pages` | INTEGER | | nombre de pages, 1 à 99 999 (JS : `isPageCount`, `parsePages`) ; NULL = inconnu. Ajoutée par la migration 1 |
+
+### `readings`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `date` | TEXT | NOT NULL, jour local `YYYY-MM-DD` |
+| `minutes` | INTEGER | NOT NULL, CHECK (minutes > 0) ; ≤ 1440 vérifié en JS (`parseMinutes`) |
+| `createdAt` | TEXT | NOT NULL, instant ISO UTC de l'enregistrement |
+
+Index : `readingsByDate ON readings(date)`.
+
+### `notes`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `text` | TEXT | NOT NULL, `''` possible |
+| `page` | INTEGER | 1 à 99 999 (JS) |
+| `chapter` | TEXT | texte libre |
+| `createdAt`, `updatedAt` | TEXT | NOT NULL, ISO UTC |
+
+Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
+
+La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée. Elle diffère du repère : `getProgress` prend la note de plus grand `id` qui a une **page**, avec le total du livre, en une requête ; une note qui n'a qu'un chapitre ne compte pas. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
+- une page au-delà du total compte comme la dernière, dans les deux modes : 500 sur 380 donne « Page 380 sur 380 » et « 100 % » ;
+- le pourcentage est arrondi en dessous, en multipliant avant de diviser : `29 / 100 * 100` vaut un peu moins de 29 ;
+- sans total : « Page 142 », même en mode pourcentage. `progressView` rend alors `null` : l'écran n'affiche rien de plus que le repère.
+
+### `timer`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY, CHECK (id = 1) : une seule ligne possible |
+| `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
+| `startedAt` | TEXT | NOT NULL, ISO UTC ; sert aussi d'identifiant de la séance |
+| `elapsedMs` | INTEGER | NOT NULL, temps lu avant la dernière pause |
+| `runningSince` | TEXT | ISO UTC ; NULL = en pause |
+
+### `settings`
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `key` | TEXT | PRIMARY KEY |
+| `value` | TEXT | NOT NULL |
+
+Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (`null` si absente) et `setSetting(db, key, value)` (upsert ; `null` supprime la clé). Les clés permises sont le type `SettingKey` :
+
+| Clé | Valeur | Écrite par |
+|---|---|---|
+| `onboarded` | `'1'` ; sa seule présence compte | `bienvenue.tsx` |
+| `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
+| `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
+| `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
+| `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | `createModeStore` ([progressMode.ts](../../src/notes/progressMode.ts)) |
+| `notificationsAsked` | `'1'` ; sa seule présence compte. Android seulement | `askPermissionOnce` ([lockScreenSession.ts](../../src/timer/lockScreenSession.ts)) |
+| `lockScreenPresses` | derniers appuis de la notification appliqués, `pause:<ms>,resume:<ms>` : rejoués, ils sont ignorés | `applyLockScreenActions` |
+
+**Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
+
+## Migrations
+
+`migrate(db)` ([migrations.ts](../../src/shared/migrations.ts)) tourne à chaque ouverture, via `SQLiteProvider onInit={migrate}` :
+
+1. `PRAGMA foreign_keys = ON`, **hors transaction** : SQLite l'ignore dedans.
+2. Une seule transaction (`inTransaction`) : lire `PRAGMA user_version`, exécuter `SCHEMA` ([db.ts](../../src/shared/db.ts), que des `CREATE … IF NOT EXISTS`), puis les étapes manquantes de `STEPS`, puis écrire la nouvelle `user_version`. Tout ou rien, version comprise : interrompue, elle recommence à l'ouverture suivante.
+
+| `user_version` | Étape |
+|---|---|
+| 0 | la v1, ou une base neuve : `SCHEMA` seul |
+| 1 | `ALTER TABLE books ADD COLUMN pages INTEGER` |
+
+**Une seule migration à la fois, pour toute l'app** (`createQueue` au niveau du module, `PRAGMA foreign_keys` compris). Si `SQLiteProvider` est remonté pendant `onInit`, expo-sqlite rouvre la **même connexion native** mais donne un nouvel objet `Db` : la file d'`inTransaction`, une par objet, ne les sépare pas. Le second `BEGIN` échouerait et son `ROLLBACK` annulerait la transaction du premier, ce qui pourrait laisser `user_version = 1` sans la colonne, pour toujours. Un échec ne bloque pas l'appel suivant (« Réessayer »).
+
+Une base neuve passe par les mêmes étapes qu'une base mise à jour. Une base d'une version plus récente (`user_version` trop grande) est refusée avant toute écriture : « Vos données viennent d'une version plus récente de Libre. », affiché par l'`ErrorBoundary`.
+
+Règles :
+- Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit.
+- Ajouter ou changer une colonne : une nouvelle étape **à la fin** de `STEPS`, jamais dans `SCHEMA`. Une étape livrée ne change plus. Pas de `BEGIN` ni d'`inTransaction` dans une étape.
+- `PRAGMA user_version = n` n'accepte pas de paramètre lié ; un `ROLLBACK` l'annule (testé).
+- Tester avec `openEmptyDb` rempli par le schéma d'origine, comparé ligne à ligne avant et après (`migrations.test.ts`).
+- Penser aux requêtes qui listent les colonnes de `books` (`addBook`, `updateBook`, `createBackup`, `restoreBackup`) et au format de sauvegarde.
+
+## Format de sauvegarde
+
+`version: 2` ([createBackup.ts](../../src/backup/createBackup.ts)) : comme la version 1, plus `pages` sur chaque livre. `parseBackup` accepte les deux et rend toujours le format 2 : `pages` vaut `null` pour un fichier v1, et une valeur absente ou invalide dans un fichier v2 le fait refuser. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans l'app v1 aussi.
+
+## Succès : calculés, jamais stockés
+
+[compute.ts](../../src/achievements/compute.ts), `computeUnlocked(db, now)` : un `Set<AchievementId>` recalculé depuis les données à chaque appel (accueil au focus, `FinishProvider`). Rien n'est écrit : une sauvegarde importée rend donc ses succès, et un succès perdu (livre supprimé) se verrouille de nouveau. Seul `celebrated` (voir `settings`) retient ce qui a déjà été montré.
+
+Une requête de comptes (`EXISTS`, `COUNT`, `SUM`) et une lecture de `SELECT DISTINCT date FROM readings WHERE date <= ?` (jusqu'à aujourd'hui, `toLocalDate(now)`) pour « Sept sur sept » (`longestRun`, par `addDays`).
+
+| Succès | Règle SQL |
+|---|---|
+| Première page | un livre existe |
+| Cocorico | `id LIKE '9782%' OR id LIKE '97910%'` (les ids `local-…` ne comptent pas) |
+| Oiseau de nuit | `strftime('%H', createdAt, 'localtime')` hors de 4 à 22 : de 23 h incluse à 4 h exclue |
+| Le mot de la fin, Rat de bibliothèque | 1 et 10 livres `finished` |
+| Jury populaire | 3 livres avec `overallRank` ou `genreRank` non NULL |
+| Plume | 10 notes avec `trim(text) != ''` : un repère sans texte n'est pas une note |
+| Cent heures | `SUM(minutes) >= 6000` |
+
+**« Oiseau de nuit » et `'localtime'`.** `createdAt` est un instant UTC. `'localtime'` le convertit avec le fuseau du système au moment de la requête : 23 h 30 à Paris compte, hiver comme été. C'est l'exception aux règles de `dates.ts`, qui calcule en JS avec le calendrier local (`toLocalDate`). Écarts à connaître :
+- l'heure lue est celle de l'enregistrement (`createdAt`), pas le jour de lecture (`readings.date`, qui peut être celui d'une séance commencée la veille) ;
+- si l'utilisateur change de fuseau pendant que l'app tourne, SQLite peut garder l'ancien jusqu'au relancement ;
+- le calcul en JS exigerait de lire tous les `createdAt`.
+Les tests fixent `TZ=Europe/Paris` (22:00Z inclus, 21:59Z non, 02:59Z oui, 03:00Z exclu). Vérifié sur Android, pas sur iOS.
+
+## Le type `Db`
+
+`Db` est la tranche d'`SQLiteDatabase` utilisée : `execAsync`, `withTransactionAsync`, `runAsync`, `getAllAsync<T>`, `getFirstAsync<T>`, avec des paramètres `string | number | null`. Les tests en fournissent une implémentation sur `node:sqlite` ([openTestDb.ts](../../src/test/openTestDb.ts)). N'utiliser aucune autre méthode d'expo-sqlite dans le domaine, sinon les tests ne la connaissent pas.
+
+Les lignes sont typées par le générique (`getAllAsync<Book>`) : c'est la seule « confiance » accordée sans validation, car la base n'est écrite que par l'app. Un fichier importé, lui, est validé champ par champ (`parseBackup`).
+
+## Dates
+
+| Sorte | Format | Produit par | Colonnes |
+|---|---|---|---|
+| jour de lecture | `YYYY-MM-DD`, calendrier local du téléphone | `toLocalDate(date)` | `readings.date` |
+| instant | ISO 8601 UTC, exactement `toISOString()` | `now.toISOString()` | tous les `…At`, `timer.runningSince` |
+
+Règles ([src/shared/dates.ts](../../src/shared/dates.ts)) :
+- Jamais `toISOString().slice(0, 10)` pour un jour : à 0 h 30 à Paris, cela donne la veille. Utiliser `toLocalDate`.
+- Ajouter des jours avec `addDays`, qui passe par le calendrier (un jour peut durer 23 ou 25 h).
+- Valider un jour avec `isValidDate` (rejette `2026-02-29`).
+- Les jours se comparent comme du texte (`date > today`, `WHERE date >= ?`) ; les instants aussi, d'où l'exigence d'un format ISO exact à l'import.
+- Une séance de minuteur compte pour le jour local de `startedAt`. « Aujourd'hui » et « Hier » du panneau sont calculés au moment de l'enregistrement, pas à l'ouverture.
+- Une année se calcule sur le calendrier local : `new Date(finishedAt).getFullYear()` (`finishedCounts`).
+- Les minutes saisies passent par `parseMinutes` : entier de 1 à 1440, sinon `null`.
+
+## Transactions : `inTransaction`
+
+[src/shared/transaction.ts](../../src/shared/transaction.ts). expo-sqlite n'a qu'une connexion : deux transactions ouvertes en même temps se cassent. `inTransaction(db, task)` met chaque transaction dans une file par base (`WeakMap<Db, queue>`), une à la fois, dans l'ordre des appels ; un échec annule sa transaction et la file continue.
+
+Utilisée par : `addReading`, `finishTimer`, `applyLockScreenActions`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`.
+
+Pièges :
+- **Ne pas imbriquer** : une tâche qui appelle `inTransaction` attend sa propre fin et bloque la file pour toujours. D'où `insertReading` (sans transaction) à côté d'`addReading` (avec) : `finishTimer` appelle la première.
+- **Écritures hors file** : une écriture faite sans `inTransaction` pendant qu'une transaction est ouverte y entre, et sera validée ou annulée avec elle. Les fonctions qui n'ont qu'une instruction à faire écrivent hors file (`addBook`, `updateBook`, `setStatus`, `deleteBook`, `saveNote`, `deleteReading`, les `UPDATE` de couverture). Tout ce qui fait plusieurs écritures liées passe par `inTransaction`.
+- **Pas de `withExclusiveTransactionAsync`** : il ouvre une seconde connexion, sur laquelle `PRAGMA foreign_keys` n'est pas posé, donc plus de `ON DELETE CASCADE`.
+- `createQueue()` (même fichier) sert aussi à `createTimerActions` pour sérialiser les actions du minuteur ; une action du minuteur peut ouvrir une transaction sans se bloquer, car les deux files sont distinctes.
+
+## Fichiers sur le disque
+
+Dossiers d'`expo-file-system` (`Paths.document` persiste, `Paths.cache` peut être vidé par le système). Code : [coverFiles.ts](../../src/books/coverFiles.ts), [photoDraft.ts](../../src/books/photoDraft.ts), [exportFile.ts](../../src/backup/exportFile.ts).
+
+| Chemin | Contenu | Valeur de `books.cover` |
+|---|---|---|
+| `document/covers/<id>-web.jpg` | couverture téléchargée | `<id>-web.jpg` |
+| `document/covers/<id>.jpg` | couverture téléchargée par une version antérieure (héritage) | `<id>.jpg` |
+| `document/photos/<id>.<ms>.jpg` | couverture prise en photo, `<ms>` = `now.getTime()` | `photos/<id>.<ms>.jpg` |
+| `cache/photos/draft.<ms>.jpg` | brouillon de photo, pas encore attaché à un livre | – |
+| `cache/exports/<ms>/libre-YYYY-MM-DD.json` | fichier d'export à partager ; dossiers de plus d'un jour effacés à l'export suivant | – |
+
+La base garde un **nom**, jamais un chemin absolu : le chemin du dossier de l'app change à chaque mise à jour iOS. `coverUri(name)` le résout :
+- nom qui commence par `photos/` → `document/photos/<reste>` (`isPhoto`) ;
+- sinon → `document/covers/<name>`.
+
+Règles :
+- Un téléchargement n'écrit que `<id>-web.jpg` et ne remplit `cover` que s'il est NULL (`UPDATE … WHERE cover IS NULL`). Il n'écrase jamais une photo ni un autre fichier.
+- Une photo porte toujours son horodatage et vit dans `photos/`. Elle ne doit jamais s'appeler `<id>.jpg` : ce nom est celui des anciens téléchargements, que l'import relie ou efface (`relinkCovers`).
+- Un nom de brouillon venu d'un paramètre de route est validé par `isDraftName` (`/^draft\.\d+\.jpg$/`).
+- `removeFile` / `deleteCover` ne lèvent jamais : un fichier oublié n'est que de la place perdue.
+- La suppression d'un livre efface sa ligne (cascade sur lectures, notes, minuteur) puis le fichier de sa couverture actuelle.

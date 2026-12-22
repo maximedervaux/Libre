@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.libre'
+version = '1.0.0'
+
+android {
+  namespace "app.libre.readingnotification"
+  // Android only creates the unit tests of one build type: the one CI delivers.
+  testBuildType "release"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
