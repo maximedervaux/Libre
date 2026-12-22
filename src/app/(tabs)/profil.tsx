@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
-import { AchievementList } from '../../achievements/AchievementList';
+import { AchievementPreview } from '../../achievements/AchievementPreview';
 import { computeUnlocked } from '../../achievements/compute';
 import { BackupSection } from '../../backup/BackupSection';
 import { useFinish } from '../../book3d/FinishProvider';
 import { listBooks } from '../../books/books';
 import { listCurrentBooks } from '../../home/activity';
-import { FinishPicker } from '../../profile/FinishPicker';
+import { FinishPreview } from '../../profile/FinishPreview';
 import { GenreCounts } from '../../profile/GenreCounts';
 import { countByGenre, readingTotals } from '../../profile/totals';
 import { finishedCounts, minutesByDate, yearStart } from '../../readings/stats';
@@ -45,7 +45,7 @@ export default function Profile() {
   const { data, reload } = useQuery(loadProfile);
   useReloadOnReturn(reload);
   const { reload: reloadFinish } = useFinish();
-  // Achievements may have been won or lost elsewhere: the pills and the preview follow.
+  // Achievements may have been won or lost elsewhere: the book of the preview follows.
   useFocusEffect(reloadFinish);
   // After an import, a finish no longer unlocked goes back to the default.
   const imported = useCallback(() => {
@@ -77,10 +77,12 @@ export default function Profile() {
             </Section>
           )}
           <Section title="Succès">
-            <AchievementList unlocked={data.unlocked} />
+            <AchievementPreview unlocked={data.unlocked} />
+            <Button label="Tout voir" onPress={() => router.navigate('/succes')} />
           </Section>
           <Section title="Finitions">
-            <FinishPicker book={data.preview} />
+            <FinishPreview book={data.preview} height={120} />
+            <Button label="Personnaliser" onPress={() => router.navigate('/finitions')} />
           </Section>
           <Section title="Mes données">
             <BackupSection onImported={imported} />

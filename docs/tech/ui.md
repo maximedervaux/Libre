@@ -72,10 +72,14 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `CameraAccessButton` | caméra refusée : redemander, puis ouvrir les réglages |
 | `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |
 
-Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`.
+Barre de progression : `AchievementPreview`. Remplissage `peach`, contour `muted` (la pêche seule se perd sur le papier), sans animation. Titre et barre forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 9 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
+
+Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`, `FinishPreview`, `AchievementItem`.
 
 ## Accessibilité
 
+- **Barre d'état** : icônes sombres demandées dans `_layout.tsx` (`StatusBar` de React Native). Expo Go les règle lui-même et cache un oubli : vérifier dans un vrai APK.
+- **Retour iOS** : par le bord gauche seulement (`fullScreenGestureEnabled: false`), pour pouvoir tourner un livre en 3D.
 - **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
 - **Libellés** : tout `Pressable` a un `accessibilityRole` ; tout bouton sans texte a un `accessibilityLabel` précis (« Supprimer 30 min du 16 décembre 2026 »). Icônes et couvertures sont masquées au lecteur d'écran, le texte voisin dit tout. Graphiques (`WeekChart`, `YearGrid`, `Book3D`) : un seul élément `image` avec un libellé qui résume.
 - **Messages** : erreurs en `accessibilityRole="alert"` et `accessibilityLiveRegion="polite"` ; sur iOS, `AccessibilityInfo.announceForAccessibility` (`SearchMessage`, déplacements dans `RankingList`).
@@ -103,7 +107,7 @@ Fichiers : [src/book3d/](../../src/book3d/). Pas de moteur 3D.
 - Face avant : couverture typographique (encre, titre et auteur) jusqu'au chargement de l'image. Dos et tranche : encre avec la couverture floutée (`blurRadius 20`) à 35 %, titre du dos tourné à 90°. Pages : `Edge` (voir « Finitions »).
 - Entrée `scan` : un tour complet et une échelle de 0,6 à 1 en ressort ; entrée `open` : de 0 à `REST`. Le doigt fait tourner (0,01 rad par point) ; au lâcher, l'élan amène au tour entier le plus proche, sans rebond. Animations réduites : apparition et retour au repos en fondu.
 - `Halo` : la couverture très floutée (`blurRadius 45`), le grain, puis un `radial-gradient` qui fond vers `paper`. Rien n'est affiché tant que l'image n'est pas chargée. Le parent doit centrer ses enfants.
-- Utilisé dans `/nouveau`, `/couverture` et la fiche (`BookStage`), avec une scène de 380 et un livre de 240 de haut.
+- Utilisé dans `/nouveau`, `/couverture` et la fiche (`BookStage`), avec une scène de 380 et un livre de 240 de haut. Sans halo dans `FinishPreview` : 120 de haut au Profil, 240 sur `/finitions`.
 
 ### La 5e face : le ruban
 

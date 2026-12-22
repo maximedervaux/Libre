@@ -22,7 +22,7 @@ Règles :
 
 | Dossier | Rôle | Fichiers clés |
 |---|---|---|
-| `achievements/` | Succès calculés, célébration | `catalog` (`ACHIEVEMENTS`), `compute` (`computeUnlocked`), `celebrate` (`newlyUnlocked`, `markCelebrated`, `markAllCelebrated`), `AchievementSheet`, `AchievementList` |
+| `achievements/` | Succès calculés, célébration, aperçu | `catalog` (`ACHIEVEMENTS`), `compute` (`computeUnlocked`), `celebrate` (`newlyUnlocked`, `markCelebrated`, `markAllCelebrated`), `preview` (`previewAchievements`), `AchievementSheet`, `AchievementPreview`, `AchievementList`, `AchievementItem` |
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
 | `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
@@ -31,7 +31,7 @@ Règles :
 | `home/` | Accueil : livres en cours, activité | `activity`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
 | `notes/` | Notes et repère | `notes`, `NoteInputs`, `NoteList`, `Bookmark` |
 | `onboarding/` | Présentation du premier lancement | `pages`, `Onboarding`, `OnboardingPage` |
-| `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPicker` |
+| `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |
 | `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid` |
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
@@ -51,6 +51,7 @@ GestureHandlerRootView
          └─ Stack                 (en-tête papier, sans ombre, police serif)
             ├─ (tabs)             (headerShown: false)
             ├─ bienvenue          (headerShown: false)
+            ├─ succes, finitions  (titre d'en-tête)
             └─ temps              (presentation: 'formSheet', hauteur du contenu)
 ```
 
@@ -73,6 +74,8 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/classement` | `(tabs)/classement.tsx` | – | onglet |
 | `/profil` | `(tabs)/profil.tsx` | – | onglet |
 | `/bienvenue` | `bienvenue.tsx` | – | `Redirect` du layout des onglets au premier lancement ; `push` depuis « Revoir la présentation » (Profil). Sortie : `dismissTo('/')`, puis `push('/scan')` pour « Scanner mon premier livre » |
+| `/succes` | `succes.tsx` | – | `navigate` depuis « Tout voir » (Profil) |
+| `/finitions` | `finitions.tsx` | – | `navigate` depuis « Personnaliser » (Profil) |
 | `/scan` | `scan.tsx` | – | `push` depuis Accueil vide et Bibliothèque |
 | `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` |
 | `/livre/[id]` | `livre/[id].tsx` | `id` (ISBN-13 ou `local-…`) | `push` (`openBook`) ; `replace` après scan ou ajout |
@@ -86,7 +89,7 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.
 
 Choix de navigation :
-- `router.navigate` plutôt que `push` quand un double tap ne doit ouvrir qu'un écran (`/temps`, `/note`, `/seance`, `/modifier`).
+- `router.navigate` plutôt que `push` quand un double tap ne doit ouvrir qu'un écran (`/temps`, `/note`, `/seance`, `/modifier`, `/succes`, `/finitions`).
 - `router.replace` pour ne pas revenir sur le scanner.
 - `router.dismissTo` pour revenir à un écran précis de la pile (`/nouveau`, `/livre/[id]`, `/bibliotheque`).
 - [`leave()`](../../src/shared/leave.ts) : `back()` si possible, sinon `replace('/')` (écran ouvert par un lien).

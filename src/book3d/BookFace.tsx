@@ -68,7 +68,7 @@ function Front({ coverUri, coverLoaded, title, author, height, onRatio }: Props)
   return (
     <>
       {!coverLoaded && (
-        <View style={styles.typographic}>
+        <View style={[styles.typographic, { padding: height / 15 }]}>
           <Body numberOfLines={5} style={[styles.onInk, { fontSize: height * 0.08, lineHeight: height * 0.1 }]}>
             {title}
           </Body>
@@ -119,7 +119,7 @@ function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Prop
 
 const styles = StyleSheet.create({
   face: { position: 'absolute', overflow: 'hidden' },
-  typographic: { flex: 1, justifyContent: 'space-between', padding: space.m, backgroundColor: colors.ink },
+  typographic: { flex: 1, justifyContent: 'space-between', backgroundColor: colors.ink },
   onInk: { color: colors.paper },
   binding: { flex: 1, backgroundColor: colors.ink },
   // A 65 % ink veil: the image at 35 % over the ink, without an extra layer.

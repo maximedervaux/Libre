@@ -284,13 +284,13 @@ Tasks 25 à 27. La spec a été mise à jour (sections 8, 10, 11, hors périmèt
 **Interfaces:**
 - `previewAchievements(unlocked): { count: number; total: number; shown: Achievement[]; next: Achievement | null }` : pure, testée. `shown` : les trois derniers débloqués dans l'ordre du tableau ; `next` : le premier verrouillé, seulement si aucun n'est débloqué.
 
-- [ ] Tests d'abord : 0 débloqué → `shown` vide, `next` = Première page ; 2 → les deux ; 5 → les trois derniers du tableau ; 9 → les trois derniers, `next` nul.
-- [ ] Profil, section « Succès » : « 4 sur 9 », barre de progression (accent, contraste du texte respecté), les succès de `shown` (nom et phrase) ou `next` en grisé, puis « Tout voir » → `/succes`.
-- [ ] Écran `/succes` : la liste complète de `AchievementList`, chaque succès débloqué avec sa récompense (« Ruban rouge »).
-- [ ] Profil, section « Finitions » : petit livre 3D avec la finition actuelle, et « Personnaliser » → `/finitions`. Écran `/finitions` : le `FinishPicker` actuel, aperçu plus grand.
-- [ ] Le choix fait sur `/finitions` se voit au retour sur le Profil ; un succès gagné ailleurs met à jour l'aperçu (`useFocusEffect`, comme aujourd'hui).
-- [ ] CHECK + BUNDLE, puis sur Android : Profil à 0, 4 et 9 succès ; police à 200 % ; lecteur d'écran sur la barre de progression (« 4 succès sur 9 »).
-- [ ] Commit `feat: profil allégé, écrans Succès et Finitions`.
+- [x] Tests d'abord : 0 débloqué → `shown` vide, `next` = Première page ; 2 → les deux ; 5 → les trois derniers du tableau ; 9 → les trois derniers, `next` nul.
+- [x] Profil, section « Succès » : « 4 sur 9 », barre de progression (accent, contraste du texte respecté), les succès de `shown` (nom et phrase) ou `next` en grisé, puis « Tout voir » → `/succes`.
+- [x] Écran `/succes` : la liste complète de `AchievementList`, chaque succès débloqué avec sa récompense (« Ruban rouge »).
+- [x] Profil, section « Finitions » : petit livre 3D avec la finition actuelle, et « Personnaliser » → `/finitions`. Écran `/finitions` : le `FinishPicker` actuel, aperçu plus grand.
+- [x] Le choix fait sur `/finitions` se voit au retour sur le Profil ; un succès gagné ailleurs met à jour l'aperçu (`useFocusEffect`, comme aujourd'hui).
+- [x] CHECK + BUNDLE, puis sur Android : Profil à 0, 4 et 9 succès ; police à 200 % ; lecteur d'écran sur la barre de progression (« 4 succès sur 9 »).
+- [x] Commit `feat: profil allégé, écrans Succès et Finitions`.
 
 ### Task 27: Une présentation qui claque
 

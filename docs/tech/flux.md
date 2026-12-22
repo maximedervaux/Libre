@@ -87,7 +87,7 @@ Fichiers : `notes/*`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de s�
 | Écran | Chargement | Contenu |
 |---|---|---|
 | Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche), « Activité » (10 dernières actions) |
-| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Mes données » (`BackupSection`) |
+| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Mes données » (`BackupSection`) |
 
 - Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
 - `listCurrentBooks` : livres « en cours », le dernier lu ou annoté d'abord, avec leur repère.
@@ -134,7 +134,8 @@ Import (« Importer une sauvegarde ») :
 2. `AchievementSheet` (`Modal` transparent) s'ouvre seulement si l'Accueil a le focus (`useIsFocused`) et que les données sont lues. Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
 3. « Plus tard » et le retour Android : `markCelebrated(db, ids)` (union avec l'existant, ordre du catalogue ; un succès perdu puis regagné n'est pas montré deux fois). « Essayer » : `choose` la récompense du premier succès (voir 11), puis célèbre. Un échec d'écriture donne une alerte et la feuille reviendra.
 4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` juste après `restoreBackup`, onglets encore verrouillés. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
-5. Profil : `AchievementList` (« N sur 9 », condition en gris pour un verrouillé, libellés lecteur d'écran « débloqué » / « verrouillé »).
+5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue avec sa condition en gris, seulement si rien n'est débloqué. « Tout voir » ouvre `/succes`.
+   `/succes` : `AchievementList`, les neuf succès ; débloqué, sa phrase et sa récompense ; verrouillé, sa condition en gris. Une ligne est un `AchievementItem` (libellés lecteur d'écran « débloqué » / « verrouillé »). Les deux écrans relisent `computeUnlocked` au focus (`useQuery`).
 6. Une base remplie avec `celebrated` vide (mise à jour d'une installation existante) donne une seule feuille « 9 succès débloqués ».
 
 ## 11. Finitions
@@ -142,8 +143,9 @@ Import (« Importer une sauvegarde ») :
 État : `finishEdge` et `finishRibbon` dans `settings`, + `unlocked`. Le contexte `FinishProvider` ([FinishProvider.tsx](../../src/book3d/FinishProvider.tsx)) enveloppe le `Stack` : une lecture pour tous les livres, jamais une par livre.
 
 - Lecture (`createActions.read`) : `computeUnlocked` puis `chosenFinish`. Seule la dernière lecture est livrée (compteur `latest`), sinon une ancienne annulerait un choix qui vient d'être fait. Une erreur est avalée : les livres gardent leur finition.
-- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil et du Profil (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
+- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil, du Profil et de `/finitions` (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
 - **Repli** : `chosenFinish` ne rend un choix que si le succès qui l'offre est débloqué (`owned`). Sinon, ou si l'id est inconnu : papier / aucun. Le réglage reste stocké et revient avec le succès (un import qui retire le succès ne fait pas d'erreur).
 - `setFinish` : choisir le défaut supprime la clé.
-- `FinishPicker` (Profil) : un aperçu `Book3D` du livre en cours le plus récent (sinon un livre « Libre »), deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
+- `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
+- `FinishPicker` (`/finitions`) : `FinishPreview` à 240 pt, puis deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
 - `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.

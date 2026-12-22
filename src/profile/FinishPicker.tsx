@@ -1,20 +1,18 @@
 import { Alert, StyleSheet, View } from 'react-native';
 import { ACHIEVEMENTS, type AchievementId } from '../achievements/catalog';
-import { Book3D } from '../book3d/Book3D';
 import { type Finish, type FinishPart, finishOptions } from '../book3d/finish';
 import { useFinish } from '../book3d/FinishProvider';
-import { coverUri } from '../books/coverFiles';
 import type { Book } from '../books/books';
 import { space } from '../shared/theme';
 import { Pill } from '../shared/ui/Pill';
 import { Label } from '../shared/ui/Text';
+import { FinishPreview } from './FinishPreview';
 
 const NAMES = {
   paper: 'Papier', marbled: 'Jaspée', blue: 'Bleue', black: 'Noire', gilded: 'Dorée',
   none: 'Aucun', red: 'Rouge', tricolor: 'Tricolore', midnight: 'Bleu nuit', sage: 'Sauge', gold: 'Or',
 } as const;
-// Room for the ribbon below and the book's turn.
-const BOOK_HEIGHT = 180;
+const BOOK_HEIGHT = 240;
 
 const nameOf = (achievement: AchievementId) =>
   ACHIEVEMENTS.find(({ id }) => id === achievement)?.name ?? '';
@@ -50,15 +48,7 @@ export function FinishPicker({ book }: { book: Book | null }) {
 
   return (
     <View style={styles.picker}>
-      <View style={styles.stage}>
-        <Book3D
-          coverUri={book?.cover ? coverUri(book.cover) : null}
-          title={book?.title ?? 'Libre'}
-          author={book?.author ?? ''}
-          height={BOOK_HEIGHT}
-          entrance="open"
-        />
-      </View>
+      <FinishPreview book={book} height={BOOK_HEIGHT} />
       <Label accessibilityRole="header">Tranche</Label>
       <View style={styles.row}>
         {edge.map(({ id, label, locked }) => (
@@ -89,6 +79,5 @@ export function FinishPicker({ book }: { book: Book | null }) {
 
 const styles = StyleSheet.create({
   picker: { gap: space.s },
-  stage: { height: BOOK_HEIGHT * 1.3, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginBottom: space.s },
 });
