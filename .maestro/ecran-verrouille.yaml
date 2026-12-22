@@ -93,9 +93,14 @@ name: Séance sur l'écran verrouillé
 - assertTrue: ${output.unlocked}
 - launchApp:
     stopApp: false
+# Started again on the home screen: the first achievement is celebrated there.
+- extendedWaitUntil:
+    visible: Succès débloqué
+    timeout: 30000
+- tapOn: Plus tard
 - extendedWaitUntil:
     visible: Mettre en pause
-    timeout: 30000
+    timeout: 10000
 
 # « Terminer » unlocks, then opens the end of session screen.
 - evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
