@@ -23,6 +23,7 @@ import { Section } from '../../shared/ui/Section';
 import { Hero, Label, Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
+import { useTimer } from '../../timer/TimerProvider';
 
 async function loadHome(db: Db) {
   const now = new Date();
@@ -47,6 +48,7 @@ async function loadHome(db: Db) {
 export default function Home() {
   const db = useSQLiteContext();
   const focused = useIsFocused();
+  const { locked } = useTimer();
   const { data, reload } = useQuery(loadHome);
   useReloadOnReturn(reload);
   const { choose, reload: reloadFinish } = useFinish();
@@ -102,10 +104,10 @@ export default function Home() {
       <Section title="Activité">
         <ActivityList activity={data.activity} />
       </Section>
-      {/* Only here, focused and loaded: never over the presentation, a scan or another sheet. */}
+      {/* Only here, focused and loaded: never over the presentation, a scan, another sheet or the lock. */}
       <AchievementSheet
         achievements={data.unlocked}
-        visible={focused && closedFor !== data}
+        visible={focused && !locked && closedFor !== data}
         onTry={(reward) => void tryReward(reward)}
         onLater={() => void celebrate()}
       />

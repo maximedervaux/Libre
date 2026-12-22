@@ -15,17 +15,16 @@ import { unlockPhone } from './lockScreen';
 import { formatElapsed, type Timer } from './timer';
 import { useTimer } from './TimerProvider';
 import { useElapsed } from './useElapsed';
-import { useLocked } from './useLocked';
 
 const nothing = () => undefined;
 
 /**
  * The session over the lock screen. A window of its own: it covers every screen, sheet and alert
- * of the app, and the back button does not close it.
+ * already open, and the back button does not close it. A sheet that opens by itself must wait for
+ * `locked` to be false.
  */
 export function LockedSession() {
-  const { timer } = useTimer();
-  const locked = useLocked(timer !== null);
+  const { timer, locked } = useTimer();
   if (timer === null || !locked) return null;
   return (
     <Modal visible statusBarTranslucent navigationBarTranslucent onRequestClose={nothing}>

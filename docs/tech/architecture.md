@@ -53,6 +53,7 @@ Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dos
 | `ActionReceiver.kt` | « Pause » et « Reprendre », sans ouvrir l'app |
 | `FinishActivity.kt` | « Terminer » : pause, puis ouvre l'app |
 | `OverLock.kt` | l'app par-dessus l'écran verrouillé pendant une séance : cache l'app dès que l'écran s'éteint, événement `onLockChange`, déverrouillage |
+| `ReadingNotificationPackage.kt` | à chaque création de l'activité, la remet derrière le verrouillage |
 | `SessionStore.kt` | `SharedPreferences` : séance affichée et appuis en attente |
 | `Session.kt`, `PendingActions.kt` | logique pure : temps écoulé, effet d'un bouton, file des appuis |
 | `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |

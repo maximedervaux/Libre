@@ -63,6 +63,33 @@ name: Séance sur l'écran verrouillé
     timeout: 15000
 - assertVisible: Mettre en pause
 
+# Unlocked with a finger, not with our button: the session screen goes away too.
+- evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
+- assertTrue: ${output.locked}
+- extendedWaitUntil:
+    visible: Déverrouiller
+    timeout: 15000
+- evalScript: ${output.unlocked = http.get('http://localhost:8123/deverrouiller').ok}
+- assertTrue: ${output.unlocked}
+- extendedWaitUntil:
+    visible: Ajouter un temps
+    timeout: 15000
+- assertNotVisible: Déverrouiller
+
+# Stopped by Android while locked: the app never opens over the lock without its cover.
+- evalScript: ${output.killed = http.get('http://localhost:8123/tuer').ok}
+- assertTrue: ${output.killed}
+- takeScreenshot: verrouille-app-tuee
+- assertNotVisible: Bibliothèque
+- assertNotVisible: Ajouter un temps
+- evalScript: ${output.unlocked = http.get('http://localhost:8123/deverrouiller').ok}
+- assertTrue: ${output.unlocked}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 30000
+
 # « Terminer » unlocks, then opens the end of session screen.
 - evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
 - assertTrue: ${output.locked}
@@ -86,4 +113,5 @@ name: Séance sur l'écran verrouillé
 - waitForAnimationToEnd
 - assertNotVisible: Ajouter un temps
 - takeScreenshot: verrouille-sans-seance
-- evalScript: ${http.get('http://localhost:8123/deverrouiller')}
+- evalScript: ${output.unlocked = http.get('http://localhost:8123/deverrouiller').ok}
+- assertTrue: ${output.unlocked}
