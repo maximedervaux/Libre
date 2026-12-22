@@ -43,7 +43,7 @@ Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notic
 
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
-| 1 | « Lire » (`BookTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx` |
+| 1 | « Lire », ou « Reprendre » avec un repère (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
 | 2 | `createTimerActions` sérialise les actions (`createQueue`) : appuis de la notification d'abord, puis l'action, puis relecture de la base, puis notification. `TimerProvider` lit le minuteur au montage. | `timer/timerActions.ts`, `timer/TimerProvider.tsx` |
 | 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
 | 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
