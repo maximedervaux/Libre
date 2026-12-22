@@ -36,9 +36,16 @@ name: Minuteur, depuis la notification
     timeout: 10000
 
 # The notification: title, running time, buttons.
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
+- waitForAnimationToEnd
+- repeat: # a swipe is lost while the notifications are still closing
+    times: 3
+    while:
+      notVisible: Lecture en cours
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: Lecture en cours
     timeout: 10000
@@ -69,9 +76,16 @@ name: Minuteur, depuis la notification
 - takeScreenshot: minuteur-app-pause
 
 # Resume, then finish: the app opens the end of session screen.
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
+- waitForAnimationToEnd
+- repeat: # a swipe is lost while the notifications are still closing
+    times: 3
+    while:
+      notVisible: En pause · .*
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: En pause · .*
     timeout: 10000
@@ -109,9 +123,16 @@ name: Minuteur, depuis la notification
 - pressKey: Home
 - waitForAnimationToEnd # Android only closes an app that has left the screen
 - killApp
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
+- waitForAnimationToEnd
+- repeat: # a swipe is lost while the notifications are still closing
+    times: 3
+    while:
+      notVisible: Lecture en cours
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: Lecture en cours
     timeout: 10000
@@ -136,11 +157,13 @@ name: Minuteur, depuis la notification
     notVisible: Minutes lues
     timeout: 10000
 
-# Nothing left in the notifications.
+# Nothing left in the notifications, which are really open.
+- waitForAnimationToEnd
 - swipe:
     start: 50%, 0%
     end: 50%, 80%
 - waitForAnimationToEnd
+- assertVisible: Manage|Gérer
 - assertNotVisible: En pause · .*
 - assertNotVisible: Lecture en cours
 - takeScreenshot: minuteur-notification-retiree
