@@ -71,10 +71,10 @@ Le module est décrit dans [architecture.md](architecture.md). Sans lui, `hasLoc
 
 ### Écran verrouillé (Android 8.1 et plus, avec le module natif)
 
-1. Tant qu'un minuteur existe, `useLocked` (dans `TimerProvider`) appelle `showOverLock(true)` : l'activité s'affiche par-dessus le verrouillage.
-2. L'écran s'éteint : `OverLock` pose un cache natif couleur papier, puis envoie `onLockChange`. `locked` devient vrai et `LockedSession` ouvre sa `Modal` au-dessus du cache.
+1. Tant qu'un minuteur existe, `useLocked` (dans `TimerProvider`) appelle `showOverLock(true)` : `OverLock` suit l'écran du téléphone.
+2. L'écran s'éteint : `OverLock` pose un cache natif couleur papier, met l'activité par-dessus le verrouillage, puis envoie `onLockChange`. `locked` devient vrai et `LockedSession` ouvre sa `Modal` au-dessus du cache.
 3. « Terminer » : pause, `unlockPhone()`, puis `/seance` si le téléphone est déverrouillé. Déverrouillé autrement (empreinte, code) : `USER_PRESENT` retire tout.
-4. **Règle de sécurité : le cache d'abord, `setShowWhenLocked(true)` ensuite.** Android garde ce réglage même après avoir tué le processus : `ReadingNotificationPackage` le remet à faux à chaque création de l'activité, avant tout affichage.
+4. **Règle de sécurité : `setShowWhenLocked(true)` seulement quand le cache est posé.** Le mode « Verrouillage » du menu d'alimentation n'éteint pas l'écran : l'écran verrouillé normal s'affiche. Android garde ce réglage même après avoir tué le processus : `ReadingNotificationPackage` le remet à faux à chaque création de l'activité, avant tout affichage.
 5. Une feuille ou une alerte qui s'ouvre seule doit attendre `locked === false` (`useTimer`), sinon elle passerait au-dessus.
 
 Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces actions : `timer.ts` (par le contexte), suppression d'un livre (`BookHeaderActions`), import (`BackupSection`). Renommer le livre de la séance aussi (`modifier.tsx`).
