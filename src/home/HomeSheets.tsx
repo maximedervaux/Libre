@@ -8,6 +8,7 @@ import { markCelebrated } from '../achievements/celebrate';
 import { useFinish } from '../book3d/FinishProvider';
 import { APP } from '../shared/appVersion';
 import { markNewsSeen } from '../whatsNew/news';
+import { useTimer } from '../timer/TimerProvider';
 import { NewsSheet } from '../whatsNew/NewsSheet';
 import { sheetToShow } from './sheets';
 
@@ -16,19 +17,20 @@ type Props = { data: { news: string[]; unlocked: Achievement[] } };
 
 /**
  * What an update brought, then the achievements unlocked. Only on the home screen, focused and
- * loaded: never over the presentation, a scan or another sheet.
+ * loaded: never over the presentation, a scan, another sheet or the lock screen.
  */
 export function HomeSheets({ data }: Props) {
   const { news, unlocked } = data;
   const db = useSQLiteContext();
   const focused = useIsFocused();
+  const { locked } = useTimer();
   const { choose } = useFinish();
   /** The load whose news were closed, and whether their sheet has left the screen. */
   const [newsClosed, setNewsClosed] = useState<{ on: object; gone: boolean }>();
   // The load whose achievements were dealt with: the next one, on the next focus, has none left.
   const [celebratedFor, setCelebratedFor] = useState<object>();
   const sheet = sheetToShow({
-    focused,
+    focused: focused && !locked,
     news: news.length > 0 && !newsClosed,
     // Never beyond this load, whatever iOS says.
     newsLeaving: newsClosed?.on === data && !newsClosed.gone,

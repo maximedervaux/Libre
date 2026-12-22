@@ -43,7 +43,7 @@ Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notic
 
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
-| 1 | « Lire » (`BookTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx` |
+| 1 | « Lire », ou « Reprendre » avec un repère (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
 | 2 | `createTimerActions` sérialise les actions (`createQueue`) : appuis de la notification d'abord, puis l'action, puis relecture de la base, puis notification. `TimerProvider` lit le minuteur au montage. | `timer/timerActions.ts`, `timer/TimerProvider.tsx` |
 | 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
 | 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
@@ -68,6 +68,14 @@ Le module est décrit dans [architecture.md](architecture.md). Sans lui, `hasLoc
 | Après chaque action réussie | `followTimer` : `show` avec le titre et le temps relus en base, ou `hide` sans séance. Une erreur du module est ignorée. | `timer/lockScreenSession.ts` |
 | « Terminer » | Si c'est le dernier appui retenu, `finishing` porte le `startedAt` de la séance. `FinishPressed`, rendu avec les onglets (donc navigateur monté et présentation finie), l'efface et va à `/seance` par `navigate`. Une reprise ou une fin de séance entre-temps l'efface aussi : la lecture continue, aucun écran ne s'ouvre. | `timer/timerActions.ts`, `timer/FinishPressed.tsx` |
 | Premier « Lire » | Le minuteur démarre, puis `askPermissionOnce` demande l'autorisation, une seule fois (réglage `notificationsAsked`). Accordée : `reload()`, car Android a ignoré le premier `show`. Refusée : rien. | `timer/lockScreenSession.ts` |
+
+### Écran verrouillé (Android 8.1 et plus, avec le module natif)
+
+1. Tant qu'un minuteur existe, `useLocked` (dans `TimerProvider`) appelle `showOverLock(true)` : `OverLock` suit l'écran du téléphone.
+2. L'écran s'éteint : `OverLock` pose un cache natif couleur papier, met l'activité par-dessus le verrouillage, puis envoie `onLockChange`. `locked` devient vrai et `LockedSession` ouvre sa `Modal` au-dessus du cache.
+3. « Terminer » : pause, `unlockPhone()`, puis `/seance` si le téléphone est déverrouillé. Déverrouillé autrement (empreinte, code) : `USER_PRESENT` retire tout.
+4. **Règle de sécurité : `setShowWhenLocked(true)` seulement quand le cache est posé.** Le mode « Verrouillage » du menu d'alimentation n'éteint pas l'écran : l'écran verrouillé normal s'affiche. Android garde ce réglage même après avoir tué le processus : `ReadingNotificationPackage` le remet à faux à chaque création de l'activité, avant tout affichage.
+5. Une feuille ou une alerte qui s'ouvre seule doit attendre `locked === false` (`useTimer`), sinon elle passerait au-dessus.
 
 Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces actions : `timer.ts` (par le contexte), suppression d'un livre (`BookHeaderActions`), import (`BackupSection`). Renommer le livre de la séance aussi (`modifier.tsx`).
 

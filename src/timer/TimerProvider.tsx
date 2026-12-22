@@ -3,9 +3,14 @@ import {
   createContext, type ReactNode, useContext, useEffect, useMemo, useState,
 } from 'react';
 import { createTimerActions, type Outcome, type TimerActions } from './timerActions';
+import { useLocked } from './useLocked';
 import { useLockScreen } from './useLockScreen';
 
-type TimerValue = TimerActions & Pick<Outcome, 'timer' | 'finishing'>;
+type TimerValue = TimerActions &
+  Pick<Outcome, 'timer' | 'finishing'> & {
+    /** The phone is locked during a session: only `LockedSession` may show. */
+    locked: boolean;
+  };
 
 const TimerContext = createContext<TimerValue | null>(null);
 
@@ -15,7 +20,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [outcome, setOutcome] = useState<Outcome>({ timer: null, finishing: null });
   const { timer, finishing, failure } = outcome;
   const [actions] = useState(() => createTimerActions(db, setOutcome));
-  const value = useMemo(() => ({ ...actions, timer, finishing }), [actions, timer, finishing]);
+  const locked = useLocked(timer !== null);
+  const value = useMemo(
+    () => ({ ...actions, timer, finishing, locked }),
+    [actions, timer, finishing, locked],
+  );
 
   useEffect(() => void actions.reload(), [actions]);
   useLockScreen(actions.reload);

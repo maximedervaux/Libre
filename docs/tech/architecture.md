@@ -54,6 +54,7 @@ Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dos
 | `ActionReceiver.kt` | « Pause » et « Reprendre », sans ouvrir l'app |
 | `FinishActivity.kt` | « Terminer » : pause, puis ouvre l'app |
 | `OverLock.kt` | l'app par-dessus l'écran verrouillé pendant une séance : cache l'app dès que l'écran s'éteint, événement `onLockChange`, déverrouillage |
+| `ReadingNotificationPackage.kt` | à chaque création de l'activité, la remet derrière le verrouillage |
 | `SessionStore.kt` | `SharedPreferences` : séance affichée et appuis en attente |
 | `Session.kt`, `PendingActions.kt` | logique pure : temps écoulé, effet d'un bouton, file des appuis |
 | `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |
@@ -117,7 +118,7 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/couverture` | `couverture.tsx` | `id?` (livre enregistré), `isbn?`, `titre?` | `push` depuis `/nouveau` (sans `id`) ou `CoverActions` (avec `id`) |
 | `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
 | `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture », ou « Terminer » de la notification (`FinishPressed`) |
-| `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `BookmarkCard` |
+| `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` |
 | `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
 
 Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.

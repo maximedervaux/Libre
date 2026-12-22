@@ -5,6 +5,10 @@ import { onLockChange, showOverLock } from './lockScreen';
 export function useLocked(active: boolean): boolean {
   const [locked, setLocked] = useState(false);
   useEffect(() => onLockChange(setLocked), []);
-  useEffect(() => showOverLock(active), [active]);
+  useEffect(() => {
+    showOverLock(active);
+    // The error screen replaces the session: the app goes back behind the lock.
+    return () => showOverLock(false);
+  }, [active]);
   return active && locked;
 }

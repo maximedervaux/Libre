@@ -86,7 +86,7 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `CameraAccessButton` | caméra refusée : redemander, puis ouvrir les réglages |
 | `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |
 
-Barre de progression : `AchievementPreview`. Remplissage orange (`colors.levels[3]`) sur un voile d'encre (`progressColors.track`), sans contour ni animation. Titre et barre forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 9 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
+Barre de progression : `AchievementPreview`. Remplissage orange brûlé (`colors.levels[4]`) sur un voile d'encre (`progressColors.track`), sans contour ni animation. Titre et barre forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 9 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
 
 Progression d'un livre : `ProgressBar` ([ProgressBar.tsx](../../src/notes/ProgressBar.tsx)), sur la fiche (papier) et dans `BookCard` (aplat). Rempli `ink` sur un voile d'encre, sans contour : un accent se perdrait sur la carte du même accent.
 
