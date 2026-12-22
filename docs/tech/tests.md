@@ -47,7 +47,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 
 ### Parcours Maestro
 
-[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
+[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
 
 ### Contrastes
 

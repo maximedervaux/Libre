@@ -30,3 +30,21 @@ export function onLockScreenAction(listener: () => void): () => void {
   const subscription = readingNotification?.addListener('onAction', listener);
   return () => subscription?.remove();
 }
+
+/** While true, the app stays visible over the lock screen: see `LockedSession`. */
+export function showOverLock(enabled: boolean): void {
+  readingNotification?.showOverLock(enabled);
+}
+
+/** Asks for the code or the finger. False when the reader gives up. */
+export async function unlockPhone(): Promise<boolean> {
+  return (await readingNotification?.unlock()) ?? false;
+}
+
+/** Tells when the phone is locked or unlocked, during a session. Returns how to stop listening. */
+export function onLockChange(listener: (locked: boolean) => void): () => void {
+  const subscription = readingNotification?.addListener('onLockChange', ({ locked }) =>
+    listener(locked),
+  );
+  return () => subscription?.remove();
+}

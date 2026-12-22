@@ -21,9 +21,12 @@ test('sans le module natif (Expo Go, iPhone), rien ne se passe et rien ne casse'
     lockScreen.showLockScreen(session);
     lockScreen.hideLockScreen();
     lockScreen.onLockScreenAction(() => undefined)();
+    lockScreen.showOverLock(true);
+    lockScreen.onLockChange(() => undefined)();
   }).not.toThrow();
   expect(lockScreen.takeLockScreenActions()).toEqual([]);
   await expect(lockScreen.requestLockScreenPermission()).resolves.toBe(false);
+  await expect(lockScreen.unlockPhone()).resolves.toBe(false);
 });
 
 test('avec le module natif, chaque appel lui est transmis', async () => {
@@ -49,6 +52,33 @@ test('avec le module natif, chaque appel lui est transmis', async () => {
   const stop = lockScreen.onLockScreenAction(listener);
   expect(native.addListener).toHaveBeenCalledWith('onAction', listener);
   expect(remove).not.toHaveBeenCalled();
+  stop();
+  expect(remove).toHaveBeenCalledTimes(1);
+});
+
+test('l’écran verrouillé : affichage, déverrouillage et changements passent par le module', async () => {
+  let tell: (change: { locked: boolean }) => void = () => undefined;
+  const remove = jest.fn();
+  const native = {
+    showOverLock: jest.fn(),
+    unlock: async () => true,
+    addListener: jest.fn((_: string, listener: typeof tell) => {
+      tell = listener;
+      return { remove };
+    }),
+  };
+  const lockScreen = load(native);
+
+  lockScreen.showOverLock(true);
+  expect(native.showOverLock).toHaveBeenCalledWith(true);
+  await expect(lockScreen.unlockPhone()).resolves.toBe(true);
+
+  const seen: boolean[] = [];
+  const stop = lockScreen.onLockChange((locked) => seen.push(locked));
+  expect(native.addListener).toHaveBeenCalledWith('onLockChange', expect.any(Function));
+  tell({ locked: true });
+  tell({ locked: false });
+  expect(seen).toEqual([true, false]);
   stop();
   expect(remove).toHaveBeenCalledTimes(1);
 });

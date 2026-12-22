@@ -6,6 +6,10 @@ import subprocess
 ACTIONS = {
     # A swipe from the top of the screen does not always open them.
     "/notifications": "cmd statusbar expand-notifications",
+    # Off, then on again, once really locked.
+    "/verrouiller": "input keyevent KEYCODE_SLEEP; sleep 2; input keyevent KEYCODE_WAKEUP; sleep 1;"
+    " dumpsys activity activities | grep -iq KeyguardShowing=true",
+    "/deverrouiller": "wm dismiss-keyguard",
     # As Android does when it needs memory: only once the app has left the screen, hence the wait.
     "/fermer": "for i in 1 2 3 4 5 6 7 8 9 10; do am kill app.libre; sleep 1;"
     " pidof app.libre > /dev/null || exit 0; done; exit 1",

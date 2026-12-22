@@ -1,0 +1,89 @@
+appId: app.libre
+name: Séance sur l'écran verrouillé
+---
+# Needs .github/telephone.py, which locks the phone and turns its screen on again through adb.
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+      notifications: allow # its window would cover the timer
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+
+# Add a book by hand.
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 15000
+- tapOn: Lire
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+
+# Locked: only the session shows, and the back button does not leave it.
+- evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
+- assertTrue: ${output.locked}
+- extendedWaitUntil:
+    visible: Déverrouiller
+    timeout: 15000
+- assertNotVisible: Ajouter un temps
+- waitForAnimationToEnd
+- takeScreenshot: verrouille-lecture
+- tapOn: Mettre en pause
+- extendedWaitUntil:
+    visible: En pause
+    timeout: 10000
+- takeScreenshot: verrouille-pause
+- back
+- assertVisible: Déverrouiller
+- tapOn: Reprendre la lecture
+- extendedWaitUntil:
+    visible: Lecture en cours
+    timeout: 10000
+
+# Unlocked: back to the app, the session goes on.
+- tapOn: Déverrouiller
+- extendedWaitUntil:
+    visible: Ajouter un temps
+    timeout: 15000
+- assertVisible: Mettre en pause
+
+# « Terminer » unlocks, then opens the end of session screen.
+- evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
+- assertTrue: ${output.locked}
+- extendedWaitUntil:
+    visible: Déverrouiller
+    timeout: 15000
+- tapOn: Terminer la lecture
+- extendedWaitUntil:
+    visible: Minutes lues
+    timeout: 15000
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    notVisible: Minutes lues
+    timeout: 10000
+
+# Without a session, the app stays behind the lock.
+- evalScript: ${output.locked = http.get('http://localhost:8123/verrouiller').ok}
+- assertTrue: ${output.locked}
+- waitForAnimationToEnd
+- assertNotVisible: Ajouter un temps
+- takeScreenshot: verrouille-sans-seance
+- evalScript: ${http.get('http://localhost:8123/deverrouiller')}
