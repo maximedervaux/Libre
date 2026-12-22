@@ -7,8 +7,6 @@ import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
 
 export const HANDLE_WIDTH = 52;
-/** Line height of « Retirer ». */
-export const REMOVE_HEIGHT = 22;
 
 /** Replaces the slide: the list draws again the rows that moved, which then fade in. */
 const FADE = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);

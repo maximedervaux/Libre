@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { BookRow, rowHeight } from '../../books/BookRow';
+import { BookRow } from '../../books/BookRow';
+import { rowHeight } from '../../books/rowHeight';
 import { type Book, listBooks, type Status } from '../../books/books';
 import { filterBooks } from '../../books/search';
 import { space } from '../../shared/theme';
@@ -12,6 +13,7 @@ import { Pill } from '../../shared/ui/Pill';
 import { Screen } from '../../shared/ui/Screen';
 import { Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
+import { useTypeface } from '../../shared/useTypeface';
 
 const FILTERS: { label: string; status: Status | null }[] = [
   { label: 'Tous', status: null },
@@ -26,7 +28,7 @@ export default function Library() {
   const [status, setStatus] = useState<Status | null>(null);
   const found = useMemo(() => filterBooks(books ?? [], query, status), [books, query, status]);
 
-  const height = rowHeight(useWindowDimensions().fontScale);
+  const height = rowHeight(useTypeface(), useWindowDimensions().fontScale);
   const renderBook = useCallback(
     ({ item }: { item: Book }) => (
       <BookRow
@@ -95,7 +97,7 @@ export default function Library() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           books && (
-            <Empty>
+            <Empty mascot={books.length === 0}>
               {books.length === 0
                 ? 'Il n’y a rien ici. C’est voulu.'
                 : 'Aucun livre ne correspond.'}

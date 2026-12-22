@@ -3,7 +3,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useRef } from 'react';
 import { Alert } from 'react-native';
 import { Onboarding } from '../onboarding/Onboarding';
-import { setSetting } from '../shared/settings';
+import { APP } from '../shared/appVersion';
+import { completeOnboarding } from '../whatsNew/news';
 
 /**
  * The presentation. On the first launch the tabs replace themselves with it, so it is alone in
@@ -17,7 +18,7 @@ export default function Welcome() {
     if (leaving.current) return;
     leaving.current = true;
     try {
-      await setSetting(db, 'onboarded', '1');
+      await completeOnboarding(db, APP);
     } catch {
       // Both buttons work again. After a success they stay locked while the screen goes away.
       leaving.current = false;

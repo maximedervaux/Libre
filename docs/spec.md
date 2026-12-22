@@ -94,6 +94,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - **Genres** : nombre de livres terminés par genre, le plus lu en premier.
 - **Succès** et **finitions** du livre 3D, en aperçu ; chacun ouvre son propre écran (section 11).
 - **Sauvegarde** : exporter et importer ses données.
+- **Affichage** : la case « Police adaptée à la dyslexie » (section 14).
 - « Revoir la présentation » rouvre l'écran d'accueil du premier lancement (section 10).
 
 ### 9. Sauvegarde
@@ -162,6 +163,27 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
   - Sans séance, l'app reste derrière le verrouillage. Depuis une autre app, seule la notification est visible. À partir d'Android 8.1.
 - **Android seulement** dans la v1.1. Sur iPhone, une Live Activity viendra dans un second temps. En attendant, rien ne change sur iPhone.
 
+## Version 1.2
+
+« Reprendre » (section 5), l'activité courte (section 1), l'export en un seul bouton (section 9) et l'écran de séance (section 13) sont décrits plus haut.
+
+### 14. Police adaptée à la dyslexie
+- **Dans le Profil**, une case à cocher, « Police adaptée à la dyslexie », passe toute l'app dans une police plus lisible, comme sur une liseuse : tout de suite, sans redémarrer, et dès le premier écran aux lancements suivants. Par défaut : la police habituelle.
+- **La police** est OpenDyslexic (licence libre SIL OFL), livrée avec l'app : aucun téléchargement. Ses lettres gardent la hauteur habituelle ; plus larges et plus espacées, elles demandent plus de place, et les écrans s'y adaptent sans couper de mot.
+- Restent dans la police du téléphone : ce que le système affiche lui-même (alertes, calendrier, notification du minuteur).
+- Si la police ne se charge pas, l'app marche avec la police habituelle.
+- Le choix reste sur le téléphone et n'est pas dans la sauvegarde.
+
+### 15. Nouveautés après une mise à jour
+- Au premier passage sur l'accueil après une mise à jour, une petite feuille monte du bas de l'écran et présente les changements en quatre ou cinq lignes courtes, avec un bouton « Compris ».
+- Une seule fois par version. Jamais à la première installation, ni par-dessus la présentation. Si un succès est aussi à célébrer, sa feuille vient après.
+- Une version sans nouveautés écrites n'affiche rien. Les textes sont dans l'app : aucune requête.
+- Une nouveauté propre à une plateforme n'est annoncée que sur celle-ci.
+
+### 16. Mascotte
+- Le corgi de l'icône apparaît quand il n'y a encore aucun livre, sur l'accueil et dans la bibliothèque, et dans la feuille des nouveautés. Nulle part ailleurs : il reste une surprise.
+- Il est décoratif : un lecteur d'écran l'ignore.
+
 ## Charte graphique
 
 - **Base liseuse** : fond crème type papier, texte encre presque noir, police à empattements pour les titres et les textes, beaucoup d'espace. La base reste calme.
@@ -200,9 +222,6 @@ Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres
 ## Hors périmètre v1
 
 - **IA (plus tard)** : recommandations « Que lire ensuite ? » avec la propre clé API de l'utilisateur (Anthropic, Gemini, OpenAI), puis aide à la compréhension d'un livre. Les recommandations ont été codées puis retirées de la v1 le 20/12/2026 ; le code et leur spec sont gardés sur la branche `ia`.
-- **Police pour la dyslexie (plus tard)** : dans le Profil, une case à cocher qui passe l'app dans une police plus lisible, comme sur une liseuse. (Idée de Maxime, 22/12/2026)
-- **Nouveautés après une mise à jour (plus tard)** : une petite feuille qui monte du bas de l'écran et présente les changements de la nouvelle version. (Idée de Maxime, 22/12/2026)
-- **Mascotte dans l'app (plus tard)** : montrer le corgi de l'icône à un ou plusieurs endroits de l'app, à choisir. (Idée de Maxime, 22/12/2026)
 - **Synchronisation automatique (plus tard)** : via Google Drive ou un serveur, à choisir. Un serveur reviendrait sur le principe « aucun compte, aucun serveur ».
 - Boutons du minuteur sur l'écran verrouillé : sur Android dans la v1.1 (section 13), sur iPhone plus tard.
 - Lecture d'EPUB ou de PDF, compte, statistiques au-delà de l'accueil et du Profil, rappels, mode sombre.

@@ -7,6 +7,8 @@ export type SettingKey =
   | 'finishEdge'
   | 'finishRibbon'
   | 'progressMode'
+  | 'dyslexicFont'
+  | 'newsSeen'
   | 'notificationsAsked'
   | 'lockScreenPresses';
 

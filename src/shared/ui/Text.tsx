@@ -1,9 +1,12 @@
-import { Text as RNText, type TextProps, StyleSheet } from 'react-native';
+import { Text as RNText, type TextProps, type TextStyle, StyleSheet } from 'react-native';
 import { colors, fonts } from '../theme';
+import { dress } from '../typeface';
+import { useTypeface } from '../useTypeface';
 
-function make(style: object) {
+/** Every text of the app, in the font chosen in the profile. */
+function make(style: TextStyle) {
   return function Styled({ style: extra, ...props }: TextProps) {
-    return <RNText {...props} style={[style, extra]} />;
+    return <RNText {...props} style={dress(useTypeface(), style, extra)} />;
   };
 }
 

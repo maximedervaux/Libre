@@ -6,6 +6,7 @@ import Animated, {
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accents, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
+import { useTypeface } from '../shared/useTypeface';
 import { PageDemo } from './demos/PageDemo';
 import { bookBox, type Stage } from './layout';
 import { OnboardingBook } from './OnboardingBook';
@@ -22,6 +23,7 @@ type Props = { onFinish: (next: 'scan' | 'home') => void };
 /** Five full pages and one book. « Passer » jumps to the last page, which holds the two ways out. */
 export function Onboarding({ onFinish }: Props) {
   const { width, fontScale } = useWindowDimensions();
+  const typeface = useTypeface();
   // Behind the system bars, on every Android too.
   const { height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
@@ -77,7 +79,7 @@ export function Onboarding({ onFinish }: Props) {
               fontScale={fontScale}
               hidden={index !== current}
               // The last page has no « Passer »: its text needs the room.
-              top={insets.top + (index < LAST ? skipHeight(fontScale) : space.s)}
+              top={insets.top + (index < LAST ? skipHeight(typeface, fontScale) : space.s)}
               bottom={insets.bottom + DOTS_HEIGHT}
               onStage={(next) => measure(index, next)}
               demo={stage && <PageDemo {...{ demo, fade, reduced, index, stage, width }} />}

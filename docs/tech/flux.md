@@ -88,7 +88,7 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`ResumeCard`, carte beurre « Reprendre » qui lance le minuteur ; `BookmarkCard`, sans action, pendant la séance ou pour un livre terminé) et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
 
 6. Progression (`ProgressBar`) : sous le repère, pour les livres en cours qui ont un nombre de pages et une note avec une page ; sinon rien. Fiche : `getProgress` dans `loadPage`. Accueil : `listCurrentBooks` la déduit du repère et de `book.pages`, et ne relit la base que si le repère n'a qu'un chapitre. Relue au focus, comme le repère.
-7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
+7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
 
 Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
 
@@ -107,7 +107,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 | Écran | Chargement | Contenu |
 |---|---|---|
 | Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
-| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Mes données » (`BackupSection`) |
+| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Affichage » (police, voir 13), « Mes données » (`BackupSection`) |
 
 - Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
 - `listCurrentBooks` : livres « en cours », le dernier lu ou annoté d'abord, avec leur repère.
@@ -144,7 +144,7 @@ Import (« Importer une sauvegarde ») :
 |---|---|---|
 | 1 | `TabsLayout` lit `onboarded` (`useQuery`). Sans réponse : `null` (papier). Sans le réglage : `<Redirect href="/bienvenue" />`. Un lien profond vers un autre écran saute cette étape (voir [architecture.md](architecture.md)). | `app/(tabs)/_layout.tsx` |
 | 2 | `/bienvenue` : cinq pages plein écran en défilement horizontal paginé (`pages.ts`), un livre 3D commun, une démo par page (voir « La présentation » dans [ui.md](ui.md)). « Passer » (pages 1 à 4) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
-| 3 | « Scanner mon premier livre » et « Plus tard » : `setSetting('onboarded', '1')`, puis `dismissTo('/')`, puis `push('/scan')` pour le scan. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
+| 3 | « Scanner mon premier livre » et « Plus tard » : `completeOnboarding` (réglage `onboarded`, et la première fois `newsSeen` : voir 12), puis `dismissTo('/')`, puis `push('/scan')` pour le scan. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
 | 4 | Échec de l'écriture : verrou levé, alerte « La présentation n'a pas pu se fermer. », le réglage n'est pas posé. | idem |
 | 5 | Le Profil : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène au Profil. | `app/(tabs)/profil.tsx` |
 
@@ -153,7 +153,7 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 ## 10. Succès : calculer, puis célébrer
 
 1. L'Accueil lit `newlyUnlocked(db, now)` dans `loadHome` : `computeUnlocked` moins `celebrated`, dans l'ordre du catalogue.
-2. `AchievementSheet` (`Modal` transparent) s'ouvre seulement si l'Accueil a le focus (`useIsFocused`) et que les données sont lues. Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
+2. `AchievementSheet` s'ouvre seulement si l'Accueil a le focus (`useIsFocused`), que les données sont lues et qu'aucune feuille de nouveautés n'est là (`HomeSheets`, voir 12). Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
 3. « Plus tard » et le retour Android : `markCelebrated(db, ids)` (union avec l'existant, ordre du catalogue ; un succès perdu puis regagné n'est pas montré deux fois). « Essayer » : `choose` la récompense du premier succès (voir 11), puis célèbre. Un échec d'écriture donne une alerte et la feuille reviendra.
 4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` juste après `restoreBackup`, onglets encore verrouillés. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
 5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue avec sa condition en gris, seulement si rien n'est débloqué. « Tout voir » ouvre `/succes`.
@@ -171,3 +171,16 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 - `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
 - `FinishPicker` (`/finitions`) : `FinishPreview` à 240 pt, puis deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
 - `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.
+
+## 12. Nouveautés après une mise à jour
+
+1. `loadHome` lit `unseenNews(db, APP)` ([news.ts](../../src/whatsNew/news.ts)). `APP` ([appVersion.ts](../../src/shared/appVersion.ts)) : version de `app.json` (`expo-constants`) et système. Rien si `onboarded` manque (première installation), si `newsSeen` est déjà cette version, ou si `RELEASES` n'a pas d'entrée pour elle. Une ligne avec `os` n'est montrée que sur ce système.
+2. `HomeSheets` ([HomeSheets.tsx](../../src/home/HomeSheets.tsx)) tient les deux feuilles de l'accueil ; `sheetToShow` choisit : nouveautés, puis succès, jamais ensemble. Sur iOS, la seconde attend que la première soit partie (`onGone`).
+3. « Compris » ou le retour Android : `markNewsSeen`. Un échec d'écriture est ignoré : la feuille reviendra au lancement suivant.
+4. Fin de la première présentation : `completeOnboarding` pose `newsSeen` avant `onboarded`. « Revoir la présentation » n'y touche pas.
+
+**À chaque version** : changer `version` et `versionCode` dans `app.json` (et `version` dans `package.json`), puis écrire ses quatre ou cinq lignes dans `RELEASES`, ou rien s'il n'y a rien à dire. Adapter la condition de [apres.yaml](../../.maestro/mise-a-jour/apres.yaml).
+
+## 13. Changer de police
+
+`Checkbox` du Profil → `toggle` de `useTypefaceChoice` → `createTypefaceChoice` : la police est chargée d'abord, puis tout l'écran change, puis `dyslexicFont` est écrit (`createChoice`, comme la progression). Police illisible ou écriture refusée : retour à l'état d'avant, et une alerte. Plusieurs appuis pendant le chargement : le dernier décide. Voir [ui.md](ui.md) pour le dessin.

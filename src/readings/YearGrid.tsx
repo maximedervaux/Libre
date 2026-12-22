@@ -6,6 +6,7 @@ import {
 import { formatDate, formatMinutes } from '../shared/dates';
 import { colors, space } from '../shared/theme';
 import { Label, Muted } from '../shared/ui/Text';
+import { useTypeface } from '../shared/useTypeface';
 import { type Day, monthLabels, yearGrid } from './stats';
 
 const CELL = 12;
@@ -21,10 +22,11 @@ export function YearGrid({ minutes, today }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const { fontScale } = useWindowDimensions();
+  const { width } = useTypeface();
   const weeks = useMemo(() => yearGrid(minutes, today), [minutes, today]);
   const months = useMemo(
-    () => monthLabels(weeks, Math.ceil((MONTH_WIDTH * fontScale) / PITCH)),
-    [weeks, fontScale],
+    () => monthLabels(weeks, Math.ceil((MONTH_WIDTH * width * fontScale) / PITCH)),
+    [weeks, width, fontScale],
   );
   const days = weeks.flat();
   const daysRead = days.filter((day) => day !== null && day.minutes > 0).length;

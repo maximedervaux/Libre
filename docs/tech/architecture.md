@@ -25,19 +25,20 @@ Règles :
 | `achievements/` | Succès calculés, célébration, aperçu | `catalog` (`ACHIEVEMENTS`), `compute` (`computeUnlocked`), `celebrate` (`newlyUnlocked`, `markCelebrated`, `markAllCelebrated`), `preview` (`previewAchievements`), `AchievementSheet`, `AchievementPreview`, `AchievementList`, `AchievementItem` |
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
 | `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
-| `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
-| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues` |
+| `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Front`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
+| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues`, `rowHeight` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
-| `home/` | Accueil : livres en cours, activité | `activity`, `cardLabel`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList` |
+| `home/` | Accueil : livres en cours, activité, feuilles | `activity`, `cardLabel`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList`, `HomeSheets`, `sheets` (`sheetToShow`) |
 | `notes/` | Notes, repère et progression | `notes`, `progress`, `progressMode`, `useProgressMode`, `NoteInputs`, `NoteList`, `Bookmark`, `ProgressBar` |
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses` et `timing` (démos, fonctions pures), `layout`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `OnboardingBook`, `PagerControls`, `demos/*` |
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow` |
 | `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid` |
-| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
+| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme`, `choice` (`createChoice`), `typeface`, `typefaceChoice`, `useTypeface`, `dyslexicFont`, `appVersion` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
 | `timer/` | Minuteur et fin de séance | `timer`, `timerActions` (file des actions), `session`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` ; notification : `lockScreen` (accès au module natif), `lockScreenSession`, `applyLockScreenActions`, `useLockScreen`, `FinishPressed` ; écran verrouillé : `LockedSession`, `useLocked` |
+| `whatsNew/` | Nouveautés d'une mise à jour | `news` (`RELEASES`, `unseenNews`, `completeOnboarding`), `NewsSheet` |
 
 ## Dossier `modules/`
 
@@ -76,14 +77,16 @@ Seul [src/timer/lockScreen.ts](../../src/timer/lockScreen.ts) importe ce module.
 ```
 GestureHandlerRootView
 └─ SQLiteProvider databaseName="libre.db" onInit={migrate}
-   └─ TimerProvider               (un seul minuteur, visible partout)
-      └─ FinishProvider           (finition portée par tous les livres 3D)
-         └─ ProgressModeProvider  (progression en pages ou en pourcentage)
-            └─ Stack              (en-tête papier, sans ombre, police serif)
-               ├─ (tabs)          (headerShown: false)
-               ├─ bienvenue       (headerShown: false)
-               ├─ succes, finitions (titre d'en-tête)
-               └─ temps           (presentation: 'formSheet', hauteur du contenu)
+   └─ TypefaceProvider               (police de toute l'app ; ne rend rien avant de la connaître)
+      └─ TimerProvider               (un seul minuteur, visible partout)
+         └─ FinishProvider           (finition portée par tous les livres 3D)
+            └─ ProgressModeProvider  (progression en pages ou en pourcentage)
+               ├─ Stack              (en-tête papier, sans ombre, police choisie)
+               │  ├─ (tabs)          (headerShown: false)
+               │  ├─ bienvenue       (headerShown: false)
+               │  ├─ succes, finitions (titre d'en-tête)
+               │  └─ temps           (presentation: 'formSheet', hauteur du contenu)
+               └─ LockedSession      (la séance par-dessus l'écran verrouillé)
 ```
 
 Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
@@ -130,7 +133,9 @@ Choix de navigation :
 ```mermaid
 graph TD
   app[app/ écrans] --> books & readings & notes & ranking & home & profile & backup & timer & genres
-  app --> book3d & achievements & onboarding
+  app --> book3d & achievements & onboarding & whatsNew
+  home --> achievements & whatsNew
+  whatsNew --> shared
   achievements --> shared
   onboarding --> shared & book3d & achievements & home & timer
   book3d --> achievements
@@ -164,6 +169,7 @@ Points à connaître :
 | minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload`, `latest`, et `finishing`, `endOpened` pour `FinishPressed` |
 | verrou des onglets | [tabLock](../../src/shared/tabLock.ts) | `useTabLock(locked)` |
 | finition | [FinishProvider](../../src/book3d/FinishProvider.tsx) | `useFinish()` : `finish`, `unlocked`, `choose`, `reload` |
+| police | [TypefaceProvider](../../src/shared/useTypeface.tsx) | `useTypeface()` : le `Typeface` en cours ; `useTypefaceChoice()` : `dyslexic`, `toggle`, pour le Profil |
 | affichage de la progression | [ProgressModeProvider](../../src/notes/useProgressMode.tsx) | `useProgressMode()` : `mode` (`null` avant la première lecture), `toggle`, `accessibility` |
 
 Pas d'autre état global : chaque écran relit la base à chaque focus avec `useQuery` (voir [conventions.md](conventions.md)).

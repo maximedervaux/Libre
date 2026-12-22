@@ -1,0 +1,57 @@
+import { openTestDb } from '../test/openTestDb';
+import type { Db } from '../shared/db';
+import { getSetting, setSetting } from '../shared/settings';
+import { completeOnboarding, markNewsSeen, newsOf, unseenNews } from './news';
+
+const phone = { version: '1.2.0', os: 'android' };
+
+let db: Db;
+beforeEach(async () => {
+  db = await openTestDb();
+});
+
+test('venu de la 1.1.0, qui ne connaît pas ce réglage : les nouveautés, une seule fois', async () => {
+  await setSetting(db, 'onboarded', '1');
+  expect(await unseenNews(db, phone)).toEqual(newsOf(phone));
+  await markNewsSeen(db, phone);
+  expect(await unseenNews(db, phone)).toEqual([]);
+});
+
+test('première installation : rien, ni au premier lancement ni après', async () => {
+  expect(await unseenNews(db, phone)).toEqual([]);
+  await completeOnboarding(db, phone);
+  expect(await getSetting(db, 'onboarded')).toBe('1');
+  expect(await unseenNews(db, phone)).toEqual([]);
+});
+
+test('revoir la présentation ne fait pas perdre des nouveautés pas encore vues', async () => {
+  await setSetting(db, 'onboarded', '1');
+  await completeOnboarding(db, phone);
+  expect(await unseenNews(db, phone)).toEqual(newsOf(phone));
+});
+
+test('nouveautés vues dans une autre version : celles de la version installée se montrent', async () => {
+  await setSetting(db, 'onboarded', '1');
+  await setSetting(db, 'newsSeen', '1.1.0');
+  expect(await unseenNews(db, phone)).toEqual(newsOf(phone));
+});
+
+test.each(['1.1.0', '9.9.9', 'toString', null])('version %s, sans nouveautés écrites : rien', async (version) => {
+  await setSetting(db, 'onboarded', '1');
+  expect(await unseenNews(db, { ...phone, version })).toEqual([]);
+});
+
+test('l’écran verrouillé n’est annoncé que sur Android', () => {
+  const locked = (os: string) => newsOf({ version: '1.2.0', os }).filter((line) => /verrouillé/.test(line));
+  expect(locked('android')).toHaveLength(1);
+  expect(locked('ios')).toEqual([]);
+});
+
+test('la 1.2 tient en quatre ou cinq lignes courtes', () => {
+  for (const os of ['android', 'ios']) {
+    const lines = newsOf({ version: '1.2.0', os });
+    expect(lines.length).toBeGreaterThanOrEqual(4);
+    expect(lines.length).toBeLessThanOrEqual(5);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(80);
+  }
+});

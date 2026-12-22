@@ -6,6 +6,7 @@ import type { BookDriver } from './Book3D';
 import { Edge } from './Edge';
 import { faceTransform, type Face } from './faceTransform';
 import type { Finish } from './finish';
+import { Front } from './Front';
 import { Endpaper, FirstPage } from './Inside';
 import { RIBBON_HANG, SlidingRibbon } from './Ribbon';
 
@@ -72,39 +73,6 @@ export function BookFace(props: Props) {
   );
 }
 
-// The title stands in for the cover while the image is missing, then fades out: its dark
-// background would draw an outline around a light cover.
-function Front({ coverUri, coverLoaded, title, author, height, driver, onRatio }: Props) {
-  // The book of a demo wears its short title large, whatever the reader's font size.
-  const size = height * (driver ? 0.17 : 0.08);
-  return (
-    <>
-      {!coverLoaded && (
-        <View style={[styles.typographic, { padding: height / 15 }]}>
-          <Body
-            numberOfLines={5}
-            allowFontScaling={!driver}
-            style={[styles.onInk, { fontSize: size, lineHeight: size * 1.25 }]}
-          >
-            {title}
-          </Body>
-          <Body numberOfLines={2} style={[styles.onInk, { fontSize: height * 0.05, lineHeight: height * 0.07 }]}>
-            {author}
-          </Body>
-        </View>
-      )}
-      {coverUri && (
-        <Image
-          source={{ uri: coverUri }}
-          fadeDuration={0}
-          onLoad={({ nativeEvent: { source } }) => onRatio(source.width / source.height)}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-    </>
-  );
-}
-
 function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Props) {
   return (
     <View style={styles.binding}>
@@ -135,8 +103,6 @@ function Binding({ face, coverUri, coverLoaded, title, height, thickness }: Prop
 
 const styles = StyleSheet.create({
   face: { position: 'absolute', overflow: 'hidden' },
-  typographic: { flex: 1, justifyContent: 'space-between', backgroundColor: colors.ink },
-  onInk: { color: colors.paper },
   binding: { flex: 1, backgroundColor: colors.ink },
   // A 65 % ink veil: the image at 35 % over the ink, without an extra layer.
   veiled: { opacity: 0.35 },

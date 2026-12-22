@@ -2,9 +2,25 @@ appId: app.libre
 name: Mise à jour, tout est encore là
 ---
 - launchApp
+# What the update brought comes first. ANCIENNE is the version updated from (mise-a-jour.sh): the
+# same version again has nothing to tell, and a later one will need its own condition here.
+- runFlow:
+    when:
+      true: ${ANCIENNE == "1.1.0"}
+    commands:
+      - extendedWaitUntil:
+          visible: Nouveautés
+          timeout: 60000
+      - assertVisible: .*écran verrouillé.*
+      - assertNotVisible: Succès débloqué
+      - waitForAnimationToEnd
+      - takeScreenshot: nouveautes
+      - tapOn: Compris
+# Then the achievement, on its own sheet.
 - extendedWaitUntil:
     visible: Succès débloqué
     timeout: 60000
+- assertNotVisible: Nouveautés
 - tapOn: Plus tard
 - extendedWaitUntil:
     visible: Mettre en pause
@@ -27,3 +43,11 @@ name: Mise à jour, tout est encore là
 - extendedWaitUntil:
     visible: Page 142
     timeout: 10000
+# The next launch goes straight to the home screen: the news were for once.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 60000
+- waitForAnimationToEnd
+- assertNotVisible: Nouveautés

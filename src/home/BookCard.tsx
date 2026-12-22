@@ -15,6 +15,7 @@ import { type Accent, colors, space } from '../shared/theme';
 import { Card } from '../shared/ui/Card';
 import { Cover } from '../shared/ui/Cover';
 import { Body, Muted } from '../shared/ui/Text';
+import { useTypeface } from '../shared/useTypeface';
 import { CardTimer } from '../timer/BookTimer';
 import type { CurrentBook } from './activity';
 import { cardLabel } from './cardLabel';
@@ -46,9 +47,10 @@ export function BookCard(props: Props) {
   const reduced = useReducedMotion();
   const { finish } = useFinish();
   const { accessibility } = useProgressMode();
-  // With a large system font, the text goes under the cover instead of being squeezed.
+  // With a large system font, or a wide one, the text goes under the cover instead of being squeezed.
   const { fontScale } = useWindowDimensions();
-  const stacked = COVER_WIDTH + TEXT_WIDTH * fontScale + 3 * space.m > width;
+  const typeface = useTypeface();
+  const stacked = COVER_WIDTH + TEXT_WIDTH * typeface.width * fontScale + 3 * space.m > width;
   const turn = useAnimatedStyle(() => {
     if (reduced || !turns) return {};
     const progress = clamp((scroll.get() - stop) / interval, -1, 1);

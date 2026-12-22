@@ -1,3 +1,5 @@
+import { DYSLEXIC, USUAL } from '../shared/typeface';
+import { dyslexicWidth } from '../test/openDyslexic';
 import { PAGES } from './pages';
 import { COMPACT, fitText, NORMAL } from './textFit';
 
@@ -11,12 +13,12 @@ const widthOf = (text: string, size: number) =>
   ([...text].reduce((sum, letter) => sum + (GEORGIA[letter] ?? 1000), 0) / 1000) * 1.11 * size;
 
 /** Word by word, as a phone does. */
-function wrap(text: string, size: number, width: number): number {
+function wrap(text: string, size: number, width: number, measure = widthOf): number {
   let lines = 1;
   let current = '';
   for (const word of text.split(' ')) {
     const next = current === '' ? word : `${current} ${word}`;
-    if (widthOf(next, size) <= width) current = next;
+    if (measure(next, size) <= width) current = next;
     else {
       lines += 1;
       current = word;
@@ -37,7 +39,7 @@ test.each([
 ])('%s : tout le texte de la page 5 se voit à la police normale', (_, width, screen, above, below) => {
   const height = screen - above - 8 - below - 44;
   const minStage = screen * 0.15;
-  const { title, sizes } = fitText(last, { width, height, minStage, fontScale: 1, buttons: BUTTONS });
+  const { title, sizes } = fitText(last, { width, height, minStage, fontScale: 1, typeface: USUAL, buttons: BUTTONS });
   const inner = width - 48;
   // The title also shrinks until « chez vous. » fits in the width.
   const titleSize = Math.min(title, inner / widthOf('chez vous.', 1));
@@ -52,7 +54,7 @@ test.each([
 
 test('quand la place ne manque pas, rien ne rétrécit', () => {
   for (const page of PAGES) {
-    const fit = fitText(page, { width: 608, height: 1200, minStage: 127, fontScale: 1, buttons: [] });
+    const fit = fitText(page, { width: 608, height: 1200, minStage: 127, fontScale: 1, typeface: USUAL, buttons: [] });
     // « Débloquez. » is the only word too long for the largest size.
     expect(fit).toEqual({ title: page.title.includes('Débloquez') ? 89 : 96, sizes: NORMAL });
   }
@@ -61,18 +63,39 @@ test('quand la place ne manque pas, rien ne rétrécit', () => {
 test.each([320, 360, 390, 412, 600, 800])('%i de large : aucun mot du titre n’est coupé', (width) => {
   for (const page of PAGES.filter(({ titleLines }) => titleLines === 2)) {
     for (const fontScale of [1, 1.3, 1.5, 2]) {
-      const { title } = fitText(page, { width, height: 760, minStage: 127, fontScale, buttons: [] });
+      const room = { width, height: 760, minStage: 127, fontScale, buttons: [] };
+      const { title } = fitText(page, { ...room, typeface: USUAL });
+      const dyslexic = fitText(page, { ...room, typeface: DYSLEXIC }).title * DYSLEXIC.size;
       const drawn = fontScale > 1.3 ? title * fontScale : title;
       for (const word of page.title.split(' ')) {
         expect(widthOf(word, drawn)).toBeLessThanOrEqual(Math.min(width, 560) - 48);
+        expect(dyslexicWidth(word, fontScale > 1.3 ? dyslexic * fontScale : dyslexic))
+          .toBeLessThanOrEqual(Math.min(width, 560) - 48);
       }
     }
   }
 });
 
 test('sur un écran court, la grande police garde un titre lisible ; au-delà de 130 %, le texte défile', () => {
-  const room = { width: 320, height: 444, minStage: 85, buttons: BUTTONS };
+  const room = { width: 320, height: 444, minStage: 85, typeface: USUAL, buttons: BUTTONS };
   expect(fitText(last, { ...room, fontScale: 1.3 })).toEqual({ title: 28, sizes: COMPACT });
   // Drawn twice as large by the phone: 95, where « chez » and « vous. » still fit.
   expect(fitText(last, { ...room, fontScale: 2 })).toEqual({ title: 47.5, sizes: NORMAL });
+});
+
+test('police adaptée : sur un écran courant, tout le texte de la page 5 se voit', () => {
+  const inner = 390 - 48;
+  const height = 844 - 47 - 8 - 34 - 44;
+  const minStage = 844 * 0.15;
+  const { title, sizes } = fitText(last, {
+    width: 390, height, minStage, fontScale: 1, typeface: DYSLEXIC, buttons: BUTTONS,
+  });
+  const measure = (text: string, size: number) => dyslexicWidth(text, size * DYSLEXIC.size);
+  const block = (text: string, size: number) =>
+    wrap(text, size, inner, measure) * size * DYSLEXIC.size * 1.82 + sizes.gap;
+  const text = 8 + 2 * title * DYSLEXIC.size * 1.82
+    + block(last.line, sizes.line.fontSize) + block(last.aside!, sizes.aside.fontSize);
+  const scan = wrap(BUTTONS[0]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * 1.82 + 2;
+  expect(text + 16 + Math.max(44, scan) + 8 + 44 + minStage).toBeLessThanOrEqual(height);
+  expect(title).toBeGreaterThanOrEqual(28);
 });

@@ -3,10 +3,11 @@ import { AccessibilityInfo, type FlatList, StyleSheet, useWindowDimensions } fro
 import { Gesture } from 'react-native-gesture-handler';
 import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
 import { scheduleOnRN } from 'react-native-worklets';
-import { rowHeight } from '../books/BookRow';
+import { rowHeight } from '../books/rowHeight';
 import type { Book } from '../books/books';
 import { space } from '../shared/theme';
-import { HANDLE_WIDTH, RankingRow, REMOVE_HEIGHT } from './RankingRow';
+import { useTypeface } from '../shared/useTypeface';
+import { HANDLE_WIDTH, RankingRow } from './RankingRow';
 
 type Props = {
   /** Another array replaces the order on screen: reading again after a failure brings it back. */
@@ -58,7 +59,7 @@ export function RankingList({
     [move],
   );
 
-  const height = rowHeight(useWindowDimensions().fontScale, onRemove ? REMOVE_HEIGHT : 0);
+  const height = rowHeight(useTypeface(), useWindowDimensions().fontScale, onRemove !== undefined);
   const count = items.length;
   const renderBook = useCallback(
     ({ item, index }: { item: Book; index: number }) => (

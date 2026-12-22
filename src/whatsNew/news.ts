@@ -1,0 +1,47 @@
+import type { Db } from '../shared/db';
+import { getSetting, setSetting } from '../shared/settings';
+
+export type App = { version: string | null; os: string };
+type News = { line: string; os?: 'android' | 'ios' };
+
+/**
+ * What each version brings, in a few short lines. A version left out shows nothing. Only the last
+ * one is ever shown: older ones can be removed.
+ */
+const RELEASES: { version: string; news: News[] }[] = [
+  {
+    version: '1.2.0',
+    news: [
+      { line: 'Touchez « Reprendre » : la lecture repart de votre repère.' },
+      { line: 'La séance s’affiche en grand sur l’écran verrouillé.', os: 'android' },
+      { line: 'Une police adaptée à la dyslexie, à cocher dans le Profil.' },
+      { line: 'Une activité plus courte sur l’accueil.' },
+      { line: 'Un seul bouton pour exporter vos données.' },
+    ],
+  },
+];
+
+/** Never announces what this phone does not have. */
+export function newsOf({ version, os }: App): string[] {
+  const news = RELEASES.find((release) => release.version === version)?.news ?? [];
+  return news.filter((item) => item.os === undefined || item.os === os).map(({ line }) => line);
+}
+
+/** Empty when there is nothing to show: seen already, nothing written, or a first installation. */
+export async function unseenNews(db: Db, app: App): Promise<string[]> {
+  const [onboarded, seen] = await Promise.all([
+    getSetting(db, 'onboarded'), getSetting(db, 'newsSeen'),
+  ]);
+  return onboarded === null || seen === app.version ? [] : newsOf(app);
+}
+
+export async function markNewsSeen(db: Db, { version }: App): Promise<void> {
+  await setSetting(db, 'newsSeen', version);
+}
+
+/** The end of the presentation. The first time, there is no older version to compare with. */
+export async function completeOnboarding(db: Db, app: App): Promise<void> {
+  // In this order: stopped in between, the presentation comes back.
+  if ((await getSetting(db, 'onboarded')) === null) await markNewsSeen(db, app);
+  await setSetting(db, 'onboarded', '1');
+}
