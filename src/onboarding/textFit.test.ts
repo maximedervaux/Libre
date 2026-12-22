@@ -53,17 +53,18 @@ test.each([
 test('quand la place ne manque pas, rien ne rétrécit', () => {
   for (const page of PAGES) {
     const fit = fitText(page, { width: 608, height: 1200, minStage: 127, fontScale: 1, buttons: [] });
-    expect(fit).toEqual({ title: 96, sizes: NORMAL });
+    // « Débloquez. » is the only word too long for the largest size.
+    expect(fit).toEqual({ title: page.title.includes('Débloquez') ? 89 : 96, sizes: NORMAL });
   }
 });
 
-test.each([320, 360, 390, 412])('%i de large : aucun mot du titre n’est coupé', (width) => {
+test.each([320, 360, 390, 412, 600, 800])('%i de large : aucun mot du titre n’est coupé', (width) => {
   for (const page of PAGES.filter(({ titleLines }) => titleLines === 2)) {
     for (const fontScale of [1, 1.3, 1.5, 2]) {
       const { title } = fitText(page, { width, height: 760, minStage: 127, fontScale, buttons: [] });
       const drawn = fontScale > 1.3 ? title * fontScale : title;
       for (const word of page.title.split(' ')) {
-        expect(widthOf(word, drawn)).toBeLessThanOrEqual(width - 48);
+        expect(widthOf(word, drawn)).toBeLessThanOrEqual(Math.min(width, 560) - 48);
       }
     }
   }

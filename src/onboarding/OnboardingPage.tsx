@@ -4,7 +4,7 @@ import { accents } from '../shared/theme';
 import { Body, Hero } from '../shared/ui/Text';
 import type { Stage } from './layout';
 import type { Page } from './pages';
-import { BUTTONS_GAP, BUTTONS_TOP, fitText, LARGE_TEXT, NORMAL, TEXT_MARGIN } from './textFit';
+import { BUTTONS_GAP, BUTTONS_TOP, fitText, LARGE_TEXT, NORMAL, TEXT_MARGIN, WIDEST } from './textFit';
 
 type Props = {
   page: Page;
@@ -72,8 +72,6 @@ export function OnboardingPage(props: Props) {
     </View>
   );
 }
-
-const WIDEST = 560;
 
 const styles = StyleSheet.create({
   stage: { flexGrow: 1, flexShrink: 0 },

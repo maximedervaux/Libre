@@ -6,6 +6,8 @@ export const BUTTONS_GAP = 8;
 export const BUTTONS_TOP = 16;
 /** On each side of the text. */
 export const TEXT_MARGIN = 24;
+/** The text stops there on a tablet, its margins included. */
+export const WIDEST = 560;
 
 const LARGEST = 96;
 /** Under this size, the smaller texts shrink too, to leave the title some room. */
@@ -62,7 +64,7 @@ export type TextFit = { title: number; sizes: Sizes };
  * matters on short screens; elsewhere the width of the title decides (`adjustsFontSizeToFit`).
  */
 export function fitText(page: Page, { width, height, minStage, fontScale, buttons }: Room): TextFit {
-  const inner = width - 2 * TEXT_MARGIN;
+  const inner = Math.min(width, WIDEST) - 2 * TEXT_MARGIN;
   const widest = widestTitle(page, inner);
   if (fontScale > LARGE_TEXT) return { title: Math.min(LARGEST, widest / fontScale), sizes: NORMAL };
   const left = height - minStage - buttonsHeight(buttons, inner, fontScale);
