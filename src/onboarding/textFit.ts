@@ -47,6 +47,13 @@ function buttonsHeight(labels: readonly string[], width: number, scale: number):
   }, 0);
 }
 
+/** On two lines, Android would rather cut a word than shrink it: the longest must fit on its own. */
+function widestTitle({ title, titleLines }: Page, width: number): number {
+  if (titleLines === 1) return LARGEST;
+  const longest = Math.max(...title.split(' ').map((word) => word.length));
+  return Math.min(LARGEST, Math.floor(width / (longest * LETTER)));
+}
+
 type Room = { width: number; height: number; minStage: number; fontScale: number; buttons: readonly string[] };
 export type TextFit = { title: number; sizes: Sizes };
 
@@ -55,12 +62,13 @@ export type TextFit = { title: number; sizes: Sizes };
  * matters on short screens; elsewhere the width of the title decides (`adjustsFontSizeToFit`).
  */
 export function fitText(page: Page, { width, height, minStage, fontScale, buttons }: Room): TextFit {
-  if (fontScale > LARGE_TEXT) return { title: LARGEST, sizes: NORMAL };
   const inner = width - 2 * TEXT_MARGIN;
+  const widest = widestTitle(page, inner);
+  if (fontScale > LARGE_TEXT) return { title: Math.min(LARGEST, widest / fontScale), sizes: NORMAL };
   const left = height - minStage - buttonsHeight(buttons, inner, fontScale);
   const titleWith = (sizes: Sizes) =>
     Math.floor((left - textHeight(page, sizes, inner, fontScale)) / (page.titleLines * LEADING));
   const usual = titleWith(NORMAL);
-  if (usual >= SMALL) return { title: Math.min(LARGEST, usual), sizes: NORMAL };
-  return { title: Math.min(LARGEST, Math.max(SMALLEST, titleWith(COMPACT))), sizes: COMPACT };
+  if (usual >= SMALL) return { title: Math.min(widest, usual), sizes: NORMAL };
+  return { title: Math.min(widest, Math.max(SMALLEST, titleWith(COMPACT))), sizes: COMPACT };
 }

@@ -14,6 +14,10 @@ name: Progression, en pages puis en pourcentage
 # Add a book of 380 pages by hand, being read.
 - tapOn: Bibliothèque
 - tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
 - tapOn: Saisir à la main
 - tapOn: Titre
 - inputText: Candide
