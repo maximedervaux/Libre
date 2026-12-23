@@ -33,6 +33,12 @@ name: Mise à jour, ancienne version remplie
 - extendedWaitUntil:
     visible: Lire
     timeout: 10000
+# A session left running, as when the phone updates the app at night. Before the note: with a
+# bookmark, « Lire » has another name in later versions.
+- tapOn: Lire
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
 - scrollUntilVisible:
     element: Ajouter une note
 - tapOn: Ajouter une note
@@ -44,13 +50,5 @@ name: Mise à jour, ancienne version remplie
 - tapOn: Enregistrer
 - extendedWaitUntil:
     visible: Page 142
-    timeout: 10000
-# A session left running, as when the phone updates the app at night.
-- scrollUntilVisible:
-    element: Lire
-    direction: UP
-- tapOn: Lire
-- extendedWaitUntil:
-    visible: Mettre en pause
     timeout: 10000
 - stopApp

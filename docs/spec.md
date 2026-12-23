@@ -34,9 +34,9 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ## Fonctionnalités
 
 ### 1. Accueil
-- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
+- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » (« Reprendre » s'il y a un repère) qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
 - **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche.
-- **Activité récente** : les dix dernières actions (livre ajouté, temps de lecture ajouté, note écrite, livre terminé, livre classé). Toucher une ligne ouvre le livre.
+- **Activité récente** : les trois dernières actions (livre ajouté, temps de lecture ajouté, note écrite, livre terminé, livre classé). « Voir plus » montre les dix dernières, « Voir moins » revient à trois. Toucher une ligne ouvre le livre.
 
 ### 2. Bibliothèque
 - Tous les livres, avec couverture, titre et auteur ; le dernier ajouté en premier.
@@ -63,6 +63,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - En haut à droite, deux icônes rondes : modifier et supprimer.
 - Changer l'état du livre.
 - Une action principale, « Lire », et une secondaire, « Ajouter un temps ».
+  - Avec un repère, « Lire » devient une carte **« Reprendre »** : elle montre où l'on en est, et la toucher lance le minuteur. Pour un livre terminé, « Lire » reste, avec le repère en dessous.
   - **« Lire »** lance le minuteur : pause, reprise, terminer, ou annuler sans rien enregistrer, après confirmation.
   - **« Ajouter un temps »** ouvre un panneau : une durée (15, 30, 45, 60 min ou libre), un jour (aujourd'hui, hier ou un autre jour passé), « Enregistrer ».
 - On dit « ajouter un temps », jamais « noter » : « note » est réservé aux notes écrites.
@@ -75,7 +76,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 6. Notes et repère
 - Plusieurs notes par livre : ajouter, modifier, supprimer.
 - Une note contient quelques mots, une page, un chapitre, ou les trois. Au moins un des trois est rempli. Le chapitre est un texte libre (« 12 » ou « La plage »).
-- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche sur la fiche, juste sous « Lire », et sur l'accueil, pour reprendre facilement après une pause.
+- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche sur la fiche, dans « Reprendre » ou sous le minuteur, et sur l'accueil, pour reprendre facilement après une pause.
 
 ### 7. Classement
 - Seuls les livres terminés se classent. Pas d'étoiles.
@@ -96,7 +97,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - « Revoir la présentation » rouvre l'écran d'accueil du premier lancement (section 10).
 
 ### 9. Sauvegarde
-- Exporter toutes les données dans un fichier JSON via la feuille de partage du téléphone. Sur Android, on peut aussi l'enregistrer dans un dossier du téléphone.
+- Exporter toutes les données dans un fichier JSON, avec un seul bouton, « Exporter mes données ». Sur iPhone, il ouvre la feuille de partage. Sur Android, l'app demande d'abord où mettre le fichier : dans un dossier du téléphone, ou dans une autre app.
 - Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
 - Les couvertures ne sont pas dans le fichier. Sur le même téléphone, celles déjà téléchargées et celles prises en photo sont conservées ; les autres sont téléchargées peu à peu, et ouvrir un livre rattrape celles qui manquent.
 
@@ -156,6 +157,9 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 - « Terminer » met la séance en pause, puis ouvre l'écran de fin habituel (durée modifiable, où l'on s'est arrêté) une fois le téléphone déverrouillé. Annuler une séance se fait toujours dans l'app.
 - Pause, reprise, fin ou annulation dans l'app mettent la notification à jour ou la retirent.
 - La première fois que l'on lance le minuteur, Android demande l'autorisation d'afficher des notifications. Si elle est refusée, le minuteur marche comme avant, sans notification.
+- **Écran de séance (v1.2)** : si Libre est à l'écran quand on verrouille le téléphone, rallumer l'écran montre la séance en grand, sans déverrouiller : le livre en 3D, le titre, le temps, et trois boutons, pause (ou reprise), terminer et « Déverrouiller ». Rien d'autre de l'app n'est visible ni accessible.
+  - « Terminer » met en pause, demande de déverrouiller, puis ouvre l'écran de fin. Si l'on renonce à déverrouiller, la séance reste en pause.
+  - Sans séance, l'app reste derrière le verrouillage. Depuis une autre app, seule la notification est visible. À partir d'Android 8.1.
 - **Android seulement** dans la v1.1. Sur iPhone, une Live Activity viendra dans un second temps. En attendant, rien ne change sur iPhone.
 
 ## Charte graphique
@@ -198,6 +202,7 @@ Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres
 - **IA (plus tard)** : recommandations « Que lire ensuite ? » avec la propre clé API de l'utilisateur (Anthropic, Gemini, OpenAI), puis aide à la compréhension d'un livre. Les recommandations ont été codées puis retirées de la v1 le 20/12/2026 ; le code et leur spec sont gardés sur la branche `ia`.
 - **Police pour la dyslexie (plus tard)** : dans le Profil, une case à cocher qui passe l'app dans une police plus lisible, comme sur une liseuse. (Idée de Maxime, 22/12/2026)
 - **Nouveautés après une mise à jour (plus tard)** : une petite feuille qui monte du bas de l'écran et présente les changements de la nouvelle version. (Idée de Maxime, 22/12/2026)
+- **Mascotte dans l'app (plus tard)** : montrer le corgi de l'icône à un ou plusieurs endroits de l'app, à choisir. (Idée de Maxime, 22/12/2026)
 - **Synchronisation automatique (plus tard)** : via Google Drive ou un serveur, à choisir. Un serveur reviendrait sur le principe « aucun compte, aucun serveur ».
 - Boutons du minuteur sur l'écran verrouillé : sur Android dans la v1.1 (section 13), sur iPhone plus tard.
 - Lecture d'EPUB ou de PDF, compte, statistiques au-delà de l'accueil et du Profil, rappels, mode sombre.

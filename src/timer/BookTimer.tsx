@@ -1,55 +1,44 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert } from 'react-native';
+import { BookmarkCard, ResumeCard } from '../notes/Bookmark';
+import type { Note } from '../notes/notes';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { TimerControls } from './TimerControls';
 import { useTimer } from './TimerProvider';
+import { useStartReading } from './useStartReading';
 
 type Props = {
   bookId: string;
-  /** Already on a coloured card: the controls without a card of their own. */
-  inCard?: boolean;
+  /** Where the reader stopped: « Reprendre » instead of « Lire ». */
+  bookmark: Note | null;
 };
 
-/** "Lire", or the timer once this book is being read. */
-export function BookTimer({ bookId, inCard }: Props) {
+/** On the book's page. A finished book is read again from its start: « Lire », and its bookmark. */
+export function BookTimer({ bookId, bookmark, finished }: Props & { finished: boolean }) {
   const { timer } = useTimer();
-  if (timer?.bookId !== bookId) return <ReadButton bookId={bookId} />;
-  if (inCard) return <TimerControls timer={timer} />;
+  const { starting, read } = useStartReading(bookId);
+  const reading = timer?.bookId === bookId;
+  if (bookmark && !reading && !finished) {
+    return <ResumeCard note={bookmark} disabled={starting} onPress={read} />;
+  }
   return (
-    <Card tone="peach">
-      <TimerControls timer={timer} />
-    </Card>
+    <>
+      {reading ? (
+        <Card tone="peach">
+          <TimerControls timer={timer} />
+        </Card>
+      ) : (
+        <Button label="Lire" tone="filled" icon="play" disabled={starting} onPress={read} />
+      )}
+      {bookmark && <BookmarkCard note={bookmark} />}
+    </>
   );
 }
 
-function ReadButton({ bookId }: { bookId: string }) {
-  const { timer, start } = useTimer();
-  const [starting, setStarting] = useState(false);
-
-  async function read() {
-    if (timer) {
-      const other = timer.bookId;
-      Alert.alert('Une lecture est déjà en cours.', undefined, [
-        { text: 'Fermer', style: 'cancel' },
-        {
-          text: 'Voir cette lecture',
-          onPress: () => router.push({ pathname: '/livre/[id]', params: { id: other } }),
-        },
-      ]);
-      return;
-    }
-    setStarting(true);
-    try {
-      await start(bookId);
-    } catch {
-      Alert.alert('Le minuteur n’a pas pu démarrer.');
-    }
-    setStarting(false);
-  }
-
-  return (
-    <Button label="Lire" tone="filled" icon="play" disabled={starting} onPress={() => void read()} />
-  );
+/** On a coloured card that already shows the bookmark: only the button, or the controls. */
+export function CardTimer({ bookId, bookmark }: Props) {
+  const { timer } = useTimer();
+  const { starting, read } = useStartReading(bookId);
+  if (timer?.bookId === bookId) return <TimerControls timer={timer} />;
+  const label = bookmark ? 'Reprendre' : 'Lire';
+  return <Button label={label} tone="filled" icon="play" disabled={starting} onPress={read} />;
 }

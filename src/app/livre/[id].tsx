@@ -6,7 +6,6 @@ import { getBook, setStatus, type Status } from '../../books/books';
 import { BookHeaderActions } from '../../books/BookHeaderActions';
 import { BookStage } from '../../books/BookStage';
 import { StatusPicker } from '../../books/StatusPicker';
-import { BookmarkCard } from '../../notes/Bookmark';
 import { NoteList } from '../../notes/NoteList';
 import { getBookmark, listNotes } from '../../notes/notes';
 import { getProgress } from '../../notes/progress';
@@ -75,15 +74,10 @@ export default function BookPage() {
             onChange={(status) => void save(() => changeStatus(status))}
           />
           <View style={styles.actions}>
-            <BookTimer bookId={id} />
+            <BookTimer bookId={id} bookmark={data.bookmark} finished={book.status === 'finished'} />
+            {book.status === 'reading' && <ProgressBar progress={data.progress} />}
             <AddTimeButton bookId={id} />
           </View>
-          {data.bookmark && (
-            <View style={styles.actions}>
-              <BookmarkCard note={data.bookmark} />
-              {book.status === 'reading' && <ProgressBar progress={data.progress} />}
-            </View>
-          )}
           <NoteList bookId={id} notes={data.notes} />
           <ReadingHistory
             readings={data.readings}

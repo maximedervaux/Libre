@@ -59,6 +59,20 @@ name: Du livre ajouté au livre classé
     visible: Page 142
     timeout: 10000
 
+# « Reprendre » starts the timer again.
+- scrollUntilVisible:
+    element: Reprendre
+    direction: UP
+- tapOn: Reprendre
+- extendedWaitUntil:
+    visible: Mettre en pause
+    timeout: 10000
+- tapOn: Annuler la lecture
+- tapOn: Annuler
+- extendedWaitUntil:
+    visible: Reprendre
+    timeout: 10000
+
 # Finish the book, then rank it.
 - scrollUntilVisible:
     element: Terminé

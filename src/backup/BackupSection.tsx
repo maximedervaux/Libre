@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
 import { reloadCovers } from '../books/covers';
@@ -15,6 +15,7 @@ import { useLeaveGuard } from '../shared/useLeaveGuard';
 import { useOnce } from '../shared/useOnce';
 import { getTimer } from '../timer/timer';
 import { useTimer } from '../timer/TimerProvider';
+import { chooseDestination } from './chooseDestination';
 import { type Backup, createBackup } from './createBackup';
 import { saveToFolder, writeToCache } from './exportFile';
 import { parseBackup } from './parseBackup';
@@ -57,7 +58,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     return JSON.stringify(await createBackup(db, now));
   }
 
-  async function exportAll() {
+  async function send() {
     const now = new Date();
     const file = await writeToCache(await backupText(now), fileName(now), now);
     await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
@@ -67,6 +68,12 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     const now = new Date();
     const saved = await saveToFolder(() => backupText(now), fileName(now));
     if (saved) Alert.alert('Sauvegarde enregistrée.');
+  }
+
+  async function exportAll() {
+    const destination = await chooseDestination();
+    if (destination === 'phone') await saveOnPhone();
+    if (destination === 'app') await send();
   }
 
   async function isTimerSet() {
@@ -115,16 +122,6 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))
         }
       />
-      {/* The share sheet of Android may have no app that keeps a file. */}
-      {Platform.OS === 'android' && (
-        <Button
-          label="Enregistrer sur le téléphone"
-          disabled={busy}
-          onPress={() =>
-            void once(saveOnPhone, () => Alert.alert('La sauvegarde n’a pas pu être enregistrée.'))
-          }
-        />
-      )}
       <Muted>Les couvertures ne sont pas dans le fichier ; vos photos restent sur ce téléphone.</Muted>
       <Button
         label="Importer une sauvegarde"
