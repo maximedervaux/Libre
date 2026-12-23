@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef } from 'react';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { formatMinutes } from '../shared/dates';
 import { fonts, space } from '../shared/theme';
 import { IconButton } from '../shared/ui/IconButton';
 import { Body } from '../shared/ui/Text';
-import { elapsed, formatElapsed, type Timer } from './timer';
+import { formatElapsed, type Timer } from './timer';
 import { useTimer } from './TimerProvider';
+import { useElapsed } from './useElapsed';
 
 const MIN_WIDTH = 96;
 
@@ -79,22 +80,7 @@ export function TimerControls({ timer, title }: Props) {
 
 /** Holds the tick, so that nothing else renders every second. */
 function Elapsed({ timer }: { timer: Timer }) {
-  const [now, setNow] = useState(() => new Date());
-  const running = timer.runningSince !== null;
-
-  useEffect(() => {
-    if (!running) return;
-    const tick = () => setNow(new Date());
-    const interval = setInterval(tick, 1000);
-    // The interval sleeps while the phone is locked: catch up at once on return.
-    const subscription = AppState.addEventListener('change', tick);
-    return () => {
-      clearInterval(interval);
-      subscription.remove();
-    };
-  }, [running]);
-
-  const ms = elapsed(timer, now);
+  const ms = useElapsed(timer);
   return (
     <Body
       numberOfLines={1}

@@ -37,7 +37,7 @@ Règles :
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
-| `timer/` | Minuteur et fin de séance | `timer`, `timerActions` (file des actions), `session`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` ; notification : `lockScreen` (accès au module natif), `lockScreenSession`, `applyLockScreenActions`, `useLockScreen`, `FinishPressed` |
+| `timer/` | Minuteur et fin de séance | `timer`, `timerActions` (file des actions), `session`, `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm` ; notification : `lockScreen` (accès au module natif), `lockScreenSession`, `applyLockScreenActions`, `useLockScreen`, `FinishPressed` ; écran verrouillé : `LockedSession`, `useLocked` |
 
 ## Dossier `modules/`
 
@@ -52,6 +52,8 @@ Code natif du projet, en modules Expo locaux. L'autolinking les trouve seul (dos
 | `ReadingNotification.kt` | canal « Minuteur de lecture » et notification, boutons compris |
 | `ActionReceiver.kt` | « Pause » et « Reprendre », sans ouvrir l'app |
 | `FinishActivity.kt` | « Terminer » : pause, puis ouvre l'app |
+| `OverLock.kt` | l'app par-dessus l'écran verrouillé pendant une séance : cache l'app dès que l'écran s'éteint, événement `onLockChange`, déverrouillage |
+| `ReadingNotificationPackage.kt` | à chaque création de l'activité, la remet derrière le verrouillage |
 | `SessionStore.kt` | `SharedPreferences` : séance affichée et appuis en attente |
 | `Session.kt`, `PendingActions.kt` | logique pure : temps écoulé, effet d'un bouton, file des appuis |
 | `index.ts` | types de l'interface et `requireOptionalNativeModule` : `null` sans le module |

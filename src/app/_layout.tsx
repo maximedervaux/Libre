@@ -9,6 +9,7 @@ import { colors, fonts } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { Screen } from '../shared/ui/Screen';
 import { Body, Muted } from '../shared/ui/Text';
+import { LockedSession } from '../timer/LockedSession';
 import { TimerProvider } from '../timer/TimerProvider';
 
 /** Dark icons on paper. Without it, a real Android build shows them white; Expo Go hides that. */
@@ -61,6 +62,7 @@ export default function RootLayout() {
                   }}
                 />
               </Stack>
+              <LockedSession />
             </ProgressModeProvider>
           </FinishProvider>
         </TimerProvider>
