@@ -1,0 +1,2 @@
+# Exports from other apps: kept byte for byte.
+src/test/import/*.csv -text

@@ -3,13 +3,15 @@ import { disk, File, resetDisk } from '../test/memoryFileSystem';
 import { openTestDb } from '../test/openTestDb';
 import { addBook, deleteBook, getBook } from './books';
 import { deleteCover } from './coverFiles';
-import { ensureCover } from './covers';
+import { attempt, ensureCover } from './covers';
 
 jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));
-jest.mock('./lookup', () => ({ bnfCover: async () => undefined }));
+const mockBnf = jest.fn(async (): Promise<string | undefined> => undefined);
+jest.mock('./lookup', () => ({ bnfCover: () => mockBnf() }));
 
 const id = '9782070360024';
 const webFile = `file:///document/covers/${id}-web.jpg`;
+const draft = `file:///cache/covers/${id}.jpg`;
 const download = File.downloadFileAsync;
 let db: Db;
 
@@ -101,9 +103,57 @@ test('n’écrit ni n’efface jamais un fichier <id>.jpg, qui vient d’ailleur
   const book = await bookOf();
   await ensureCover(db, book);
   await ensureCover(db, book);
-  const written = download.mock.calls.map(([, file]) => file.uri);
-  expect(written).toEqual([webFile, webFile]);
-  expect(disk.get(others)).toBe('other');
+  expect([...disk]).toEqual([[others, 'other'], [webFile, 'downloaded']]);
+});
+
+test('télécharge à part, et ne range l’image qu’une fois complète', async () => {
+  let during: string[] = [];
+  download.mockImplementationOnce(async (_url, file) => {
+    disk.set(file.uri, 'partial');
+    during = [...disk.keys()];
+    await Promise.resolve();
+    disk.set(file.uri, 'downloaded');
+  });
+  expect(await ensureCover(db, await bookOf())).toBe(true);
+  expect(during).toEqual([draft]);
+  expect([...disk]).toEqual([[webFile, 'downloaded']]);
+});
+
+test('téléchargement coupé : le morceau est effacé, une image déjà rangée reste', async () => {
+  disk.set(webFile, 'old');
+  download.mockImplementationOnce(async (_url, file) => {
+    disk.set(file.uri, 'partial');
+    throw new Error('connection reset');
+  });
+  expect(await ensureCover(db, await bookOf())).toBe(false);
+  expect([...disk]).toEqual([[webFile, 'old']]);
+});
+
+test('une image restée d’un livre supprimé est remplacée', async () => {
+  disk.set(webFile, 'old');
+  const move = jest.spyOn(File.prototype, 'move');
+  expect(await ensureCover(db, await bookOf())).toBe(true);
+  expect(move.mock.calls.map(([, options]) => options)).toEqual([{ overwrite: true }]); // refused otherwise
+  expect([...disk]).toEqual([[webFile, 'downloaded']]);
+});
+
+const BNF = 'https://catalogue.bnf.fr/couverture';
+test.each([
+  ['BnF hors ligne', 429, 'Unable to resolve host', 'refused'],
+  ['BnF sans image', 429, 'status 500', 'refused'],
+  ['BnF hors ligne après un 403', 403, 'Unable to resolve host', 'forbidden'],
+  ['BnF qui refuse à son tour', 403, 'status 429', 'refused'],
+  ['image absente, puis BnF hors ligne', 404, 'Unable to resolve host', 'unreachable'],
+])('le plus grave des deux échecs est rendu : %s', async (_name, status, second, outcome) => {
+  mockBnf.mockResolvedValueOnce(BNF);
+  download.mockRejectedValueOnce(new Error(`status ${status}`)).mockRejectedValueOnce(new Error(second));
+  expect(await attempt(db, await bookOf())).toBe(outcome);
+});
+
+test('un refus d’Open Library n’empêche pas de prendre l’image de la BnF', async () => {
+  mockBnf.mockResolvedValueOnce(BNF);
+  download.mockRejectedValueOnce(new Error('status 429'));
+  expect(await attempt(db, await bookOf())).toBe('saved');
 });
 
 test('effacer une couverture absente ne lève rien ; présente, son fichier part', () => {

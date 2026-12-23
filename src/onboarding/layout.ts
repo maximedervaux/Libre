@@ -1,46 +1,50 @@
-import { LAST } from './pages';
+import { lineOf, type Typeface } from '../shared/typeface';
 
-/** Where a page leaves room for its demo, from the top of the screen. */
-export type Stage = { y: number; height: number };
-/** Where the book stands on a page. */
+/** Where the book stands in its stage. */
 export type Box = { center: number; height: number };
 
 const MARGIN = 16;
 const TALLEST = 360;
-/** Share of the stage kept under the book: the timer, the achievement. */
-const STRIP = [0, 0, 0.26, 0.34, 0];
+
 /**
- * How far the book reaches from its centre during its demo, against its height: measured on the
- * drawing, the nearest edges being the largest (layout.test.ts). The scan frame needs more.
+ * The two scenes of the book. How far it reaches from its centre during its demo, against its
+ * height: measured on the drawing, the nearest edges being the largest (layout.test.ts). `width`
+ * is for a book open, or turning on itself; `strip`, the share of the stage kept under it.
  */
-const ABOVE = [0.88, 0.75, 0.62, 0.66, 0.93];
-const BELOW = [0.58, 0.75, 0.54, 0.62, 0.61];
-/** Its width against its height: open, or turning on itself. */
-const WIDTH = [1.42, 0.9, 0.9, 0.9, 1.42];
-const LEAN = 0.35;
+const REACH = {
+  arrive: { above: 0.88, below: 0.58, width: 1.42, strip: 0 },
+  unlock: { above: 0.66, below: 0.62, width: 0.9, strip: 0.34 },
+} as const;
+export type Scene = keyof typeof REACH;
 
-/** The page nearest to where the pager is. */
-export function pageAt(scroll: number, width: number): number {
-  'worklet';
-  if (width <= 0) return 0;
-  return Math.min(LAST, Math.max(0, Math.round(scroll / width)));
+export function stripHeight(scene: Scene, stage: number): number {
+  return stage * REACH[scene].strip;
 }
 
-/** The book leans while a finger moves from one page to the next, and only then. */
-export function swing(scroll: number, width: number): number {
-  'worklet';
-  if (width <= 0) return 0;
-  return LEAN * Math.abs(Math.sin((Math.PI * scroll) / width));
+export function bookBox(scene: Scene, stage: number, width: number): Box {
+  const { above, below, width: across } = REACH[scene];
+  const room = stage - stripHeight(scene, stage);
+  const reach = above + below;
+  const height = Math.min(TALLEST, (width - 2 * MARGIN) / across, room / reach);
+  return { center: (room * above) / reach, height };
 }
 
-export function stripHeight(page: number, stage: number): number {
-  return stage * (STRIP[page] ?? 0);
+/** The book found by the scan. In the public domain, and its cover is drawn by the app. */
+export const BOOK = { title: 'Candide', author: 'Voltaire' } as const;
+/** Width of a cover against its height. */
+export const COVER_RATIO = 2 / 3;
+
+/** The sheet of the book found, and the sizes of its texts. */
+export function sheetLayout(stage: number, width: number) {
+  const height = Math.min(stage * 0.86, (width - 56) * 0.58, 280);
+  return { height, width: height / 0.58, padding: height * 0.09, title: height * 0.165, author: height * 0.09 };
 }
 
-export function bookBox({ y, height }: Stage, page: number, width: number): Box {
-  const room = height - stripHeight(page, height);
-  const above = ABOVE[page] ?? 1;
-  const reach = above + (BELOW[page] ?? 1);
-  const widest = (width - 2 * MARGIN) / (WIDTH[page] ?? 1);
-  return { center: y + (room * above) / reach, height: Math.min(TALLEST, widest, room / reach) };
+/** The timer as large as the page allows, and the bars of the week under it. */
+export function timerLayout(stage: number, width: number, typeface: Typeface) {
+  const leading = lineOf(typeface, 1, 1.25);
+  // Five characters of a fixed-width font, 0.6 of its size each.
+  const size = Math.min((width - 48) / 3, (stage * 0.56) / leading, 220);
+  const line = size * leading;
+  return { size, line, gap: stage * 0.05, chart: Math.min(stage * 0.34, line * 0.95) };
 }

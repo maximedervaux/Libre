@@ -5,7 +5,8 @@ import { disk, File, resetDisk } from '../test/memoryFileSystem';
 import { openTestDb } from '../test/openTestDb';
 import { addBook, deleteBook, getBook } from './books';
 import { coverUri, deleteCover } from './coverFiles';
-import { ensureCover, reloadCovers } from './covers';
+import { ensureCover } from './covers';
+import { reloadCovers } from './reloadCovers';
 import { removePhoto, restorePhotos, savePhoto } from './photos';
 
 jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));

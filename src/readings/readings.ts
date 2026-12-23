@@ -23,7 +23,7 @@ export async function insertReading(
     bookId, date, minutes, now.toISOString(),
   );
   await db.runAsync(
-    "UPDATE books SET status = 'reading' WHERE id = ? AND status = 'toRead'", bookId,
+    "UPDATE books SET status = 'reading' WHERE id = ? AND status IN ('toRead', 'abandoned')", bookId,
   );
 }
 

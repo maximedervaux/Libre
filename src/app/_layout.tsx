@@ -1,8 +1,10 @@
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
+import { useEffect } from 'react';
 import { Platform, StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FinishProvider } from '../book3d/FinishProvider';
+import { resumeCovers } from '../books/reloadCovers';
 import { ProgressModeProvider } from '../notes/useProgressMode';
 import { migrate } from '../shared/migrations';
 import { colors, fonts } from '../shared/theme';
@@ -54,6 +56,9 @@ const HEADER_SIZE = Platform.select({ ios: 17, default: 20 });
 
 function Screens() {
   const { dyslexic, size } = useTypeface();
+  const db = useSQLiteContext();
+  // In the background: no screen waits for it.
+  useEffect(() => void resumeCovers(db), [db]);
   return (
     <Stack
       screenOptions={{
@@ -73,6 +78,7 @@ function Screens() {
       <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
       <Stack.Screen name="succes" options={{ title: 'Succès' }} />
       <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
+      <Stack.Screen name="importer" options={{ title: 'Importer' }} />
       <Stack.Screen
         name="temps"
         options={{

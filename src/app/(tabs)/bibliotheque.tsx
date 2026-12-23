@@ -20,6 +20,7 @@ const FILTERS: { label: string; status: Status | null }[] = [
   { label: 'À lire', status: 'toRead' },
   { label: 'En cours', status: 'reading' },
   { label: 'Terminés', status: 'finished' },
+  { label: 'Abandonnés', status: 'abandoned' },
 ];
 
 export default function Library() {

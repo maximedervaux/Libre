@@ -7,7 +7,7 @@ import type { Backup } from './createBackup';
 
 type BackupBook = Backup['books'][number];
 
-const VERSION = 2;
+const VERSION = 3;
 
 function check(valid: boolean): asserts valid {
   if (!valid) throw new Error('Ce fichier n’est pas une sauvegarde Libre valide.');
@@ -35,8 +35,12 @@ function parseOptionalTime(value: unknown): string | null {
   return value === null ? null : parseTime(value);
 }
 
-function parseStatus(value: unknown): Status {
-  check(value === 'toRead' || value === 'reading' || value === 'finished');
+/** The v1 and the v2 did not know « abandoned ». */
+function parseStatus(value: unknown, version: number): Status {
+  check(
+    value === 'toRead' || value === 'reading' || value === 'finished' ||
+    (value === 'abandoned' && version >= 3),
+  );
   return value;
 }
 
@@ -91,7 +95,7 @@ function parseBook(value: unknown, version: number): BackupBook {
     title: parseText(value.title),
     author: parseText(value.author),
     genre: parseOptionalText(value.genre),
-    status: parseStatus(value.status),
+    status: parseStatus(value.status, version),
     addedAt: parseTime(value.addedAt),
     finishedAt: parseOptionalTime(value.finishedAt),
     overallRank: parseRank(value.overallRank),
@@ -103,7 +107,8 @@ function parseBook(value: unknown, version: number): BackupBook {
   };
   check(isBookId(book.id) && book.title !== '');
   const finished = book.status === 'finished';
-  check(finished === (book.finishedAt !== null));
+  // Since the v3, the end of a finished book may be unknown.
+  check(finished ? version >= 3 || book.finishedAt !== null : book.finishedAt === null);
   check(finished || (book.overallRank ?? book.genreRank ?? book.rankedAt) === null);
   check(book.genreRank === null || book.genre !== null);
   return book;
@@ -125,7 +130,7 @@ export function parseBackup(text: string): Backup {
   if (version > VERSION) {
     throw new Error('Cette sauvegarde vient d’une version plus récente de Libre.');
   }
-  check(version === 1 || version === VERSION);
+  check(version === 1 || version === 2 || version === VERSION);
   const exportedAt = parseTime(file.exportedAt);
   const books = parseList(file.books, (book) => parseBook(book, version));
   checkUnique(books.map((book) => book.id));

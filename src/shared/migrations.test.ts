@@ -1,67 +1,10 @@
 import { addBook } from '../books/books';
+import { columns, dump, openV1, openV12, reopen, spy, version } from '../test/oldDatabases';
 import { openEmptyDb, openTestDb } from '../test/openTestDb';
 import type { Db } from './db';
 import { migrate } from './migrations';
 
-/** The schema shipped with the v1 (commit ae14c9c): frozen, whatever `SCHEMA` becomes. */
-const V1 = `
-CREATE TABLE books (
-  id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, genre TEXT,
-  status TEXT NOT NULL CHECK (status IN ('toRead', 'reading', 'finished')),
-  cover TEXT, addedAt TEXT NOT NULL, finishedAt TEXT,
-  overallRank INTEGER, genreRank INTEGER, rankedAt TEXT);
-CREATE TABLE readings (
-  id INTEGER PRIMARY KEY, bookId TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
-  date TEXT NOT NULL, minutes INTEGER NOT NULL CHECK (minutes > 0), createdAt TEXT NOT NULL);
-CREATE INDEX readingsByDate ON readings(date);
-CREATE TABLE notes (
-  id INTEGER PRIMARY KEY, bookId TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
-  text TEXT NOT NULL, page INTEGER, chapter TEXT, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL);
-CREATE TABLE timer (
-  id INTEGER PRIMARY KEY CHECK (id = 1), bookId TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
-  startedAt TEXT NOT NULL, elapsedMs INTEGER NOT NULL, runningSince TEXT);
-CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-`;
-/** 300 books in every status, ranked or not, with holes left by deletions. */
-const DATA = `
-WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 310)
-INSERT INTO books SELECT 'local-a-' || i, 'L’été « ' || i || ' »', CASE WHEN i % 7 = 0 THEN '' ELSE 'Autrice' END,
-  CASE WHEN i % 4 = 0 THEN NULL ELSE 'Genre ' || (i % 3) END,
-  CASE i % 3 WHEN 0 THEN 'toRead' WHEN 1 THEN 'reading' ELSE 'finished' END,
-  CASE WHEN i % 5 = 0 THEN 'photos/local-a-' || i || '.17.jpg' END, '2026-01-01T10:00:00.000Z',
-  CASE WHEN i % 3 = 2 THEN '2026-02-01T10:00:00.000Z' END, CASE WHEN i % 6 = 2 THEN i END,
-  CASE WHEN i % 12 = 2 THEN i END, CASE WHEN i % 6 = 2 THEN '2026-02-02T10:00:00.000Z' END FROM n;
-DELETE FROM books WHERE rowid % 31 = 0;
-INSERT INTO readings (bookId, date, minutes, createdAt)
-  SELECT id, '2026-01-02', rowid, '2026-01-02T10:00:00.000Z' FROM books;
-DELETE FROM readings WHERE id % 13 = 0;
-INSERT INTO notes (bookId, text, page, chapter, createdAt, updatedAt)
-  SELECT id, 'Un mot 📖', CASE WHEN rowid % 2 THEN rowid END, 'II', addedAt, addedAt FROM books;
-INSERT INTO timer VALUES (1, 'local-a-1', '2026-12-17T10:00:00.000Z', 1234, NULL);
-INSERT INTO settings VALUES ('onboarded', '1'), ('finishEdge', 'gilded');
-`;
-
-async function openV1(): Promise<Db> {
-  const db = openEmptyDb();
-  await db.execAsync(`PRAGMA foreign_keys = ON; ${V1}`);
-  await db.execAsync(DATA);
-  return db;
-}
-/** Everything in the file: rows with their rowid, and the schema itself. */
-async function dump(db: Db) {
-  const tables: Record<string, unknown[]> = {};
-  for (const table of ['books', 'readings', 'notes', 'timer', 'settings', 'sqlite_schema'])
-    tables[table] = await db.getAllAsync(`SELECT rowid AS row, * FROM ${table} ORDER BY rowid`);
-  return tables;
-}
-const version = async (db: Db) =>
-  (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version;
-const columns = async (db: Db) =>
-  (await db.getAllAsync<{ name: string }>('PRAGMA table_info(books)')).map(({ name }) => name);
-/** Every statement run, transactions aside. */
-function spy(db: Db, onExec: (sql: string) => void): Db {
-  return { ...db, execAsync: async (sql) => { onExec(sql); await db.execAsync(sql); } };
-}
+const LATEST = 2;
 
 test('une base de la v1 remplie gagne la colonne, sans qu’une ligne bouge', async () => {
   const db = await openV1();
@@ -71,7 +14,7 @@ test('une base de la v1 remplie gagne la colonne, sans qu’une ligne bouge', as
   const after = await dump(db);
   expect(after.books).toEqual(before.books!.map((book) => ({ ...(book as object), pages: null })));
   for (const table of ['readings', 'notes', 'timer', 'settings']) expect(after[table]).toEqual(before[table]);
-  expect(await version(db)).toBe(1);
+  expect(await version(db)).toBe(LATEST);
   expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
   expect(await db.getAllAsync('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
 });
@@ -84,7 +27,7 @@ test('à la deuxième ouverture, rien ne se rejoue', async () => {
   const run: string[] = [];
   await migrate(spy(db, (sql) => run.push(sql)));
   expect(await dump(db)).toEqual(before);
-  expect(run.join()).not.toMatch(/ALTER|user_version/);
+  expect(run.join()).not.toMatch(/ALTER|DROP|user_version|OFF/);
 });
 
 test('une base neuve a les mêmes colonnes qu’une base mise à jour', async () => {
@@ -92,7 +35,7 @@ test('une base neuve a les mêmes colonnes qu’une base mise à jour', async ()
   await migrate(updated);
   expect(await columns(fresh)).toEqual(await columns(updated));
   expect(await columns(fresh)).toContain('pages');
-  expect(await version(fresh)).toBe(1);
+  expect(await version(fresh)).toBe(LATEST);
 });
 
 test('interrompue avant d’écrire la version : rien n’est appliqué, et elle se rejoue', async () => {
@@ -106,7 +49,7 @@ test('interrompue avant d’écrire la version : rien n’est appliqué, et elle
   expect(await version(db)).toBe(0);
   await migrate(db);
   expect(await columns(db)).toContain('pages');
-  expect(await version(db)).toBe(1);
+  expect(await version(db)).toBe(LATEST);
 });
 
 test('interrompue juste avant la fin : la version aussi est annulée', async () => {
@@ -116,7 +59,7 @@ test('interrompue juste avant la fin : la version aussi est annulée', async () 
     ...db,
     withTransactionAsync: (task) => db.withTransactionAsync(async () => {
       await task();
-      expect(await version(db)).toBe(1);
+      expect(await version(db)).toBe(LATEST);
       throw new Error('coupure');
     }),
   };
@@ -124,36 +67,6 @@ test('interrompue juste avant la fin : la version aussi est annulée', async () 
   expect(await dump(db)).toEqual(before);
   expect(await version(db)).toBe(0);
 });
-
-/** Another object on the same connection, as expo-sqlite gives when its provider mounts again. */
-function reopen(db: Db): Db {
-  const wait = () => new Promise<void>((resolve) => setImmediate(resolve));
-  const slow = async <T>(run: () => Promise<T>) => {
-    await wait();
-    try {
-      return await run();
-    } finally {
-      await wait();
-    }
-  };
-  const execAsync = (sql: string) => slow(() => db.execAsync(sql));
-  return {
-    execAsync,
-    runAsync: (sql, ...params) => slow(() => db.runAsync(sql, ...params)),
-    getAllAsync: (sql, ...params) => slow(() => db.getAllAsync(sql, ...params)),
-    getFirstAsync: (sql, ...params) => slow(() => db.getFirstAsync(sql, ...params)),
-    withTransactionAsync: async (task) => { // word for word that of expo-sqlite
-      try {
-        await execAsync('BEGIN');
-        await task();
-        await execAsync('COMMIT');
-      } catch (error) {
-        await execAsync('ROLLBACK').catch(() => undefined);
-        throw error;
-      }
-    },
-  };
-}
 
 test.each(Array.from({ length: 20 }, (_, delay) => delay))(
   'deux ouvertures en même temps sur la même connexion, à %i tours d’écart',
@@ -165,7 +78,7 @@ test.each(Array.from({ length: 20 }, (_, delay) => delay))(
     for (let i = 0; i < delay; i++) await new Promise((resolve) => setImmediate(resolve));
     const results = await Promise.allSettled([first, migrate(reopen(db))]);
     expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
-    expect(await version(db)).toBe(1);
+    expect(await version(db)).toBe(LATEST);
     expect((await dump(db)).books).toEqual(before.books!.map((book) => ({ ...(book as object), pages: null })));
   },
 );
@@ -175,7 +88,7 @@ test('un échec ne bloque pas l’ouverture suivante', async () => {
   const broken = spy(db, () => { throw new Error('disque plein'); });
   const results = await Promise.allSettled([migrate(broken), migrate(db)]);
   expect(results.map(({ status }) => status)).toEqual(['rejected', 'fulfilled']);
-  expect(await version(db)).toBe(1);
+  expect(await version(db)).toBe(LATEST);
 });
 
 test('une base d’une version plus récente est refusée, intacte', async () => {
@@ -200,3 +113,126 @@ test.each([['neuve', async () => openEmptyDb()], ['de la v1', openV1]])(
     expect(await db.getAllAsync('SELECT * FROM readings')).toEqual([]);
   },
 );
+
+/** Without the definition of `books`, the only one the step replaces. */
+const others = ({ sqlite_schema: schema = [] }: Awaited<ReturnType<typeof dump>>) =>
+  (schema as { name: string; sql: string }[])
+    .filter(({ name }) => !name.includes('books'))
+    .map(({ name, sql }) => [name, sql]);
+
+describe.each([['de la v1', openV1], ['de la 1.2', openV12]])('l’état abandonné, base %s', (_name, open) => {
+  test('tout est identique, rowid et clés étrangères compris', async () => {
+    const db = await open();
+    const before = await dump(db);
+    expect([before.books, before.readings, before.notes, before.timer].map((rows) => rows!.length > 0)).not.toContain(false);
+    await migrate(db);
+    const after = await dump(db);
+    expect(after.books).toEqual(before.books!.map((book) => ({ pages: null, ...(book as object) })));
+    for (const table of ['readings', 'notes', 'timer', 'settings']) expect(after[table]).toEqual(before[table]);
+    expect(others(after)).toEqual(others(before));
+    expect(after.sqlite_schema).toHaveLength(before.sqlite_schema!.length);
+    expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+    expect(await db.getAllAsync('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
+  });
+
+  test('« abandonné » est accepté, un état inconnu reste refusé', async () => {
+    const db = await open();
+    const set = (status: string) => db.runAsync('UPDATE books SET status = ? WHERE id = ?', status, 'local-a-1');
+    await expect(set('abandoned')).rejects.toThrow('CHECK');
+    await migrate(db);
+    await set('abandoned');
+    await expect(set('lu')).rejects.toThrow('CHECK');
+    await expect(db.runAsync("UPDATE books SET title = NULL WHERE id = 'local-a-1'")).rejects.toThrow('NOT NULL');
+    await expect(db.runAsync("UPDATE books SET id = 'local-a-2' WHERE id = 'local-a-1'")).rejects.toThrow('UNIQUE');
+  });
+
+  test('supprimer un livre efface toujours ses lectures, ses notes et son minuteur, pas ceux des autres', async () => {
+    const db = await open();
+    await migrate(db);
+    const before = await dump(db);
+    await db.runAsync("DELETE FROM books WHERE id = 'local-a-1'");
+    const after = await dump(db);
+    const kept = (rows: unknown[] = []) => rows.filter((row) => (row as { bookId: string }).bookId !== 'local-a-1');
+    expect(after.readings).toEqual(kept(before.readings));
+    expect(after.notes).toEqual(kept(before.notes));
+    expect(after.readings!.length).toBe(before.readings!.length - 1);
+    expect(after.timer).toEqual([]);
+  });
+
+  test.each(['CREATE', 'INSERT', 'DROP', 'RENAME', 'user_version', 'COMMIT'])(
+    'arrêtée à %s : rien n’a changé, les clés étrangères sont remises, elle recommence',
+    async (at) => {
+      const db = await open();
+      const [before, from] = [await dump(db), await version(db)];
+      await expect(migrate(cutAt(db, at))).rejects.toThrow('disque plein');
+      expect(await dump(db)).toEqual(before);
+      expect(await version(db)).toBe(from);
+      expect(await db.getFirstAsync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
+      await migrate(db);
+      expect((await dump(db)).readings).toEqual(before.readings);
+      expect(await version(db)).toBe(LATEST);
+    },
+  );
+});
+
+/** Runs each statement of a step on its own, and fails instead of the one that starts like `at`. */
+function cutAt(db: Db, at: string): Db {
+  const isCut = (sql: string) =>
+    at === 'user_version' || at === 'RENAME' ? sql.includes(at) : sql.trim().startsWith(at) && !sql.includes('IF NOT EXISTS');
+  const execAsync = async (sql: string) => {
+    for (const statement of sql.split(';').filter((part) => part.trim() !== '')) {
+      if (isCut(statement)) throw new Error('disque plein');
+      await db.execAsync(statement);
+    }
+  };
+  return {
+    ...db,
+    execAsync,
+    withTransactionAsync: async (task) => {
+      await execAsync('BEGIN');
+      try {
+        await task();
+        await execAsync('COMMIT');
+      } catch (error) {
+        await execAsync('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
+
+test('une transaction déjà ouverte garde les clés étrangères : la migration refuse d’effacer quoi que ce soit', async () => {
+  const db = await openV12();
+  const before = await dump(db);
+  // SQLite ignores the PRAGMA while the transaction of another object is open; it ends just after.
+  await db.execAsync('BEGIN');
+  const late = spy(db, () => undefined);
+  const blocked: Db = {
+    ...late,
+    withTransactionAsync: async (task) => {
+      await db.execAsync('COMMIT');
+      await db.withTransactionAsync(task);
+    },
+  };
+  await expect(migrate(blocked)).rejects.toThrow('Vos données n’ont pas pu être mises à jour.');
+  expect(await dump(db)).toEqual(before);
+  await migrate(db);
+  expect((await dump(db)).readings).toEqual(before.readings);
+});
+
+test('une lecture orpheline d’avant n’empêche pas la mise à jour, et ne disparaît pas', async () => {
+  const db = await openV12();
+  await db.execAsync(`PRAGMA foreign_keys = OFF;
+    INSERT INTO readings (bookId, date, minutes, createdAt) VALUES ('parti', '2026-01-01', 5, 'd')`);
+  const before = await dump(db);
+  await migrate(db);
+  expect((await dump(db)).readings).toEqual(before.readings);
+  expect(await version(db)).toBe(LATEST);
+});
+
+test('déjà à jour, les clés étrangères ne sont jamais coupées : un écran peut écrire', async () => {
+  const db = await openTestDb();
+  const run: string[] = [];
+  await migrate(spy(db, (sql) => run.push(sql)));
+  expect(run.join()).not.toContain('OFF');
+});

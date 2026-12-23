@@ -1,4 +1,4 @@
-import { addDays, formatDate, formatMinutes, isValidDate, parseMinutes, toLocalDate } from './dates';
+import { addDays, formatDate, formatMinutes, formatWeekday, isValidDate, parseMinutes, toLocalDate } from './dates';
 
 test('après minuit, la date est celle du téléphone', () =>
   expect(toLocalDate(new Date('2026-12-16T23:30:00Z'))).toBe('2026-12-17'));
@@ -18,6 +18,11 @@ test('affichage', () => {
   expect(['2026-12-17', '2026-12-01'].map(formatDate)).toEqual(['17 décembre 2026', '1er décembre 2026']);
   expect([0, 45, 60, 65, 95].map(formatMinutes)).toEqual(['0 min', '45 min', '1 h', '1 h 05', '1 h 35']);
 });
+
+test('jour de la semaine, sans l’année', () =>
+  expect(['2026-12-21', '2026-12-27', '2027-01-01'].map(formatWeekday)).toEqual([
+    'lundi 21 décembre', 'dimanche 27 décembre', 'vendredi 1er janvier',
+  ]));
 
 test('minutes saisies', () => {
   expect([' 25 ', '1440'].map(parseMinutes)).toEqual([25, 1440]);

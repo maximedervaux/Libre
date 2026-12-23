@@ -10,7 +10,8 @@ export type SettingKey =
   | 'dyslexicFont'
   | 'newsSeen'
   | 'notificationsAsked'
-  | 'lockScreenPresses';
+  | 'lockScreenPresses'
+  | 'coversAfter';
 
 export async function getSetting(db: Db, key: SettingKey): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(

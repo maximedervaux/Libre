@@ -2,18 +2,18 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { BookRow } from '../../books/BookRow';
 import { rowHeight } from '../../books/rowHeight';
 import {
   listRankableGenres, listRanking, listUnranked, removeFromRanking, saveRanking, type Scope,
 } from '../../ranking/ranking';
 import { RankingList } from '../../ranking/RankingList';
+import { UnrankedList } from '../../ranking/UnrankedList';
 import type { Db } from '../../shared/db';
 import { space } from '../../shared/theme';
 import { Empty } from '../../shared/ui/Empty';
 import { Pill } from '../../shared/ui/Pill';
 import { Screen } from '../../shared/ui/Screen';
-import { Label, Title } from '../../shared/ui/Text';
+import { Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
 import { useTypeface } from '../../shared/useTypeface';
 
@@ -90,20 +90,13 @@ export default function Ranking() {
         empty={<Empty>Aucun livre classé. Rien ne presse.</Empty>}
         footer={
           data.unranked.length === 0 ? undefined : (
-            <View style={styles.footer}>
-              <Label>À classer</Label>
-              {data.unranked.map((book) => (
-                <BookRow
-                  key={book.id}
-                  id={book.id}
-                  title={book.title}
-                  author={book.author}
-                  cover={book.cover}
-                  height={height}
-                  onPress={place}
-                />
-              ))}
-            </View>
+            // Each ranking starts again from its first books.
+            <UnrankedList
+              key={scope.kind === 'overall' ? '' : scope.genre}
+              books={data.unranked}
+              height={height}
+              onPlace={place}
+            />
           )
         }
       />
@@ -114,5 +107,4 @@ export default function Ranking() {
 const styles = StyleSheet.create({
   header: { gap: space.m, paddingBottom: space.m },
   scopes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  footer: { paddingTop: space.l },
 });

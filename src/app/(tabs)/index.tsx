@@ -79,7 +79,12 @@ function Dashboard({ data }: { data: HomeData }) {
         {/* Muted is too pale on a colour: the label is ink, like the rest. */}
         <Label accessibilityRole="header" style={styles.label}>Cette semaine</Label>
         <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.weekTotal)}</Hero>
-        <WeekChart days={data.week} minutes={data.minutes} today={data.today} />
+        <WeekChart
+          key={data.today}
+          days={data.week}
+          minutes={data.minutes}
+          today={data.today}
+        />
       </Card>
       <Section title="Activité">
         <ActivityList activity={data.activity} />

@@ -9,14 +9,14 @@ type BackupNote = Pick<Note, 'text' | 'page' | 'chapter' | 'createdAt' | 'update
 
 export type Backup = {
   app: 'libre';
-  version: 2;
+  version: 3;
   exportedAt: string;
   books: (Omit<Book, 'cover'> & { readings: BackupReading[]; notes: BackupNote[] })[];
 };
 
 /** Everything but the covers and the timer, in the order it was added: an import keeps that order. */
 export async function createBackup(db: Db, now: Date): Promise<Backup> {
-  const backup: Backup = { app: 'libre', version: 2, exportedAt: now.toISOString(), books: [] };
+  const backup: Backup = { app: 'libre', version: 3, exportedAt: now.toISOString(), books: [] };
   await inTransaction(db, async () => {
     // Books last: one deleted in the meantime must not be kept without its readings and notes.
     const notes = await db.getAllAsync<Note>('SELECT * FROM notes ORDER BY id');

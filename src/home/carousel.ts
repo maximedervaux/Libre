@@ -20,3 +20,10 @@ export function carouselLayout(viewport: number, padding: number, count: number)
   const offsets = Array.from({ length: count }, (_, index) => Math.min(index * interval, end));
   return { cardWidth, interval, offsets };
 }
+
+/** An import can bring dozens of books being read: their dots may not fit on one line. */
+export function dotsFit(
+  count: number, room: number, { dot, active, gap }: { dot: number; active: number; gap: number },
+): boolean {
+  return (count - 1) * (dot + gap) + active <= room;
+}

@@ -61,7 +61,9 @@ test('noms des mois : sur la semaine du 1er, sans se chevaucher', () => {
 });
 
 test('livres terminés, selon l’année locale', () => {
-  const book = (finishedAt: string | null) => ({ finishedAt }) as Book;
-  expect(finishedCounts([book('2025-12-31T23:30:00Z'), book('2025-06-01T10:00:00Z'), book(null)], 2026))
-    .toEqual({ year: 1, total: 2 });
+  const book = (finishedAt: string | null, status = 'finished') => ({ finishedAt, status }) as Book;
+  const books = [book('2025-12-31T23:30:00Z'), book('2025-06-01T10:00:00Z'), book(null, 'reading'), book(null, 'abandoned')];
+  expect(finishedCounts(books, 2026)).toEqual({ year: 1, total: 2 });
+  // Terminé sans date : dans le total, pas dans l'année.
+  expect(finishedCounts([...books, book(null)], 2026)).toEqual({ year: 1, total: 3 });
 });

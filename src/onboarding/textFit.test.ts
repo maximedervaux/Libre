@@ -27,12 +27,11 @@ function wrap(text: string, size: number, width: number, measure = widthOf): num
   return lines;
 }
 
-const BUTTONS = ['Scanner mon premier livre', 'Plus tard'];
+const BUTTONS = ['Scanner mon premier livre', 'J’ai déjà une liste ailleurs', 'Plus tard'];
 const last = PAGES[4]!;
 
 test.each([
   ['360 × 640, trois boutons', 360, 640, 24, 48],
-  ['320 × 568, trois boutons', 320, 568, 24, 48],
   ['320 × 568, iPhone', 320, 568, 20, 0],
   ['375 × 667, iPhone SE', 375, 667, 20, 0],
   ['390 × 844', 390, 844, 47, 34],
@@ -48,8 +47,20 @@ test.each([
     + sizes.gap + wrap(last.aside!, sizes.aside.fontSize, inner) * sizes.aside.lineHeight;
   // Around the label: padding, border, and the icon with its gap.
   const scan = Math.max(44, wrap(BUTTONS[0]!, 17, inner - 60) * 25 + 2);
-  expect(text + 16 + scan + 8 + 44 + minStage).toBeLessThanOrEqual(height);
+  const other = Math.max(44, wrap(BUTTONS[1]!, 17, inner - 60) * 25 + 2);
+  expect(text + 16 + scan + 8 + other + 8 + 44 + minStage).toBeLessThanOrEqual(height);
   expect(title).toBeGreaterThanOrEqual(30);
+});
+
+test('320 × 568, trois boutons : le texte de la page 5 défile, titre, ligne et boutons se voient', () => {
+  const inner = 320 - 48;
+  const height = 568 - 24 - 8 - 48 - 44;
+  const minStage = 568 * 0.15;
+  const { title, sizes } = fitText(last, { width: 320, height, minStage, fontScale: 1, typeface: USUAL, buttons: BUTTONS });
+  const buttons = 16 + 44 + 8 + 44 + 8 + 44;
+  const read = 8 + 2 * title * 1.36
+    + sizes.gap + wrap(last.line, sizes.line.fontSize, inner) * sizes.line.lineHeight;
+  expect(read).toBeLessThanOrEqual(height - minStage - buttons);
 });
 
 test('quand la place ne manque pas, rien ne rétrécit', () => {
@@ -96,6 +107,7 @@ test('police adaptée : sur un écran courant, tout le texte de la page 5 se voi
   const text = 8 + 2 * title * DYSLEXIC.size * 1.82
     + block(last.line, sizes.line.fontSize) + block(last.aside!, sizes.aside.fontSize);
   const scan = wrap(BUTTONS[0]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * 1.82 + 2;
-  expect(text + 16 + Math.max(44, scan) + 8 + 44 + minStage).toBeLessThanOrEqual(height);
+  const other = wrap(BUTTONS[1]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * 1.82 + 2;
+  expect(text + 16 + Math.max(44, scan) + 8 + Math.max(44, other) + 8 + 44 + minStage).toBeLessThanOrEqual(height);
   expect(title).toBeGreaterThanOrEqual(28);
 });

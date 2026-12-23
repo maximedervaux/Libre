@@ -1,53 +1,70 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { colors } from '../shared/theme';
 import { Muted } from '../shared/ui/Text';
+import { useTypeface } from '../shared/useTypeface';
 import type { Status } from './books';
+import { GAP, PADDING, statusColumns } from './statusColumns';
 
 const STATUSES: { label: string; status: Status }[] = [
   { label: 'À lire', status: 'toRead' },
   { label: 'En cours', status: 'reading' },
   { label: 'Terminé', status: 'finished' },
+  { label: 'Abandonné', status: 'abandoned' },
 ];
 
 type Props = { value: Status; onChange: (status: Status) => void };
 
-/** One row of three segments: the state of the book. */
+/** The state of the book: four segments, on as many rows as the longest label needs. */
 export function StatusPicker({ value, onChange }: Props) {
+  const { width, fontScale } = useWindowDimensions();
+  const columns = statusColumns(width, fontScale, useTypeface());
+  const rows = Array.from({ length: STATUSES.length / columns }, (_, row) =>
+    STATUSES.slice(row * columns, (row + 1) * columns),
+  );
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="État" style={styles.row}>
-      {STATUSES.map(({ label, status }) => {
-        const selected = status === value;
-        return (
-          <Pressable
-            key={status}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
-            onPress={() => onChange(status)}
-            style={[styles.segment, selected && styles.selected]}
-          >
-            <Muted style={[styles.label, { color: selected ? colors.paper : colors.ink }]}>
-              {label}
-            </Muted>
-          </Pressable>
-        );
-      })}
+    <View accessibilityRole="radiogroup" accessibilityLabel="État" style={styles.frame}>
+      {rows.map((row, index) => (
+        <View key={index} style={styles.row}>
+          {row.map(({ label, status }) => {
+            const selected = status === value;
+            return (
+              <Pressable
+                key={status}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => onChange(status)}
+                style={styles.segment}
+              >
+                {/* The key makes a new view: Android draws a square when a background comes to one
+                    already there. Not on the button, which would lose the focus of a screen reader. */}
+                <View key={String(selected)} style={[styles.fill, selected && styles.selected]}>
+                  <Muted style={[styles.label, { color: selected ? colors.paper : colors.ink }]}>
+                    {label}
+                  </Muted>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
+  frame: {
     padding: 4,
-    gap: 4,
+    gap: GAP,
     borderWidth: 1,
     borderColor: colors.rule,
     borderRadius: 26,
   },
-  segment: {
-    flex: 1,
+  row: { flexDirection: 'row', gap: GAP },
+  segment: { flex: 1 },
+  fill: {
+    flexGrow: 1,
     minHeight: 44,
-    paddingHorizontal: 4,
+    paddingHorizontal: PADDING,
     justifyContent: 'center',
     borderRadius: 22,
   },

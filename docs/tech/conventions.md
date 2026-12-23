@@ -86,8 +86,13 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Glissement qui se termine pendant qu'on change de classement | `key` par classement sur `RankingList` ; boutons désactivés pendant un glissement | `classement.tsx`, `ranger.tsx` |
 | Recherche sans accents ni apostrophe courbe | `normalizeText` (NFD, minuscules, `’` → `'`), filtre en JS car `LIKE` ne gère pas les accents | `text.ts`, `search.ts` |
 | Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, onglets verrouillés | `backup/*` |
-| Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 403/429 | `covers.ts` |
+| Image coupée prise pour une couverture (app tuée sur Android) | télécharger dans `cache/covers/`, déplacer une fois complète, puis seulement écrire en base | `covers.ts` |
+| Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 429, après trois 403 de suite ou hors ligne, reprise au lancement suivant | `reloadCovers.ts` |
+| Accents perdus dans un CSV de Babelio (Windows-1252) | lire `bytes()`, jamais `text()`, puis `decodeText` | `import/decode.ts` |
+| `normalizeText` colle deux mots séparés par un accent grave seul (« Date d`entrée ») : c'est un `Diacritic` | `words` le remplace d'abord par une espace | `import/values.ts` |
 | `Progress.tsx` à côté de `progress.ts` : sous Windows et macOS, `./Progress` trouve les deux | deux fichiers d'un dossier ne diffèrent jamais par la seule casse | `ProgressBar.tsx` |
+| Reconstruire une table référencée : `DROP TABLE` efface en cascade, et `PRAGMA foreign_keys` est ignoré sans erreur dans une transaction | clés étrangères coupées avant la transaction, relues dedans, remises dans un `finally` | `migrations.ts`, voir [donnees.md](donnees.md) |
+| Android dessine un carré malgré `borderRadius` quand un fond arrive sur une vue qui n'en avait pas | `key={String(selected)}` sur une vue intérieure, pas sur le `Pressable` (il perdrait le focus du lecteur d'écran) | `WeekChart.tsx`, `StatusPicker.tsx` |
 | Très grande police qui cache un bouton | hauteurs calculées avec `fontScale`, textes qui passent à la ligne | voir [ui.md](ui.md) |
 | Metro ne voit pas les fichiers modifiés dans un worktree (watchman surveille la racine du dépôt principal : « Recrawled… ») ; un « Reload » sert l'ancien bundle (`Bundled … (1 module)`) | relancer `npm start -- --clear` (avec `--port` si besoin) après les modifications, avant de juger une capture ; au besoin `watchman watch-del` puis `watch-project` sur le dossier | [demarrer.md](demarrer.md) |
 | `Redirect` dans le layout racine : le navigateur n'est pas monté | rediriger depuis `(tabs)/_layout.tsx` ; un lien profond saute alors la présentation | [architecture.md](architecture.md) |

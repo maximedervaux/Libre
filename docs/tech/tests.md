@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-58 fichiers de test, 685 tests, une dizaine de secondes sous Windows.
+69 fichiers de test, 908 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -20,13 +20,17 @@ npm run check                             # types + lint + tests + gardes, comme
 
 ## Ce qui est testé
 
-La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, progression, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`, police (tailles, interlignes, choix), nouveautés. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
+La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, progression, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, démos, passage d'une page à l'autre, mise en page), transactions, `useOnce`, `useQuery`, police (tailles, interlignes, choix), nouveautés. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `keptInstants`…) pour l'être.
 
 ## Outils
 
+### Fichiers d'autres apps
+
+[src/test/import/](../../src/test/import/) : un court CSV inventé par source, au format vérifié (`babelio.csv` est en Windows-1252 : ne pas l'enregistrer en UTF-8).
+
 ### Base réelle en mémoire : `openTestDb`
 
-[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate` (`migrations.test.ts`).
+[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate`. [oldDatabases.ts](../../src/test/oldDatabases.ts) le fait : `openV1` et `openV12`, 300 livres avec lectures, notes, minuteur et réglages, et `dump` pour tout comparer.
 
 ### Système de fichiers en mémoire : `memoryFileSystem`
 

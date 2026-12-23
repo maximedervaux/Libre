@@ -8,19 +8,21 @@ import { accents, space } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
 import { useTypeface } from '../shared/useTypeface';
 import { PageDemo } from './demos/PageDemo';
-import { bookBox, type Stage } from './layout';
-import { OnboardingBook } from './OnboardingBook';
 import { OnboardingPage } from './OnboardingPage';
 import { DOTS_HEIGHT, PageDots, Skip, skipHeight } from './PagerControls';
 import { LAST, PAGES } from './pages';
 import { useDemo } from './useDemo';
 
 const SCAN = 'Scanner mon premier livre';
+const IMPORT = 'J’ai déjà une liste ailleurs';
 const LATER = 'Plus tard';
 
-type Props = { onFinish: (next: 'scan' | 'home') => void };
+/** Where the reader goes on from the last page. */
+export type Next = 'scan' | 'import' | 'home';
 
-/** Five full pages and one book. « Passer » jumps to the last page, which holds the two ways out. */
+type Props = { onFinish: (next: Next) => void };
+
+/** Five full pages, each with its scene. « Passer » jumps to the last page, which holds the ways out. */
 export function Onboarding({ onFinish }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const typeface = useTypeface();
@@ -33,10 +35,10 @@ export function Onboarding({ onFinish }: Props) {
   const onScroll = useAnimatedScrollHandler((event) => {
     scroll.set(event.contentOffset.x);
   });
-  const [stages, setStages] = useState<(Stage | undefined)[]>(() => PAGES.map(() => undefined));
-  const measured = stages.filter((stage) => stage !== undefined);
-  const ready = measured.length === PAGES.length;
-  const { demo, current, look, pose, fade } = useDemo({ scroll, width, ready, reduced });
+  /** The height of each stage, once measured. */
+  const [stages, setStages] = useState<(number | undefined)[]>(() => PAGES.map(() => undefined));
+  const ready = stages.every((stage) => stage !== undefined);
+  const { demo, current } = useDemo({ scroll, width, ready, reduced });
 
   const goTo = (page: number, animated: boolean) => {
     pager.current?.scrollTo({ x: page * width, animated });
@@ -49,12 +51,8 @@ export function Onboarding({ onFinish }: Props) {
   });
   useEffect(() => realign(), [width]);
 
-  const measure = (index: number, next: Stage) =>
-    setStages((all) => {
-      const known = all[index];
-      if (known?.y === next.y && known.height === next.height) return all;
-      return all.map((stage, i) => (i === index ? next : stage));
-    });
+  const measure = (index: number, height: number) =>
+    setStages((all) => (all[index] === height ? all : all.map((known, i) => (i === index ? height : known))));
 
   return (
     <View style={styles.screen}>
@@ -82,11 +80,12 @@ export function Onboarding({ onFinish }: Props) {
               top={insets.top + (index < LAST ? skipHeight(typeface, fontScale) : space.s)}
               bottom={insets.bottom + DOTS_HEIGHT}
               onStage={(next) => measure(index, next)}
-              demo={stage && <PageDemo {...{ demo, fade, reduced, index, stage, width }} />}
-              labels={index === LAST ? [SCAN, LATER] : []}
+              demo={stage !== undefined && <PageDemo {...{ demo, index, width }} height={stage} />}
+              labels={index === LAST ? [SCAN, IMPORT, LATER] : []}
               actions={index === LAST && (
                 <>
                   <Button tone="filled" icon="camera" label={SCAN} onPress={() => onFinish('scan')} />
+                  <Button label={IMPORT} onPress={() => onFinish('import')} />
                   <Button label={LATER} onPress={() => onFinish('home')} />
                 </>
               )}
@@ -94,13 +93,6 @@ export function Onboarding({ onFinish }: Props) {
           );
         })}
       </Animated.ScrollView>
-      {ready && (
-        <OnboardingBook
-          {...{ pose, look, fade, scroll, width, reduced }}
-          offsets={PAGES.map((_, index) => index * width)}
-          boxes={measured.map((stage, index) => bookBox(stage, index, width))}
-        />
-      )}
       {current < LAST && (
         <Skip scroll={scroll} width={width} top={insets.top} onPress={() => goTo(LAST, !reduced)} />
       )}

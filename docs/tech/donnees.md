@@ -4,20 +4,20 @@ Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'imag
 
 ## Schéma SQLite
 
-`PRAGMA foreign_keys = ON` est posé par `migrate`, à chaque ouverture (le réglage vaut par connexion).
+`PRAGMA foreign_keys = ON` est posé par `migrate`, à chaque ouverture (le réglage vaut par connexion). Le `SCHEMA` de `db.ts` est celui de la v1 ; les tableaux ci-dessous disent l'état après toutes les migrations.
 
 ### `books`
 
 | Colonne | Type | Contraintes | Sens |
 |---|---|---|---|
-| `id` | TEXT | PRIMARY KEY | ISBN-13 sans tiret, ou `local-<ms base 36>-<6 car. max>` pour un livre sans ISBN |
+| `id` | TEXT | PRIMARY KEY | ISBN-13 sans tiret, ou, sans ISBN, `local-<ms base 36>-<6 car. max>` ; `local-<empreinte>-import` s'il vient d'une autre app (`importedId`, [identity.ts](../../src/import/identity.ts) : toujours le même pour un titre et un auteur, à ne jamais changer) |
 | `title` | TEXT | NOT NULL | jamais vide (vérifié en JS) |
 | `author` | TEXT | NOT NULL | `''` si inconnu |
 | `genre` | TEXT | | NULL = sans genre |
-| `status` | TEXT | NOT NULL, CHECK IN (`'toRead'`, `'reading'`, `'finished'`) | « à lire » à l'ajout |
+| `status` | TEXT | NOT NULL, CHECK IN (`'toRead'`, `'reading'`, `'finished'`, `'abandoned'`) | « à lire » à l'ajout ; `'abandoned'` ajouté par la migration 2 |
 | `cover` | TEXT | | nom de fichier, pas un chemin (voir « Fichiers ») ; NULL = pas de couverture |
 | `addedAt` | TEXT | NOT NULL | instant ISO UTC |
-| `finishedAt` | TEXT | | instant ISO UTC ; non NULL ⇔ `status = 'finished'` |
+| `finishedAt` | TEXT | | instant ISO UTC ; toujours NULL si le livre n'est pas terminé. NULL avec `status = 'finished'` : date inconnue (import depuis une autre app) |
 | `overallRank` | INTEGER | | place dans le classement général, à partir de 1 ; trous possibles |
 | `genreRank` | INTEGER | | place dans le classement de son genre |
 | `rankedAt` | TEXT | | instant ISO de la première mise en classement ; NULL dès qu'il n'est plus dans aucun classement |
@@ -82,6 +82,7 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | `dyslexicFont` | `'1'` ; sa seule présence compte ; absente = police habituelle | `createTypefaceChoice` ([typefaceChoice.ts](../../src/shared/typefaceChoice.ts)) |
 | `newsSeen` | version dont les nouveautés ont été vues, `1.2.0` ; posée aussi à la fin de la première présentation. Absente avec `onboarded` : venu de la 1.1.0 ou avant | `markNewsSeen`, `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
 | `notificationsAsked` | `'1'` ; sa seule présence compte. Android seulement | `askPermissionOnce` ([lockScreenSession.ts](../../src/timer/lockScreenSession.ts)) |
+| `coversAfter` | téléchargement des couvertures à reprendre au lancement : id du dernier livre traité, `''` = depuis le début ; absente = rien à reprendre | `reloadCovers`, `resumeCovers` ([reloadCovers.ts](../../src/books/reloadCovers.ts)) |
 | `lockScreenPresses` | derniers appuis de la notification appliqués, `pause:<ms>,resume:<ms>` : rejoués, ils sont ignorés | `applyLockScreenActions` |
 
 **Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.
@@ -90,13 +91,22 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 
 `migrate(db)` ([migrations.ts](../../src/shared/migrations.ts)) tourne à chaque ouverture, via `SQLiteProvider onInit={migrate}` :
 
-1. `PRAGMA foreign_keys = ON`, **hors transaction** : SQLite l'ignore dedans.
-2. Une seule transaction (`inTransaction`) : lire `PRAGMA user_version`, exécuter `SCHEMA` ([db.ts](../../src/shared/db.ts), que des `CREATE … IF NOT EXISTS`), puis les étapes manquantes de `STEPS`, puis écrire la nouvelle `user_version`. Tout ou rien, version comprise : interrompue, elle recommence à l'ouverture suivante.
+1. Lire `PRAGMA user_version`. S'il manque des étapes, et seulement alors, `PRAGMA foreign_keys = OFF`, **hors transaction** : SQLite l'ignore dedans.
+2. Une seule transaction (`inTransaction`) : exécuter `SCHEMA` ([db.ts](../../src/shared/db.ts), que des `CREATE … IF NOT EXISTS`), puis les étapes manquantes de `STEPS`, puis écrire la nouvelle `user_version`. Tout ou rien, version comprise : interrompue, elle recommence à l'ouverture suivante.
+3. `PRAGMA foreign_keys = ON`, dans un `finally` : remis même après une erreur.
 
 | `user_version` | Étape |
 |---|---|
 | 0 | la v1, ou une base neuve : `SCHEMA` seul |
 | 1 | `ALTER TABLE books ADD COLUMN pages INTEGER` |
+| 2 | `books` reconstruite, pour que le CHECK de `status` accepte `'abandoned'` |
+
+**Reconstruire `books` sans rien perdre** (étape 2). SQLite ne sait pas changer un CHECK. On suit sa [procédure](https://www.sqlite.org/lang_altertable.html#otheralter) : nouvelle table, copie, `DROP`, `RENAME`. Ce qui protège les données :
+- Clés étrangères actives, `DROP TABLE books` effacerait toutes les lectures, les notes et le minuteur. `applySteps` relit donc `PRAGMA foreign_keys` dans la transaction et refuse d'avancer s'il ne vaut pas 0 : une autre transaction encore ouverte l'aurait fait ignorer, sans erreur.
+- Les `rowid` sont copiés : ils donnent l'ordre d'ajout (`listBooks`, `createBackup`, accueil, activité).
+- Les autres tables désignent `books` par son nom : leurs clés étrangères valent pour la nouvelle.
+- `PRAGMA foreign_key_check` avant et après : une ligne orpheline de plus annule tout. Une orpheline déjà là ne bloque pas le lecteur dehors.
+- Base à jour : les clés étrangères ne sont jamais coupées, car un écran peut déjà écrire sur la même connexion (fournisseur remonté). Pendant une vraie étape, aucun écran n'est monté : `SQLiteProvider` n'affiche rien avant la fin d'`onInit`.
 
 **Une seule migration à la fois, pour toute l'app** (`createQueue` au niveau du module, `PRAGMA foreign_keys` compris). Si `SQLiteProvider` est remonté pendant `onInit`, expo-sqlite rouvre la **même connexion native** mais donne un nouvel objet `Db` : la file d'`inTransaction`, une par objet, ne les sépare pas. Le second `BEGIN` échouerait et son `ROLLBACK` annulerait la transaction du premier, ce qui pourrait laisser `user_version = 1` sans la colonne, pour toujours. Un échec ne bloque pas l'appel suivant (« Réessayer »).
 
@@ -106,12 +116,13 @@ Règles :
 - Ajouter une table ou un index : l'ajouter à `SCHEMA` suffit.
 - Ajouter ou changer une colonne : une nouvelle étape **à la fin** de `STEPS`, jamais dans `SCHEMA`. Une étape livrée ne change plus. Pas de `BEGIN` ni d'`inTransaction` dans une étape.
 - `PRAGMA user_version = n` n'accepte pas de paramètre lié ; un `ROLLBACK` l'annule (testé).
-- Tester avec `openEmptyDb` rempli par le schéma d'origine, comparé ligne à ligne avant et après (`migrations.test.ts`).
+- Changer une contrainte : reconstruire la table, comme l'étape 2.
+- Tester avec une vraie ancienne base remplie, `openV1` ou `openV12` ([oldDatabases.ts](../../src/test/oldDatabases.ts), schémas figés), comparée ligne à ligne avant et après (`migrations.test.ts`).
 - Penser aux requêtes qui listent les colonnes de `books` (`addBook`, `updateBook`, `createBackup`, `restoreBackup`) et au format de sauvegarde.
 
 ## Format de sauvegarde
 
-`version: 2` ([createBackup.ts](../../src/backup/createBackup.ts)) : comme la version 1, plus `pages` sur chaque livre. `parseBackup` accepte les deux et rend toujours le format 2 : `pages` vaut `null` pour un fichier v1, et une valeur absente ou invalide dans un fichier v2 le fait refuser. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans l'app v1 aussi.
+`version: 3` ([createBackup.ts](../../src/backup/createBackup.ts)). Version 2 : la version 1, plus `pages` sur chaque livre. Version 3 : un livre terminé peut avoir `finishedAt: null`, et l'état `abandoned` existe. `parseBackup` accepte les trois et rend toujours le format 3, chaque fichier jugé selon sa version : `pages` vaut `null` pour un fichier v1, une valeur absente ou invalide fait refuser les autres ; un terminé sans date et un livre abandonné sont refusés en v1 et v2. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans les anciennes apps aussi.
 
 ## Succès : calculés, jamais stockés
 
@@ -154,14 +165,15 @@ Règles ([src/shared/dates.ts](../../src/shared/dates.ts)) :
 - Valider un jour avec `isValidDate` (rejette `2026-02-29`).
 - Les jours se comparent comme du texte (`date > today`, `WHERE date >= ?`) ; les instants aussi, d'où l'exigence d'un format ISO exact à l'import.
 - Une séance de minuteur compte pour le jour local de `startedAt`. « Aujourd'hui » et « Hier » du panneau sont calculés au moment de l'enregistrement, pas à l'ouverture.
-- Une année se calcule sur le calendrier local : `new Date(finishedAt).getFullYear()` (`finishedCounts`).
+- Une année se calcule sur le calendrier local : `new Date(finishedAt).getFullYear()` (`finishedCounts`). Un livre terminé sans date compte dans le total, dans aucune année ; il est « À classer » après ceux qui ont une date, et n'a pas de ligne « Terminé » dans l'activité.
+- Un jour venu d'un fichier importé devient un instant à midi, heure locale (`parseDate`, [values.ts](../../src/import/values.ts)).
 - Les minutes saisies passent par `parseMinutes` : entier de 1 à 1440, sinon `null`.
 
 ## Transactions : `inTransaction`
 
 [src/shared/transaction.ts](../../src/shared/transaction.ts). expo-sqlite n'a qu'une connexion : deux transactions ouvertes en même temps se cassent. `inTransaction(db, task)` met chaque transaction dans une file par base (`WeakMap<Db, queue>`), une à la fois, dans l'ordre des appels ; un échec annule sa transaction et la file continue.
 
-Utilisée par : `addReading`, `finishTimer`, `applyLockScreenActions`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`.
+Utilisée par : `addReading`, `finishTimer`, `applyLockScreenActions`, `saveRanking`, `removeFromRanking`, `createBackup`, `restoreBackup`, `importBooks`.
 
 Pièges :
 - **Ne pas imbriquer** : une tâche qui appelle `inTransaction` attend sa propre fin et bloque la file pour toujours. D'où `insertReading` (sans transaction) à côté d'`addReading` (avec) : `finishTimer` appelle la première.
@@ -178,6 +190,7 @@ Dossiers d'`expo-file-system` (`Paths.document` persiste, `Paths.cache` peut êt
 | `document/covers/<id>-web.jpg` | couverture téléchargée | `<id>-web.jpg` |
 | `document/covers/<id>.jpg` | couverture téléchargée par une version antérieure (héritage) | `<id>.jpg` |
 | `document/photos/<id>.<ms>.jpg` | couverture prise en photo, `<ms>` = `now.getTime()` | `photos/<id>.<ms>.jpg` |
+| `cache/covers/<id>.jpg` | couverture en cours de téléchargement ; les abandonnées sont effacées au lancement (`clearDrafts`) | – |
 | `cache/photos/draft.<ms>.jpg` | brouillon de photo, pas encore attaché à un livre | – |
 | `cache/exports/<ms>/libre-YYYY-MM-DD.json` | fichier d'export à partager ; dossiers de plus d'un jour effacés à l'export suivant | – |
 
@@ -186,7 +199,7 @@ La base garde un **nom**, jamais un chemin absolu : le chemin du dossier de l'ap
 - sinon → `document/covers/<name>`.
 
 Règles :
-- Un téléchargement n'écrit que `<id>-web.jpg` et ne remplit `cover` que s'il est NULL (`UPDATE … WHERE cover IS NULL`). Il n'écrase jamais une photo ni un autre fichier.
+- Un téléchargement s'écrit dans `cache/covers/`, puis est déplacé, complet, vers `document/covers/<id>-web.jpg`, son seul nom possible. Il ne remplit `cover` que s'il est NULL (`UPDATE … WHERE cover IS NULL`). Il n'écrase jamais une photo ni un autre fichier.
 - Une photo porte toujours son horodatage et vit dans `photos/`. Elle ne doit jamais s'appeler `<id>.jpg` : ce nom est celui des anciens téléchargements, que l'import relie ou efface (`relinkCovers`).
 - Un nom de brouillon venu d'un paramètre de route est validé par `isDraftName` (`/^draft\.\d+\.jpg$/`).
 - `removeFile` / `deleteCover` ne lèvent jamais : un fichier oublié n'est que de la place perdue.

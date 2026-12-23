@@ -39,7 +39,7 @@ Versions lues dans [package.json](../../package.json) et [.nvmrc](../../.nvmrc).
 | installer, lancer, vérifier, utiliser un émulateur | [demarrer.md](demarrer.md) |
 | savoir où vit quel code, les routes et leurs paramètres | [architecture.md](architecture.md) |
 | toucher au schéma SQLite, aux réglages (`settings`), aux succès calculés, aux dates, aux transactions, aux fichiers de couverture | [donnees.md](donnees.md) |
-| comprendre un parcours (scan, minuteur, classement, import, premier lancement, succès, finitions) | [flux.md](flux.md) |
+| comprendre un parcours (scan, minuteur, classement, import, import depuis une autre app, premier lancement, succès, finitions) | [flux.md](flux.md) |
 | ajouter ou modifier un appel réseau, savoir ce qui part du téléphone | [reseau-et-vie-privee.md](reseau-et-vie-privee.md) |
 | faire un écran, choisir un composant, une couleur, une animation, toucher au livre 3D (faces, ruban, tranche) | [ui.md](ui.md) |
 | écrire ou lancer un test, tester sans réseau | [tests.md](tests.md) |

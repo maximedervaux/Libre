@@ -1,5 +1,5 @@
 import { contrast, luminance } from '../test/contrast';
-import { accents, colors, progressColors } from './theme';
+import { accents, achievementColors, colors, progressColors } from './theme';
 
 test('le contraste va de 1 à 21, dans les deux sens', () => {
   expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);
@@ -42,3 +42,17 @@ test.each([['paper', colors.paper], ...Object.entries(accents)])(
     expect(contrast(progressColors.text, background)).toBeGreaterThanOrEqual(4.5);
   },
 );
+
+test('succès : textes et icônes lisibles, débloqué ou verrouillé', () => {
+  const { unlocked, locked } = achievementColors;
+  expect(contrast(unlocked.text, accents[unlocked.tone])).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(unlocked.check, unlocked.badge)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(locked.text, colors.paper)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('succès : la carte et la pastille se détachent du papier, même en gris', () => {
+  const { unlocked } = achievementColors;
+  // The contrast ratio only knows luminance: what is left without colours.
+  expect(contrast(accents[unlocked.tone], colors.paper)).toBeGreaterThanOrEqual(1.35);
+  expect(contrast(unlocked.badge, accents[unlocked.tone])).toBeGreaterThanOrEqual(7);
+});

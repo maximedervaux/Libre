@@ -69,6 +69,19 @@ test('reprendre un livre efface ses classements', async () => {
   expect(await getBook(db, id)).toMatchObject({ overallRank: null, genreRank: null, rankedAt: null });
 });
 
+test('abandonner un livre terminé efface sa date de fin et ses classements, et rien d’autre', async () => {
+  const { id } = await addBook(db, { ...camus, pages: '194' }, now);
+  await db.runAsync("INSERT INTO readings (bookId, date, minutes, createdAt) VALUES (?, '2026-12-17', 20, 'd')", id);
+  await db.runAsync("INSERT INTO notes (bookId, text, page, createdAt, updatedAt) VALUES (?, 'n', 12, 'd', 'd')", id);
+  const before = await getBook(db, id);
+  await setStatus(db, id, 'finished', now);
+  await db.runAsync("UPDATE books SET overallRank = 1, genreRank = 1, rankedAt = 'd' WHERE id = ?", id);
+  expect(await setStatus(db, id, 'abandoned', now)).toBe(true);
+  expect(await getBook(db, id)).toEqual({ ...before, status: 'abandoned' });
+  expect(await setStatus(db, id, 'abandoned', now)).toBe(false);
+  for (const table of ['readings', 'notes']) expect(await db.getAllAsync(`SELECT * FROM ${table}`)).toHaveLength(1);
+});
+
 test('changer de genre efface le rang dans le genre, pas le rang général', async () => {
   const { id } = await addBook(db, camus, now);
   await db.runAsync('UPDATE books SET overallRank = 2, genreRank = 3 WHERE id = ?', id);

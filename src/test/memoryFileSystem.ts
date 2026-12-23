@@ -50,7 +50,7 @@ export class File {
   write(text: string) {
     disk.set(this.uri, text);
   }
-  async move(destination: File) {
+  async move(destination: File, _options?: { overwrite?: boolean }) {
     const content = disk.get(this.uri);
     if (content === undefined) throw new Error('missing');
     disk.delete(this.uri);
