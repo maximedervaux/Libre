@@ -13,21 +13,21 @@ Versions lues dans [package.json](../../package.json) et [.nvmrc](../../.nvmrc).
 | Brique | Version |
 |---|---|
 | Node | 26 (`.nvmrc`) |
-| Expo SDK | `expo` ~58.1.4, lancé dans Expo Go |
+| Expo SDK | `expo` ~58.1.5, lancé dans Expo Go |
 | App de développement Android | `expo-dev-client` ~58.0.23, seulement pour le module `reading-notification` |
 | React / React Native | 19.3.0 / 0.88.2 |
 | TypeScript | ~6.0.3, `strict` et `noUncheckedIndexedAccess` |
-| Navigation | `expo-router` ~58.1.1 (pile + `expo-router/js-tabs`) |
-| Base | `expo-sqlite` ~58.0.19 |
+| Navigation | `expo-router` ~58.1.2 (pile + `expo-router/js-tabs`) |
+| Base | `expo-sqlite` ~58.0.20 |
 | Fichiers | `expo-file-system` ~58.0.18 (API `File` / `Directory` / `Paths`) |
 | Caméra, image | `expo-camera` ~58.0.15, `expo-image-manipulator` ~58.0.16 |
-| Partage | `expo-sharing` ~58.0.24 |
+| Partage | `expo-sharing` ~58.0.25 |
 | Animations | `react-native-reanimated` 4.7.1, `react-native-worklets` 0.13.3 |
 | Gestes | `react-native-gesture-handler` ~3.3.0 |
 | Classement glissé | `react-native-reorderable-list` ^0.18.3 |
 | Calendrier | `@react-native-community/datetimepicker` 9.2.1 |
 | Icônes | `@expo/vector-icons` ^15.0.2 (famille Feather seulement) |
-| Tests | `jest` ~30.5.2, `jest-expo` ~58.0.17, `node:sqlite` |
+| Tests | `jest` ~30.5.2, `jest-expo` ~58.0.18, `node:sqlite` |
 | Lint | `eslint` ^9.39.5, `eslint-config-expo` ~58.0.4, `typescript-eslint` ^8.76.0 |
 
 `react-dom` 19.3.0 est déclaré mais ne sert pas à l'app : sans lui, npm choisit une version incompatible et `npm install` échoue.
