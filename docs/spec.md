@@ -12,14 +12,14 @@ L'idée graphique : le calme d'une liseuse, réveillé par des animations modern
 
 - **Aucun compte, aucun serveur à nous, aucune pub, aucun suivi.** Les données restent sur le téléphone.
 - **Gratuite**, sans fonction payante.
-- **Utilisable hors ligne.** Seules la recherche d'un livre et sa couverture ont besoin d'internet. Seul l'ISBN est alors envoyé, à Open Library puis, si besoin, à la BnF.
+- **Utilisable hors ligne.** Seules la recherche d'un livre et sa couverture ont besoin d'internet. Seul l'ISBN est alors envoyé, à Open Library puis, si besoin, à la BnF. Un import depuis une autre app (section 17) envoie de même, un par un, les ISBN des livres sans couverture.
 - **Légère et fluide** : pas de fonction ni de dépendance qui ne serve pas la v1.
 
 ## Un livre
 
 - **Identifiant** : son ISBN-13. Un livre sans ISBN reçoit un identifiant local, invisible pour l'utilisateur.
 - **Infos** : titre, auteur, couverture, genre.
-- **État** : à lire, en cours ou terminé. Un livre ajouté est « à lire ».
+- **État** : à lire, en cours, terminé ou abandonné. Un livre ajouté est « à lire ».
 - Titre, auteur et genre restent modifiables. L'ISBN ne l'est pas.
 
 ## Navigation
@@ -35,7 +35,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 
 ### 1. Accueil
 - **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » (« Reprendre » s'il y a un repère) qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
-- **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche.
+- **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche. Sous le graphique, une ligne dit combien on a lu le jour choisi : « Aujourd’hui : 25 min ». Aujourd'hui est choisi d'office ; toucher un autre jour le choisit (« lundi 21 décembre : 40 min »), un jour sans lecture compris. Les jours à venir ne se touchent pas. Revenir sur l'accueil choisit de nouveau aujourd'hui.
 - **Activité récente** : les trois dernières actions (livre ajouté, temps de lecture ajouté, note écrite, livre terminé, livre classé). « Voir plus » montre les dix dernières, « Voir moins » revient à trois. Toucher une ligne ouvre le livre.
 
 ### 2. Bibliothèque
@@ -61,7 +61,8 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 5. Fiche et temps de lecture
 - Le livre en 3D, que l'on fait tourner au doigt.
 - En haut à droite, deux icônes rondes : modifier et supprimer.
-- Changer l'état du livre.
+- Changer l'état du livre : « À lire », « En cours », « Terminé », « Abandonné ».
+- **Abandonné** : un livre commencé et laissé là, sans jugement. Il garde ses lectures, ses notes et son repère, et son temps compte dans les totaux. Il n'est ni « en cours » sur l'accueil, ni compté comme terminé, ni classé. L'app ne demande rien et ne fête rien.
 - Une action principale, « Lire », et une secondaire, « Ajouter un temps ».
   - Avec un repère, « Lire » devient une carte **« Reprendre »** : elle montre où l'on en est, et la toucher lance le minuteur. Pour un livre terminé, « Lire » reste, avec le repère en dessous.
   - **« Lire »** lance le minuteur : pause, reprise, terminer, ou annuler sans rien enregistrer, après confirmation.
@@ -70,7 +71,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - Le minuteur continue quand le téléphone est verrouillé ou l'app fermée : on le lance, on verrouille, on lit son livre papier. Il repose sur l'heure de départ enregistrée, pas sur une tâche de fond.
 - Un seul minuteur à la fois, visible depuis tous les onglets.
 - À la fin, l'app montre la durée, modifiable avant d'enregistrer, pour corriger un oubli. Elle propose aussi de noter où l'on s'est arrêté. La séance compte pour le jour où elle a commencé.
-- Ajouter un temps à un livre « à lire » le passe « en cours ».
+- Ajouter un temps à un livre « à lire » ou « abandonné » le passe « en cours ».
 - Le total et l'historique ; une entrée peut être supprimée.
 
 ### 6. Notes et repère
@@ -105,18 +106,18 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 10. Premier lancement
 Au premier lancement, cinq pages à faire glisser, avec « Passer » sur les quatre premières. C'est la première impression : elle doit donner envie d'aller plus loin.
 - **Plein écran** : chaque page prend tout l'écran dans sa couleur (pêche, lavande, jaune beurre, sauge, puis pêche), avec un titre en très gros et une seule ligne dessous.
-- **Le livre 3D en vedette** : le même livre « Libre » traverse les cinq pages et change avec elles, comme une petite démo de l'app.
+- **Le livre 3D, deux fois seulement** : il ouvre la présentation (page 1) et revient page 4 pour recevoir ses finitions. Rare, il garde son effet. Les autres pages ont chacune leur propre scène, à plat, dans la même charte : un seul geste fort par page.
 - **Animé** : chaque page joue sa démo quand elle arrive à l'écran, et la rejoue si l'on y revient. Si le téléphone demande de réduire les animations, chaque page montre directement son état final, en fondu.
 
 | Page | Titre | Ligne | Démo |
 |---|---|---|---|
 | 1 | **Libre.** | « Le carnet de bord de vos livres papier. » | Le livre arrive en tournant, puis s'ouvre. |
-| 2 | **Scannez.** | « Un code-barres, et le livre apparaît. » | Un cadre de scan passe sur un code-barres ; le livre surgit en 3D. |
-| 3 | **Lisez.** | « Lancez le minuteur, posez le téléphone. » | Le livre tourne doucement ; sous lui, le minuteur défile. |
-| 4 | **Classez. Débloquez.** | « Vos préférés en haut, des finitions pour vos livres. » | Un succès se débloque ; le livre reçoit un ruban rouge, puis une tranche dorée. |
-| 5 | **Tout reste chez vous.** | « Pas de compte, pas de serveur, pas de pub. Seul le code-barres sort du téléphone. » | Le livre se referme et se pose. |
+| 2 | **Scannez.** | « Un code-barres, et le livre apparaît. » | Un cadre de scan passe sur un code-barres ; la fiche du livre en sort, à plat : couverture, titre, auteur. |
+| 3 | **Lisez.** | « Lancez le minuteur, posez le téléphone. » | Le minuteur défile en très grand ; dessous, les barres de la semaine montent. |
+| 4 | **Classez. Débloquez.** | « Vos préférés en haut, des finitions pour vos livres. » | Un succès se débloque ; le livre 3D reçoit un ruban rouge, puis une tranche dorée. |
+| 5 | **Tout reste chez vous.** | « Pas de compte, pas de serveur, pas de pub. Seul le code-barres sort du téléphone. » | Des dos de livres colorés viennent se ranger un à un sur une étagère. |
 
-Sur la page 5, plus petit : « Fait en France. Exportez vos données de temps en temps : c'est votre seule sauvegarde. » Puis les boutons « Scanner mon premier livre » et « Plus tard ».
+Sur la page 5, plus petit : « Fait en France. Exportez vos données de temps en temps : c'est votre seule sauvegarde. » Puis les boutons « Scanner mon premier livre », « J'ai déjà une liste ailleurs » (section 17) et « Plus tard ».
 
 La présentation ne revient plus ensuite, sauf par « Revoir la présentation » dans le Profil.
 
@@ -138,6 +139,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 - Quand un succès se débloque, une feuille le célèbre une seule fois : son nom, sa phrase, sa récompense, et les boutons « Essayer » (appliquer la finition) et « Plus tard ». Si plusieurs se débloquent ensemble, une seule feuille les montre tous. Après un import, les succès déjà atteints ne sont pas célébrés de nouveau.
 - **Dans le Profil, un aperçu** : « 4 sur 9 », une barre de progression et les trois derniers succès débloqués dans l'ordre du tableau. Sans succès débloqué, le premier à débloquer avec sa condition, en grisé. « Tout voir » ouvre l'écran **Succès**.
 - **Écran Succès** : la liste complète. Un succès débloqué montre sa phrase et sa récompense ; un succès verrouillé, sa condition, en grisé.
+- **On les distingue d'un coup d'œil**, sans se fier à la seule couleur : un succès débloqué est une carte de couleur, texte à l'encre, avec une coche ; un succès verrouillé reste sur le papier, simple contour, texte gris et cadenas. De même dans l'aperçu du Profil.
 - **Finitions, dans le Profil** : un petit aperçu 3D avec la finition actuelle et le bouton « Personnaliser », qui ouvre l'écran **Finitions**.
 - **Écran Finitions** : on choisit une tranche (papier, puis celles débloquées) et un ruban (aucun, puis ceux débloqués), avec un grand aperçu en 3D. Le choix s'applique à tous les livres 3D. Il reste sur le téléphone et n'est pas dans la sauvegarde.
 
@@ -183,6 +185,27 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 ### 16. Mascotte
 - Le corgi de l'icône apparaît quand il n'y a encore aucun livre, sur l'accueil et dans la bibliothèque, et dans la feuille des nouveautés. Nulle part ailleurs : il reste une surprise.
 - Il est décoratif : un lecteur d'écran l'ignore.
+
+## Version 1.3
+
+La semaine jour par jour (section 1), la présentation allégée (section 10), les succès plus contrastés (section 11) et l'état « abandonné » (section 5) sont décrits plus haut.
+
+### 17. Importer depuis une autre app
+- **Babelio, Goodreads et StoryGraph**, à partir du fichier CSV que chacun laisse exporter. L'app reconnaît la source toute seule ; un autre fichier est refusé sans rien changer. Une sauvegarde Libre choisie ici est reconnue, et l'app renvoie vers « Importer une sauvegarde ».
+- **Deux entrées** : à la dernière page de la présentation, « J'ai déjà une liste ailleurs » ; dans le Profil, sous les données, « Importer depuis une autre app ».
+- **Le parcours**, sur un écran : choisir son app, lire en quelques étapes comment obtenir le fichier, « Choisir le fichier », vérifier l'aperçu, ajouter. Qui n'a pas encore son fichier peut revenir plus tard par le Profil, et l'écran le dit.
+- **L'aperçu**, avant toute écriture : combien de livres terminés, en cours, à lire et abandonnés, combien sont déjà là, combien n'ont pas de date de fin, combien de lignes sont illisibles. Il dit aussi ce qui n'est pas repris (les étoiles : dans Libre, on classe), et ce qui sort du téléphone (les ISBN, pour les couvertures).
+- **L'import ajoute, il ne remplace jamais** : un livre déjà présent ne change pas. Importer deux fois le même fichier ne crée pas de doublon, même sans ISBN. Tout est ajouté, ou rien en cas d'erreur.
+- **Repris** : titre, auteur, ISBN, état, date d'ajout, date de fin, et selon la source le nombre de pages, la critique et les notes privées (elles deviennent des notes) et le genre s'il est certain. Un livre abandonné arrive « abandonné » ; un livre en pause, « en cours ». Aucun temps de lecture n'est inventé.
+- **Terminé sans date** : le livre garde une date de fin inconnue. Il compte dans le total des livres terminés, pas dans l'année. La sauvegarde l'accepte ; les anciennes sauvegardes s'importent toujours.
+- **Ensuite** : les succès atteints par l'import sont acquis sans feuille de célébration. Les livres terminés sont à classer quand on veut, l'onglet Classement en montre vingt à la fois. Les couvertures arrivent peu à peu, et reprennent au lancement suivant si l'app a été fermée.
+
+### 18. Site vitrine
+- Une page en français qui présente Libre et permet de la télécharger, dans le dossier `site/`, hébergée sur Vercel. Statique : pas de serveur à nous, pas de compte.
+- **Mêmes principes que l'app** : aucun cookie, aucun suivi, aucune police ni aucun script chargés d'un autre site.
+- **Télécharger** : l'APK Android de la dernière version publiée sur GitHub, avec la version d'Android nécessaire et la marche à suivre. Pour iPhone, le site dit simplement que l'app n'est pas encore disponible.
+- Rien d'inventé : ni avis, ni chiffres d'utilisateurs, ni fonction absente de l'app.
+- Lisible sur téléphone comme sur ordinateur, au clavier et au lecteur d'écran ; animations réduites respectées.
 
 ## Charte graphique
 

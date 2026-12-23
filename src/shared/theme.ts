@@ -32,6 +32,12 @@ export const progressColors = {
   text: colors.ink,
 } as const;
 
+/** Told apart at a glance, even without colours: a tint and a dark badge, or grey on the paper. */
+export const achievementColors = {
+  unlocked: { tone: 'peach', text: colors.ink, badge: colors.ink, check: colors.paper },
+  locked: { text: colors.muted },
+} as const;
+
 export const fonts = {
   serif: Platform.select({ ios: 'Georgia', default: 'serif' }),
   mono: Platform.select({ ios: 'Menlo', default: 'monospace' }),

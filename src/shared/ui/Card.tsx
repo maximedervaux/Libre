@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
 import { Image, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import grain from '../../../assets/grain.png';
+import grainImage from '../../../assets/grain.png';
 import { type Accent, accents, colors, space, sunset } from '../theme';
 
 type Props = {
   children: ReactNode;
   /** A soft grainy colour instead of the outline. Text on it stays ink. */
   tone?: Accent | 'sunset';
+  /** On Android, each grain is a picture of its own, about 30 MB: false for cards in a list. */
+  grain?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, tone, style }: Props) {
+export function Card({ children, tone, grain = true, style }: Props) {
   if (!tone) return <View style={[styles.card, styles.outlined, style]}>{children}</View>;
   return (
     <View
@@ -23,7 +25,7 @@ export function Card({ children, tone, style }: Props) {
         style,
       ]}
     >
-      <Image source={grain} resizeMode="repeat" style={styles.grain} />
+      {grain && <Image source={grainImage} resizeMode="repeat" style={styles.grain} />}
       {children}
     </View>
   );

@@ -1,4 +1,4 @@
-import { addBook, deleteBook, getBook } from '../books/books';
+import { addBook, deleteBook, getBook, setStatus } from '../books/books';
 import { listReadings } from '../readings/readings';
 import type { Db } from '../shared/db';
 import { openTestDb } from '../test/openTestDb';
@@ -79,6 +79,14 @@ test('enregistrement refusé : le minuteur reste', async () => {
   expect((await getTimer(db))!.bookId).toBe(book);
   expect(await listReadings(db, book)).toEqual([]);
 });
+test('terminer une séance reprend un livre abandonné', async () => {
+  await setStatus(db, book, 'abandoned', at('10:00:00'));
+  await startTimer(db, book, at('10:00:00'));
+  expect((await getBook(db, book))!.status).toBe('abandoned');
+  await finishTimer(db, 10, at('10:10:00'));
+  expect((await getBook(db, book))!.status).toBe('reading');
+});
+
 test('abandonner n’enregistre rien', async () => {
   await startTimer(db, book, at('10:00:00'));
   await discardTimer(db, at('10:00:00').toISOString());

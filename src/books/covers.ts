@@ -1,29 +1,44 @@
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import type { Db } from '../shared/db';
-import { getBook, isbnOf, listBooks, savedCover, type Book } from './books';
+import { isbnOf, savedCover, type Book } from './books';
 import { coversDir, removeFile } from './coverFiles';
 import { bnfCover } from './lookup';
 import { coverUrl } from './openLibrary';
-import { restorePhotos } from './photos';
 
-/** "skipped" and "present" asked nothing of the web; "refused": a site said too many requests. */
-type Outcome = 'skipped' | 'present' | 'saved' | 'missing' | 'refused';
+/**
+ * "skipped" and "present" asked nothing of the web; "forbidden" (403): a site refuses this image, or
+ * everything; "refused" (429): too many requests; "unreachable": no answer, most often offline.
+ */
+export type Outcome =
+  | 'skipped' | 'present' | 'saved' | 'missing' | 'unreachable' | 'forbidden' | 'refused';
 
 /** expo-file-system rejects with "response has status: 403" (Android) or "status 403" (iOS). */
-function isRefusal(error: unknown): boolean {
-  return error instanceof Error && /status:? (403|429)\b/.test(error.message);
+function failureOf(error: unknown): Outcome {
+  const status = error instanceof Error ? /status:? (\d{3})\b/.exec(error.message)?.[1] : undefined;
+  if (status === undefined) return 'unreachable';
+  if (status === '429') return 'refused';
+  return status === '403' ? 'forbidden' : 'missing';
 }
+
+const FAILURES: readonly Outcome[] = ['missing', 'unreachable', 'forbidden', 'refused'];
+/** The one that says most about asking again: a site's refusal is not hidden by the other's silence. */
+const worst = (a: Outcome, b: Outcome) => (FAILURES.indexOf(b) > FAILURES.indexOf(a) ? b : a);
+
+/** Images being downloaded, `<id>.jpg`: Android writes them bit by bit, and the app can be killed. */
+const draftsDir = () => new Directory(Paths.cache, 'covers');
 
 /** Downloads straight away: both sites answer a missing image with an error status. */
 async function tryAddress(db: Db, book: Book, url: string): Promise<Outcome> {
-  // A name only downloads use: a file saved by another part of the app is never touched.
-  const name = `${book.id}-web.jpg`;
-  let file: File | null = null;
+  const draft = new File(draftsDir(), `${book.id}.jpg`);
   try {
+    draftsDir().create({ intermediates: true, idempotent: true });
+    await File.downloadFileAsync(url, draft, { idempotent: true });
+    // A name only downloads use: a file saved by another part of the app is never touched.
+    const name = `${book.id}-web.jpg`;
+    const file = new File(coversDir(), name);
     coversDir().create({ intermediates: true, idempotent: true });
-    file = new File(coversDir(), name);
-    await File.downloadFileAsync(url, file, { idempotent: true });
+    await draft.move(file, { overwrite: true }); // complete: from now on an import may link it
     const { changes } = await db.runAsync(
       'UPDATE books SET cover = ? WHERE id = ? AND cover IS NULL', name, book.id,
     );
@@ -34,8 +49,9 @@ async function tryAddress(db: Db, book: Book, url: string): Promise<Outcome> {
     removeFile(file);
     return typeof current === 'string' ? 'saved' : 'missing';
   } catch (error) {
-    if (file !== null) removeFile(file); // Android can leave a partial file
-    return isRefusal(error) ? 'refused' : 'missing';
+    // `move` makes the draft the saved file, which the database may already name.
+    removeFile(new File(draftsDir(), `${book.id}.jpg`));
+    return failureOf(error);
   }
 }
 
@@ -48,13 +64,26 @@ async function download(db: Db, book: Book, isbn: string, found?: string): Promi
   const first = await tryAddress(db, book, coverUrl(isbn));
   if (first === 'saved') return first;
   const second = await bnfCover(isbn);
-  const next = second === undefined ? 'missing' : await tryAddress(db, book, second);
-  return next === 'missing' ? first : next;
+  if (second === undefined) return first;
+  const next = await tryAddress(db, book, second);
+  return next === 'saved' ? next : worst(first, next);
 }
 
 const inFlight = new Map<string, Promise<Outcome>>();
 
-function attempt(db: Db, book: Book, found?: string): Promise<Outcome> {
+/** The drafts of an app killed meanwhile, but not those being written now. Never throws. */
+export function clearDrafts(): void {
+  try {
+    if (!draftsDir().exists) return;
+    for (const entry of draftsDir().list()) {
+      if (entry instanceof File && !inFlight.has(entry.name.replace(/\.jpg$/, ''))) removeFile(entry);
+    }
+  } catch {
+    // Nothing more to do: a leftover file is only wasted space.
+  }
+}
+
+export function attempt(db: Db, book: Book, found?: string): Promise<Outcome> {
   const isbn = isbnOf(book.id);
   if (book.cover !== null || isbn === null) return Promise.resolve('skipped');
   const running = inFlight.get(book.id);
@@ -74,51 +103,4 @@ function attempt(db: Db, book: Book, found?: string): Promise<Outcome> {
 export async function ensureCover(db: Db, book: Book, found?: string): Promise<boolean> {
   const outcome = await attempt(db, book, found);
   return outcome === 'present' || outcome === 'saved';
-}
-
-const DOWNLOADED = /^(.+?)(?:-web)?\.jpg$/;
-
-/** The books of the file keep the covers downloaded for them; the other files are deleted. */
-async function relinkCovers(db: Db): Promise<void> {
-  const dir = coversDir();
-  if (!dir.exists) return;
-  const books = await db.getAllAsync<{ id: string }>('SELECT id FROM books');
-  const ids = new Set(books.map((book) => book.id));
-  for (const entry of dir.list()) {
-    if (!(entry instanceof File)) continue;
-    const id = DOWNLOADED.exec(entry.name)?.[1];
-    if (id === undefined || !ids.has(id)) removeFile(entry);
-    else await db.runAsync('UPDATE books SET cover = ? WHERE id = ? AND cover IS NULL', entry.name, id);
-  }
-}
-
-/** Open Library refuses more than about 100 covers in 5 minutes: one every 3 seconds. */
-const PAUSE_MS = 3000;
-let runs = 0;
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/**
- * After an import: gives back the photos and the downloaded covers still on the phone, then
- * downloads the missing ones, one book at a time, pausing after each that asked the web. Never
- * rejects. Stops quietly when a site refuses, the database is closed or another import starts:
- * opening a book catches up.
- */
-export async function reloadCovers(db: Db, pause = wait): Promise<void> {
-  const run = ++runs;
-  try {
-    await restorePhotos(db);
-    await relinkCovers(db);
-    let asked = false;
-    for (const { id } of await listBooks(db)) {
-      if (asked) await pause(PAUSE_MS);
-      const book = await getBook(db, id); // it may have changed since
-      if (runs !== run) return;
-      const outcome = book ? await attempt(db, book) : 'skipped';
-      if (outcome === 'refused') return;
-      asked = outcome === 'saved' || outcome === 'missing';
-    }
-  } catch {
-    // The books stay without a cover until they are opened.
-  }
 }

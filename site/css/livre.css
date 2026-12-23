@@ -1,0 +1,95 @@
+/* The 3D book. The block of pages is flush with the boards: set back, its planes would cut the
+   cover in two when the browser sorts the faces, and leave a dotted line on it. */
+.stage { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: 2.5rem; perspective: 2200px; }
+.book {
+  --w: clamp(9.5rem, 46vw, 14rem);
+  --h: calc(var(--w) * 1.5);
+  --t: calc(var(--w) * 0.24);
+
+  --turn: 26deg;
+  --open: 0deg;
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  margin: 1rem 0 calc(var(--w) * 0.3);
+  transform-style: preserve-3d;
+  transform: rotateX(-13deg) rotateY(var(--turn));
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.js .book { cursor: grab; }
+.book.held { cursor: grabbing; transition: none; }
+.face { position: absolute; top: 0; left: 0; backface-visibility: hidden; }
+.front, .inside, .back { width: 100%; height: 100%; }
+.cover { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; transform: translateZ(calc(var(--t) / 2)) rotateY(var(--open)); transition: transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.front img { width: 100%; height: 100%; pointer-events: none; }
+/* The hinge of the cover, and the light coming from the left. */
+.front::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.2) 2.5%, rgb(0 0 0 / 0.22) 6%, rgb(0 0 0 / 0) 9%, rgb(255 255 255 / 0.07) 45%, rgb(0 0 0 / 0.14)); }
+.inside { background: linear-gradient(270deg, rgb(0 0 0 / 0.25), transparent 12%), #e59a58; transform: rotateY(180deg); }
+.back { background: #17404a; transform: translateZ(calc(var(--t) / -2)) rotateY(180deg); }
+.spine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--t);
+  height: 100%;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.1) 40%, rgb(0 0 0 / 0.12)), #17404a;
+  color: #f7f2e7;
+  transform: translateX(calc(var(--t) / -2)) rotateY(-90deg);
+}
+.spine span { font-size: calc(var(--w) * 0.082); white-space: nowrap; writing-mode: vertical-rl; }
+.leaves { background-color: #efe6d2; }
+.leaves-fore {
+  left: auto;
+  right: 0;
+  top: 0;
+  width: var(--t);
+  height: 100%;
+  background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgb(107 98 87 / 0.3) 3px 4px);
+  transform: translateX(calc(var(--t) / 2)) rotateY(90deg);
+}
+.leaves-top, .leaves-bottom {
+  width: 100%;
+  height: var(--t);
+  background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgb(107 98 87 / 0.3) 3px 4px);
+}
+.leaves-top { top: 0; transform: translateY(-50%) rotateX(90deg); }
+.leaves-bottom { top: auto; bottom: 0; transform: translateY(50%) rotateX(-90deg); }
+.page {
+  top: 0;
+  width: 100%;
+  height: 100%;
+  padding: 16% 11% 0 14%;
+  background: linear-gradient(90deg, rgb(31 27 22 / 0.22), transparent 14%), #fbf7ee;
+  font-size: calc(var(--w) * 0.066);
+  line-height: 1.5;
+  transform: translateZ(calc(var(--t) / 2 - 1px));
+}
+.page-chapter { text-align: center; }
+.page-title { margin: 0.2em 0 1.6em; text-align: center; font-size: 1.25em; }
+/* Halfway between the covers, hanging below. */
+.ribbon { position: absolute; left: 70%; top: 94%; width: 6.5%; height: 17%; background: linear-gradient(90deg, #7f211c, #9e2b25 35%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 91%, 0 100%); }
+.shadow { position: absolute; left: -12%; top: calc(100% - var(--w) * 0.5); width: 124%; height: var(--w); background: radial-gradient(closest-side, rgb(31 27 22 / 0.34), rgb(31 27 22 / 0)); transform: translateY(calc(var(--w) * 0.16)) rotateX(90deg); }
+
+.book.open { --turn: 8deg; --open: -152deg; }
+.js .book.open { transform: translateX(28%) rotateX(-13deg) rotateY(var(--turn)) scale(0.8); }
+
+.book-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 1.5rem; }
+.book-controls[hidden] { display: none; }
+.turn { display: flex; align-items: center; height: 2.75rem; }
+.turn input { width: 9rem; height: 2.75rem; margin: 0; accent-color: var(--ink); cursor: ew-resize; }
+
+@media (min-width: 60rem) {
+  .stage { margin-top: 0; }
+  .book { --w: min(23vw, 37svh, 22rem); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .book { animation: arrive 1.7s cubic-bezier(0.16, 0.9, 0.24, 1) backwards; }
+}
+@keyframes arrive { from { transform: rotateX(-13deg) rotateY(-250deg) scale(0.55); } }
+@media (prefers-reduced-motion: reduce) {
+  .book, .cover { transition: none; }
+}

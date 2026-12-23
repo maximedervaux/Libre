@@ -25,6 +25,7 @@ name: Présentation, page par page
 - swipe: {direction: LEFT}
 - assertVisible: Tout reste chez vous\.
 - assertNotVisible: Passer
+- assertVisible: J.ai déjà une liste ailleurs
 - waitForAnimationToEnd
 - takeScreenshot: presentation-5
 # Back to a page, then on again: nothing breaks.

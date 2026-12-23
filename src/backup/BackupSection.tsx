@@ -1,11 +1,12 @@
 import { File } from 'expo-file-system';
+import { router } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
-import { reloadCovers } from '../books/covers';
+import { reloadCovers } from '../books/reloadCovers';
 import { toLocalDate } from '../shared/dates';
 import { useTabLock } from '../shared/tabLock';
 import { space } from '../shared/theme';
@@ -131,6 +132,11 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
             Alert.alert('L’import a échoué.', 'Vos données n’ont pas changé.'),
           )
         }
+      />
+      <Button
+        label="Importer depuis une autre app"
+        disabled={busy}
+        onPress={() => router.navigate('/importer')}
       />
     </View>
   );

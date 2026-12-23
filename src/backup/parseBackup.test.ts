@@ -8,7 +8,7 @@ const book = {
 const other = { ...book, id: 'local-mja1b2c3-x4y5z6' };
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 3, exportedAt: iso, books });
 const without = (key: string) => Object.fromEntries(Object.entries(book).filter(([k]) => k !== key));
 
 test.each([
@@ -17,6 +17,8 @@ test.each([
   ['livre retiré des classements', file({ ...book, rankedAt: iso })],
   ['identifiant local court', file({ ...book, id: 'local-mja1b2c3-i' })],
   ['repère sans texte', file({ ...book, notes: [{ ...note, text: '', page: 1 }, { ...note, text: '', chapter: 'II' }] })],
+  ['terminé sans date de fin', file({ ...book, finishedAt: null })],
+  ['livre abandonné', file({ ...book, status: 'abandoned', finishedAt: null, readings: [reading], notes: [note] })],
   ['nombre de pages inconnu', file({ ...book, pages: null })],
   ['plus grand nombre de pages', file({ ...book, pages: 99_999 })],
   ['journée entière', file({ ...book, readings: [{ ...reading, minutes: 1440 }] })],
@@ -37,8 +39,9 @@ test.each([
   ['auteur qui n’est pas un texte', file({ ...book, author: 3 })],
   ['date sans heure', file({ ...book, addedAt: '2026-12-17' })],
   ['date décalée', file({ ...book, addedAt: '2026-02-30T10:00:00.000Z' })],
-  ['terminé sans date de fin', file({ ...book, finishedAt: null })],
   ['date de fin sans être terminé', file({ ...book, status: 'reading' })],
+  ['abandonné avec une date de fin', file({ ...book, status: 'abandoned' })],
+  ['abandonné et classé', file({ ...book, status: 'abandoned', finishedAt: null, overallRank: 1 })],
   ['rang général en double', file({ ...book, overallRank: 1 }, { ...other, overallRank: 1 })],
   ['rang de genre en double', file({ ...book, genreRank: 1 }, { ...other, genreRank: 1 })],
   ['rang de genre sans genre', file({ ...book, genre: null, genreRank: 1 })],
@@ -62,13 +65,30 @@ const v1 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, e
 test('une sauvegarde de la v1 s’importe, sans nombre de pages', () => {
   const old = without('pages');
   const { version, books } = parseBackup(v1({ ...old, readings: [reading], notes: [note] }));
-  expect(version).toBe(2);
+  expect(version).toBe(3);
   expect(books).toEqual([{ ...book, pages: null, readings: [reading], notes: [note] }]);
 });
 test('une sauvegarde de la v1 reste validée', () => {
   expect(() => parseBackup(v1({ ...without('pages'), title: '' }))).toThrow('pas une sauvegarde Libre valide.');
 });
-test.each([3, 40])('refuse la version %i, plus récente', (version) => {
+const v2 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
+test('une sauvegarde de la v2 s’importe, avec son nombre de pages', () => {
+  const { version, books } = parseBackup(v2(book, { ...other, status: 'reading', finishedAt: null }));
+  expect(version).toBe(3);
+  expect(books).toEqual([book, { ...other, status: 'reading', finishedAt: null }]);
+});
+test.each([
+  ['v1', v1({ ...without('pages'), finishedAt: null })], ['v2', v2({ ...book, finishedAt: null })],
+])('%s : un livre terminé sans date de fin reste refusé', (_name, text) => {
+  expect(() => parseBackup(text)).toThrow('pas une sauvegarde Libre valide.');
+});
+test.each([
+  ['v1', v1({ ...without('pages'), status: 'abandoned', finishedAt: null })],
+  ['v2', v2({ ...book, status: 'abandoned', finishedAt: null })],
+])('%s : l’état abandonné n’existait pas, il reste refusé', (_name, text) => {
+  expect(() => parseBackup(text)).toThrow('pas une sauvegarde Libre valide.');
+});
+test.each([4, 40])('refuse la version %i, plus récente', (version) => {
   expect(() => parseBackup(JSON.stringify({ app: 'libre', version, exportedAt: iso, books: [] }))).toThrow(
     'Cette sauvegarde vient d’une version plus récente de Libre.');
 });

@@ -1,16 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation, interpolate, type SharedValue, useAnimatedStyle,
 } from 'react-native-reanimated';
 import { colors, space } from '../shared/theme';
+import { dotsFit } from './carousel';
 
 const DOT = 6;
 const ACTIVE = 18;
+const GAP = space.s / 2;
 
 type Props = { scroll: SharedValue<number>; offsets: number[] };
 
-/** Where the carousel is: the dot of the card in view stretches. Decorative. */
+/** Where the carousel is: the dot of the card in view stretches. Decorative: none beats a cut row. */
 export function CarouselDots({ scroll, offsets }: Props) {
+  const room = useWindowDimensions().width - 2 * space.m;
+  if (!dotsFit(offsets.length, room, { dot: DOT, active: ACTIVE, gap: GAP })) return null;
   return (
     <View
       accessibilityElementsHidden
@@ -36,6 +40,6 @@ function Dot({ scroll, offsets, index }: Props & { index: number }) {
 }
 
 const styles = StyleSheet.create({
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: space.s / 2 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: GAP },
   dot: { height: DOT, borderRadius: DOT / 2, backgroundColor: colors.ink },
 });

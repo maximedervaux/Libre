@@ -6,6 +6,7 @@ const SHORT_MONTHS = [
   'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
   'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
 ];
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MAX_MINUTES = 24 * 60;
 
 /** Day on the phone's calendar, as YYYY-MM-DD: the only date format stored for a reading. */
@@ -31,6 +32,13 @@ export function isValidDate(value: string): boolean {
 export function formatDate(value: string): string {
   const [year = 0, month = 0, day = 0] = value.split('-').map(Number);
   return `${day === 1 ? '1er' : day} ${MONTHS[month - 1] ?? ''} ${year}`;
+}
+
+/** « lundi 21 décembre ». Expects a valid date. */
+export function formatWeekday(value: string): string {
+  const [year = 0, month = 0, day = 0] = value.split('-').map(Number);
+  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()] ?? '';
+  return `${weekday} ${day === 1 ? '1er' : day} ${MONTHS[month - 1] ?? ''}`;
 }
 
 /** Expects a valid date. */

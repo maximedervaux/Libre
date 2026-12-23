@@ -25,7 +25,7 @@ test('temps total et jours distincts', async () => {
 test('livres terminés par genre, le plus lu en premier, sans genre à la fin', () => {
   const book = (genre: string | null, status = 'finished') => ({ genre, status }) as Book;
   expect(countByGenre([book(null), book(null), book(null), book('Roman'), book('Essai'), book('Policier'),
-    book('Policier'), book('Roman', 'reading'), book('Fantasy', 'toRead')])).toEqual([
+    book('Policier'), book('Roman', 'reading'), book('Fantasy', 'toRead'), book('Essai', 'abandoned')])).toEqual([
     { genre: 'Policier', count: 2 }, { genre: 'Essai', count: 1 }, { genre: 'Roman', count: 1 },
     { genre: null, count: 3 }]);
 });

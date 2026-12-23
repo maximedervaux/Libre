@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vie privée – Libre</title>
+<meta name="description" content="Ce qui sort du téléphone quand vous utilisez Libre : le numéro du livre, pour trouver son titre et sa couverture. Et rien d’autre.">
+<meta name="theme-color" content="#f6c6a2">
+<link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top peach">
+  <a class="brand" href="/" aria-label="Libre, accueil">Libre</a>
+  <nav aria-label="Principale">
+    <a href="/vie-privee" aria-current="page">Vie privée</a>
+    <a class="pill" href="/#telecharger">Télécharger</a>
+  </nav>
+</header>
+<main id="contenu" tabindex="-1">
+<section class="letterhead grain">
+  <h1>Vie privée</h1>
+  <p class="lede">Une seule chose sort du téléphone : le numéro du livre que vous cherchez.</p>
+</section>
+<div class="prose">
+  <h2>Ce qui sort du téléphone</h2>
+  <p>Quand vous ajoutez un livre, l’app envoie son ISBN, le numéro du code-barres, à <b>Open Library</b>. Si Open Library ne connaît pas le livre, n’a pas sa couverture ou ignore son nombre de pages, elle le demande à la <b>Bibliothèque nationale de France</b>.</p>
+  <p>La couverture vient des mêmes sites. Pour celles de la BnF, l’app envoie l’identifiant de la notice trouvée avec l’ISBN. Après l’import d’une sauvegarde, elle redemande peu à peu les couvertures qui manquent.</p>
+  <p>Aucun nom, aucun identifiant, aucun cookie n’accompagne ces demandes. Comme pour toute page web, ces sites voient en revanche l’adresse IP de votre connexion.</p>
+
+  <h2>Ce qui n’en sort jamais tout seul</h2>
+  <ul>
+    <li>Vos livres, vos notes, vos temps de lecture, vos classements et vos réglages.</li>
+    <li>Les photos de couverture : elles sont recadrées et rangées sur le téléphone.</li>
+    <li>Votre façon d’utiliser l’app : ni statistiques, ni suivi, ni rapport de plantage.</li>
+  </ul>
+  <p>Libre n’a pas de serveur. Nous ne pourrions pas lire vos notes même si elles étaient passionnantes.</p>
+
+  <h2>La sauvegarde, c’est vous</h2>
+  <p>« Exporter mes données » crée un fichier, et vous choisissez où il va. L’app ne se joint pas à la sauvegarde Google d’Android : sans fichier exporté, un téléphone perdu emporte vos lectures avec lui.</p>
+
+  <h2>Les autorisations</h2>
+  <p><b>Appareil photo</b>, pour scanner les codes-barres et photographier une couverture. L’app marche sans : le livre se saisit alors à la main.</p>
+  <p><b>Notifications</b>, pour le minuteur. Le titre du livre en cours se voit alors sur l’écran verrouillé. Si vous refusez, le minuteur marche quand même.</p>
+
+  <h2>Et ce site ?</h2>
+  <p>Ni cookie, ni mesure d’audience, ni rien de chargé depuis un autre site. Il est hébergé par Vercel et le fichier de l’app par GitHub : chacun reçoit, comme tout hébergeur, l’adresse IP de ses visiteurs.</p>
+  <p><a href="/">Retour à l’accueil</a></p>
+</div>
+</main>
+<footer>
+  <p class="sign">Fait en France.</p>
+  <ul>
+    <li><a href="/#telecharger">Télécharger</a></li>
+    <li><a href="https://github.com/maximedervaux/Libre">Code sur GitHub</a></li>
+  </ul>
+</footer>
+</body>
+</html>

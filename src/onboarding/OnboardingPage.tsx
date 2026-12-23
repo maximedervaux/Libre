@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { accents } from '../shared/theme';
 import { Body, Hero } from '../shared/ui/Text';
 import { useTypeface } from '../shared/useTypeface';
-import type { Stage } from './layout';
 import type { Page } from './pages';
 import { BUTTONS_GAP, BUTTONS_TOP, fitText, LARGE_TEXT, NORMAL, TEXT_MARGIN, WIDEST } from './textFit';
 
@@ -18,7 +17,8 @@ type Props = {
   /** Kept clear: the system bars, « Passer » above, the dots below. */
   top: number;
   bottom: number;
-  onStage: (stage: Stage) => void;
+  /** The height left to the demo. */
+  onStage: (height: number) => void;
   demo: ReactNode;
   /** The buttons. Always in view, unless the text is so large that they scroll with it. */
   actions?: ReactNode;
@@ -51,7 +51,7 @@ export function OnboardingPage(props: Props) {
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
         style={[styles.stage, { minHeight: minStage }]}
-        onLayout={({ nativeEvent: { layout } }) => onStage({ y: layout.y, height: layout.height })}
+        onLayout={({ nativeEvent: { layout } }) => onStage(layout.height)}
       >
         {demo}
       </View>

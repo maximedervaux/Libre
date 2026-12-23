@@ -72,10 +72,11 @@ export function monthLabels(
   return labels;
 }
 
-/** By the year on the phone's calendar: dates are stored in UTC. */
+/** By the year on the phone's calendar: dates are stored in UTC. Without a date, in the total only. */
 export function finishedCounts(books: Book[], year: number): { year: number; total: number } {
-  const years = books.flatMap(({ finishedAt }) =>
-    finishedAt === null ? [] : [new Date(finishedAt).getFullYear()],
+  const finished = books.filter(({ status }) => status === 'finished');
+  const inYear = finished.filter(
+    ({ finishedAt }) => finishedAt !== null && new Date(finishedAt).getFullYear() === year,
   );
-  return { year: years.filter((finished) => finished === year).length, total: years.length };
+  return { year: inYear.length, total: finished.length };
 }

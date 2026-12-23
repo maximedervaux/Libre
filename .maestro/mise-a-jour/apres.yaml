@@ -43,6 +43,12 @@ name: Mise à jour, tout est encore là
 - extendedWaitUntil:
     visible: Page 142
     timeout: 10000
+# The state that came with the 1.3: the updated database accepts it, and keeps it.
+- scrollUntilVisible:
+    element: Abandonné
+    direction: UP
+- tapOn: Abandonné
+- waitForAnimationToEnd
 # The next launch goes straight to the home screen: the news were for once.
 - stopApp
 - launchApp
@@ -51,3 +57,11 @@ name: Mise à jour, tout est encore là
     timeout: 60000
 - waitForAnimationToEnd
 - assertNotVisible: Nouveautés
+- tapOn: Bibliothèque
+- tapOn: Abandonnés
+- waitForAnimationToEnd
+# « Candide » is also in the timer bar: an empty list would not show without this.
+- assertNotVisible: Aucun livre ne correspond\.
+- extendedWaitUntil:
+    visible: Candide
+    timeout: 10000

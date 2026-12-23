@@ -2,7 +2,7 @@ import type { Db } from '../shared/db';
 import { parsePages } from './bookValues';
 import { normalizeIsbn } from './isbn';
 
-export type Status = 'toRead' | 'reading' | 'finished';
+export type Status = 'toRead' | 'reading' | 'finished' | 'abandoned';
 
 export type Book = {
   id: string;
