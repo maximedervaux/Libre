@@ -6,6 +6,7 @@ if [ ! -f ancienne/app-release.apk ]; then
   exit 0
 fi
 adb install ancienne/app-release.apk
+ancienne=$(adb shell dumpsys package app.libre | sed -n 's/.*versionName=//p' | head -1 | tr -d '\r')
 maestro test .maestro/mise-a-jour/avant.yaml
 adb install -r app-release.apk
-maestro test .maestro/mise-a-jour/apres.yaml
+maestro test -e ANCIENNE="$ancienne" .maestro/mise-a-jour/apres.yaml

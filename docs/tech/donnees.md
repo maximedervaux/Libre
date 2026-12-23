@@ -74,11 +74,13 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 
 | Clé | Valeur | Écrite par |
 |---|---|---|
-| `onboarded` | `'1'` ; sa seule présence compte | `bienvenue.tsx` |
+| `onboarded` | `'1'` ; sa seule présence compte | `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
 | `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
 | `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
 | `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
 | `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | `createModeStore` ([progressMode.ts](../../src/notes/progressMode.ts)) |
+| `dyslexicFont` | `'1'` ; sa seule présence compte ; absente = police habituelle | `createTypefaceChoice` ([typefaceChoice.ts](../../src/shared/typefaceChoice.ts)) |
+| `newsSeen` | version dont les nouveautés ont été vues, `1.2.0` ; posée aussi à la fin de la première présentation. Absente avec `onboarded` : venu de la 1.1.0 ou avant | `markNewsSeen`, `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
 | `notificationsAsked` | `'1'` ; sa seule présence compte. Android seulement | `askPermissionOnce` ([lockScreenSession.ts](../../src/timer/lockScreenSession.ts)) |
 | `lockScreenPresses` | derniers appuis de la notification appliqués, `pause:<ms>,resume:<ms>` : rejoués, ils sont ignorés | `applyLockScreenActions` |
 

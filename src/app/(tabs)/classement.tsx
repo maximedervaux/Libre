@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { BookRow, rowHeight } from '../../books/BookRow';
+import { BookRow } from '../../books/BookRow';
+import { rowHeight } from '../../books/rowHeight';
 import {
   listRankableGenres, listRanking, listUnranked, removeFromRanking, saveRanking, type Scope,
 } from '../../ranking/ranking';
@@ -14,6 +15,7 @@ import { Pill } from '../../shared/ui/Pill';
 import { Screen } from '../../shared/ui/Screen';
 import { Label, Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
+import { useTypeface } from '../../shared/useTypeface';
 
 const OVERALL: Scope = { kind: 'overall' };
 
@@ -29,7 +31,7 @@ export default function Ranking() {
   const db = useSQLiteContext();
   const [wanted, setWanted] = useState(OVERALL);
   const { data, change } = useQuery(useCallback((from: Db) => loadRanking(from, wanted), [wanted]));
-  const height = rowHeight(useWindowDimensions().fontScale);
+  const height = rowHeight(useTypeface(), useWindowDimensions().fontScale);
   const scope = data?.scope ?? OVERALL;
 
   const write = useCallback(

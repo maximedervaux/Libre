@@ -1,0 +1,82 @@
+appId: app.libre
+name: Police adaptée à la dyslexie, dans toute l'app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 60000
+- tapOn: Passer
+- tapOn: Plus tard
+# A first installation has no news to read.
+- extendedWaitUntil:
+    visible: Il n’y a rien ici\. C’est voulu\.
+    timeout: 10000
+- assertNotVisible: Nouveautés
+- waitForAnimationToEnd
+- takeScreenshot: mascotte-accueil-vide
+
+- tapOn: Profil
+- scrollUntilVisible:
+    element: Police adaptée à la dyslexie
+    centerElement: true
+- assertVisible:
+    text: Police adaptée à la dyslexie
+    checked: false
+- tapOn: Police adaptée à la dyslexie
+- extendedWaitUntil:
+    visible:
+      text: Police adaptée à la dyslexie
+      checked: true
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: police-profil
+
+# A book being read, to fill the home screen and its page.
+- tapOn: Bibliothèque
+- tapOn: Ajouter un livre
+# Android may ask for the camera again, even denied at launch.
+- tapOn:
+    text: Don.t allow|Ne pas autoriser
+    optional: true
+- tapOn: Saisir à la main
+- tapOn: Titre
+- inputText: Candide
+- hideKeyboard
+- scrollUntilVisible:
+    element: Enregistrer
+- tapOn: Enregistrer
+- extendedWaitUntil:
+    visible: Lire
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: police-fiche
+- scrollUntilVisible:
+    element: En cours
+    direction: UP
+- tapOn: En cours
+- back
+
+# The choice survives the end of the app, from the first screen on.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Succès débloqué
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: police-succes
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: .*Candide.*
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: police-accueil
+- tapOn: Profil
+- scrollUntilVisible:
+    element: Police adaptée à la dyslexie
+    centerElement: true
+- assertVisible:
+    text: Police adaptée à la dyslexie
+    checked: true

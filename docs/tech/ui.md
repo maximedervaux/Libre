@@ -16,7 +16,7 @@ Source : [src/shared/theme.ts](../../src/shared/theme.ts). Mode clair seulement 
 | `faded` | `#776E65` | barres des autres jours dans `WeekChart` |
 | `levels` | `#EBE3D3`, `#F0C48E`, `#E59A58`, `#CC6A2C`, `#9C4116` | vue annuelle, niveaux 0 à 4 |
 
-Couleurs écrites hors du thème : `#EFE6D2` (tranche en papier, `Edge`), les couleurs de finition (voir « Finitions »), `rgba(31, 27, 22, 0.6)` (masque de `CoverCamera`), `rgba(31, 27, 22, 0.4)` (fond de `AchievementSheet`), `rgba(247,242,231,…)` (dégradé du `Halo`, doit finir exactement sur `paper`), `white` (titre du dos).
+Couleurs écrites hors du thème : `#EFE6D2` (tranche en papier, `Edge`), les couleurs de finition (voir « Finitions »), `rgba(31, 27, 22, 0.6)` (masque de `CoverCamera`), `rgba(31, 27, 22, 0.4)` (fond de `Sheet`), `rgba(247,242,231,…)` (dégradé du `Halo`, doit finir exactement sur `paper`), `white` (titre du dos).
 
 ### `accents` (aplats doux, toujours sous du texte encre)
 
@@ -41,7 +41,7 @@ Ajouter une couleur de texte ou un accent : ajouter le test correspondant.
 
 ### Polices et espaces
 
-- `fonts.serif` : Georgia sur iOS, `serif` ailleurs. `fonts.mono` : Menlo sur iOS, `monospace` ailleurs. Aucune police chargée.
+- `fonts.serif` : Georgia sur iOS, `serif` ailleurs. `fonts.mono` : Menlo sur iOS, `monospace` ailleurs. Une seule police chargée, et seulement si on la demande : voir « Police adaptée à la dyslexie ».
 - `space` : `s` 8, `m` 16, `l` 32.
 - Styles de texte ([Text.tsx](../../src/shared/ui/Text.tsx)) :
 
@@ -54,6 +54,16 @@ Ajouter une couleur de texte ou un accent : ajouter le test correspondant.
 | `Label` | mono | 11, capitales, espacement 1,5 | muted |
 
 Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre portée. Texture de grain : `assets/grain.png` répétée (cartes colorées, halo).
+
+### Police adaptée à la dyslexie
+
+- **Fichiers** : `assets/fonts/OpenDyslexic-Regular.otf` et `-Bold.otf`, copiés sans changement du dossier `compiled/` de [antijingoist/opendyslexic](https://github.com/antijingoist/opendyslexic) (version 0.990, commit `1824da5`, dépôt archivé), avec leur licence SIL OFL 1.1 (`OpenDyslexic-OFL.txt`, aussi dans les métadonnées des polices). Ne pas les modifier : « OpenDyslexic » est un nom réservé.
+- **Un contexte** : `TypefaceProvider` ([useTypeface.tsx](../../src/shared/useTypeface.tsx)) donne un `Typeface` ([typeface.ts](../../src/shared/typeface.ts)), `USUAL` ou `DYSLEXIC`. Les styles restent écrits pour la police habituelle ; `dress(typeface, base, style)` les transforme dans `Text.tsx` et `Field`, seuls endroits qui dessinent du texte (`Icon` à part). Avec la police habituelle, `dress` ne touche à rien.
+- **Taille** : 85 % de la taille demandée, soit la même hauteur de lettre que Georgia. Les textes restent environ 40 % plus larges (`width`). **Interligne** : au moins 1,82 fois la taille dessinée (`leading`, hauteur propre à la police), sinon les accents seraient rognés.
+- **Chiffres** : à la place de la police à chasse fixe, les chiffres tabulaires de la police (`tabular-nums`) ; le minuteur ne bouge pas.
+- **Une hauteur ou une largeur calculée** à partir d'un texte passe par `lineOf(typeface, fontSize, lineHeight)` ou `typeface.width` : `rowHeight`, `BookCard`, `YearGrid`, `skipHeight`, `fitText`, rouleaux de `demos/Timer`, « Libre » sur le livre de la présentation (`coverTitle`). Le faire aussi pour un nouveau composant.
+- **En-têtes de la pile** : dessinés par le système, donc `headerTitleStyle` dans `_layout.tsx`. Alertes, calendrier et notification gardent la police du système.
+- **Lancement** : le fournisseur ne rend rien avant d'avoir lu le réglage et, s'il le faut, chargé la police (3 s au plus, [dyslexicFont.ts](../../src/shared/dyslexicFont.ts)) : pas de texte qui change sous les yeux. Pas de chargement par le plugin `expo-font` : Expo Go ne le connaît pas.
 
 ## Composants communs (`src/shared/ui/`)
 
@@ -68,7 +78,10 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `Card({ tone?, style? })` | bloc arrondi ; sans `tone` : bord `rule` ; avec un accent ou `'sunset'` : aplat à grain |
 | `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec bouton rond facultatif |
 | `Field({ label, …TextInputProps })` | champ de saisie avec libellé (aussi `accessibilityLabel`) |
-| `Empty` | écran ou liste vide : phrase sobre (« Il n'y a rien ici. C'est voulu. ») |
+| `Empty({ mascot? })` | écran ou liste vide : phrase sobre (« Il n'y a rien ici. C'est voulu. ») ; `mascot` seulement quand il n'y a encore aucun livre |
+| `Mascot({ height? })` | le corgi de l'icône (`assets/mascotte.png`, recadré de `android-icon-foreground.png`), décoratif ; écrans vides et feuille des nouveautés seulement |
+| `Sheet({ visible, onClose, onGone?, actions })` | feuille qui monte du bas (`Modal`), texte qui défile et boutons toujours visibles ; retour Android = `onClose`. Une seule à la fois : iOS ignore celle qu'on ouvre pendant qu'une autre s'en va, `onGone` dit quand elle est partie (iOS seulement) |
+| `Checkbox({ label, hint, checked, onPress })` | choix appliqué tout de suite ; toute la ligne se touche |
 | `Cover({ name, title, width })` | miniature 2:3 d'une couverture enregistrée, sinon cadre avec le titre ; décorative |
 | `CameraAccessButton` | caméra refusée : redemander, puis ouvrir les réglages |
 | `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |

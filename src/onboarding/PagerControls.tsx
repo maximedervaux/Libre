@@ -3,13 +3,15 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { CarouselDots } from '../home/CarouselDots';
 import { space } from '../shared/theme';
+import { lineOf, type Typeface } from '../shared/typeface';
 import { Body } from '../shared/ui/Text';
 import { LAST, PAGES } from './pages';
 
 /** The dots and the space around them. */
 export const DOTS_HEIGHT = 44;
 /** One line of `Body`, at least 44 points. The pages keep this height clear. */
-export const skipHeight = (fontScale: number) => Math.max(44, Math.ceil(25 * fontScale));
+export const skipHeight = (typeface: Typeface, fontScale: number) =>
+  Math.max(44, Math.ceil(lineOf(typeface, 17, 25) * fontScale));
 /** Swiping fast through several pages only announces the last one. */
 const SETTLED = 400;
 

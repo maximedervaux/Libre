@@ -60,6 +60,7 @@ test: lecture d'un livre inconnu, tests des couvertures séparés
 | `useTabLock(locked)` | [tabLock.ts](../../src/shared/tabLock.ts) | changer d'onglet ou appuyer sur retour Android pendant une opération critique | pendant le remplacement des données à l'import |
 | `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
 | `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre renommé ou supprimé, import) ; `latest()` pour lire le minuteur dans un écran, appuis de la notification compris |
+| `useTypeface()` | [useTypeface.tsx](../../src/shared/useTypeface.tsx) | la police de toute l'app, plus large et plus haute si le lecteur a coché la police adaptée | calculer une hauteur ou une largeur d'après un texte, avec `lineOf` ; `Text.tsx` et `Field` s'occupent du reste |
 | `useProgressMode()` | [useProgressMode.tsx](../../src/notes/useProgressMode.tsx) | un seul choix pages / pourcentage pour toutes les progressions, écran du dessous compris | afficher une progression ; `accessibility` se pose sur l'élément que lit le lecteur d'écran (la carte entière sur l'accueil) |
 
 ## Pièges déjà rencontrés

@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-53 fichiers de test, 652 tests, une dizaine de secondes sous Windows.
+58 fichiers de test, 685 tests, une dizaine de secondes sous Windows.
 
 ## Configuration
 
@@ -20,7 +20,7 @@ npm run check                             # types + lint + tests + gardes, comme
 
 ## Ce qui est testé
 
-La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, progression, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
+La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISBN, scan, Open Library, BnF, recherche, genres, livres, couvertures, photos, recadrage, lectures, statistiques, minuteur, notes, progression, classements, activité, carrousel, totaux, sauvegarde, dates, thème (contrastes), présentation (textes, poses du livre, mise en page, minuteur), transactions, `useOnce`, `useQuery`, police (tailles, interlignes, choix), nouveautés. Les composants React ne sont pas rendus en test ; leur logique est extraite en fonctions pures (`createOnce`, `createLoader`, `carouselLayout`, `cropRect`, `faceTransform`, `poseAt`…) pour l'être.
 
 ## Outils
 
@@ -47,7 +47,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 
 ### Parcours Maestro
 
-[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
+[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `police.yaml` coche la police adaptée et photographie l'accueil, le Profil et une fiche. `mise-a-jour/apres.yaml` reçoit la version d'origine (`ANCIENNE`, de `mise-a-jour.sh`) pour savoir si la feuille des nouveautés doit venir. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
 
 ### Contrastes
 

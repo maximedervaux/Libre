@@ -17,11 +17,13 @@ import type { Db } from '../../shared/db';
 import { colors } from '../../shared/theme';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import { Checkbox } from '../../shared/ui/Checkbox';
 import { Screen } from '../../shared/ui/Screen';
 import { Section } from '../../shared/ui/Section';
 import { Body, Hero, Label, Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
+import { useTypefaceChoice } from '../../shared/useTypeface';
 
 async function loadProfile(db: Db) {
   const now = new Date();
@@ -45,6 +47,7 @@ export default function Profile() {
   const { data, reload } = useQuery(loadProfile);
   useReloadOnReturn(reload);
   const { reload: reloadFinish } = useFinish();
+  const { dyslexic, toggle: toggleFont } = useTypefaceChoice();
   // Achievements may have been won or lost elsewhere: the book of the preview follows.
   useFocusEffect(reloadFinish);
   // After an import, a finish no longer unlocked goes back to the default.
@@ -83,6 +86,14 @@ export default function Profile() {
           <Section title="Finitions">
             <FinishPreview book={data.preview} height={120} />
             <Button label="Personnaliser" onPress={() => router.navigate('/finitions')} />
+          </Section>
+          <Section title="Affichage">
+            <Checkbox
+              label="Police adaptée à la dyslexie"
+              hint="Des lettres plus marquées et plus espacées, dans toute l’app."
+              checked={dyslexic}
+              onPress={toggleFont}
+            />
           </Section>
           <Section title="Mes données">
             <BackupSection onImported={imported} />

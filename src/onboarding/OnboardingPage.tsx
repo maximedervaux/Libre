@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { accents } from '../shared/theme';
 import { Body, Hero } from '../shared/ui/Text';
+import { useTypeface } from '../shared/useTypeface';
 import type { Stage } from './layout';
 import type { Page } from './pages';
 import { BUTTONS_GAP, BUTTONS_TOP, fitText, LARGE_TEXT, NORMAL, TEXT_MARGIN, WIDEST } from './textFit';
@@ -31,8 +32,9 @@ const MIN_STAGE = 0.15;
 /** One full page of colour: its demo takes the room the text leaves. */
 export function OnboardingPage(props: Props) {
   const { page, width, height, fontScale, hidden, top, bottom, onStage, demo, actions, labels } = props;
+  const typeface = useTypeface();
   const minStage = height * MIN_STAGE;
-  const room = { width, height: height - top - bottom, minStage, fontScale, buttons: labels };
+  const room = { width, height: height - top - bottom, minStage, fontScale, typeface, buttons: labels };
   const { title, sizes } = fitText(page, room);
   const largeText = fontScale > LARGE_TEXT;
   const buttons = actions && <View style={styles.actions}>{actions}</View>;

@@ -42,5 +42,8 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `shared/` : base SQLite, dates, thème et composants communs.
 - `test/` : base de données en mémoire pour les tests.
 - `timer/` : le minuteur et la fin de séance.
+- `whatsNew/` : les nouveautés, montrées après une mise à jour.
+
+`assets/fonts/` contient la police OpenDyslexic (Abbie Gonzalez), sous [licence SIL OFL](assets/fonts/OpenDyslexic-OFL.txt).
 
 `modules/reading-notification/` est le module natif Android de la notification du minuteur.

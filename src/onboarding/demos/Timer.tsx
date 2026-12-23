@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { fonts } from '../../shared/theme';
+import { lineOf } from '../../shared/typeface';
 import { Hero } from '../../shared/ui/Text';
+import { useTypeface } from '../../shared/useTypeface';
 import { timerText } from '../timing';
 import { timeOf } from '../useDemo';
 import type { DemoProps } from './types';
@@ -26,7 +28,7 @@ export function Timer({ demo, index, strip, width }: DemoProps) {
 }
 
 function Reel({ text, at, size }: { text: SharedValue<string>; at: number; size: number }) {
-  const line = size * 1.25;
+  const line = useLine(size);
   const roll = useAnimatedStyle(() => ({
     transform: [{ translateY: -Number(text.get().charAt(at)) * line }],
   }));
@@ -39,12 +41,18 @@ function Reel({ text, at, size }: { text: SharedValue<string>; at: number; size:
   );
 }
 
+/** Height of a digit's cell, the same for the reel that moves and the text in it. */
+function useLine(size: number): number {
+  return lineOf(useTypeface(), size, size * 1.25);
+}
+
 // Decorative and as large as the stage allows: the system font size would not fit.
 function Glyph({ children, size }: { children: string; size: number }) {
+  const line = useLine(size);
   return (
     <Hero
       allowFontScaling={false}
-      style={[styles.glyph, { fontSize: size, lineHeight: size * 1.25, height: size * 1.25 }]}
+      style={[styles.glyph, { fontSize: size, lineHeight: line, height: line }]}
     >
       {children}
     </Hero>
@@ -61,5 +69,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  glyph: { fontFamily: fonts.mono },
+  glyph: { fontFamily: fonts.mono, textAlign: 'center' },
 });

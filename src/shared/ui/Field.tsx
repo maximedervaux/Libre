@@ -1,11 +1,14 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { colors, fonts, space } from '../theme';
+import { dress } from '../typeface';
+import { useTypeface } from '../useTypeface';
 import { Label } from './Text';
 
 type Props = ComponentProps<typeof TextInput> & { label: string };
 
 export function Field({ label, style, ...props }: Props) {
+  const typeface = useTypeface();
   return (
     <View style={styles.field}>
       <Label>{label}</Label>
@@ -15,7 +18,7 @@ export function Field({ label, style, ...props }: Props) {
         cursorColor={colors.ink}
         selectionColor={colors.muted}
         {...props}
-        style={[styles.input, style]}
+        style={dress(typeface, styles.input, style)}
       />
     </View>
   );
