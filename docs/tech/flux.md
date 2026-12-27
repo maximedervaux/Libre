@@ -216,3 +216,10 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 | tout le reste : `À lire`, `Pense-bête`, autre étagère personnelle | à lire |
 
 Ajouter une source : une entrée dans `SOURCES` et dans `GUIDES`, un court fichier inventé dans `src/test/import/`, jamais l'export de quelqu'un.
+
+## 15. Bilan d'un livre terminé
+
+1. `recapOf(readings, finishedAt)` ([recap.ts](../../src/readings/recap.ts)) : `null` sans lecture ; sinon total, séances, moyenne arrondie, période (première séance → jour local de `finishedAt`, ou dernière séance si elle vient après ; sans `finishedAt`, la dernière séance) et minutes par jour. Rien de stocké : calculé depuis `listReadings`, déjà lu par la fiche.
+2. Fiche (`app/livre/[id].tsx`) : choisir « Terminé » quand l'état change met `recapStep` à `ranking` avant `push('/ranger')`. La fiche perd le focus : `back`. La `RecapSheet` s'ouvre au retour, fiche au focus, hors écran verrouillé, si le livre est toujours terminé et a un bilan. « Compris » ou le retour Android : `none`. Rien n'est retenu : chaque passage à « Terminé » la remontre ; l'app fermée sur le classement, elle ne vient pas.
+3. Sur la fiche d'un livre terminé avec un bilan, la section « Bilan » (`BookRecap`) au-dessus de l'historique : séances et moyenne (`sessionsLabel`, sans moyenne pour une séance), période (`periodLabel`), et `YearGrid` sur les minutes du livre, `today` = fin de la période.
+4. Import (sauvegarde ou autre app) : pas de passage par la fiche, donc pas de feuille. Les succès débloqués en même temps se fêtent comme toujours, sur l'accueil (voir 10).

@@ -16,6 +16,7 @@ const RELEASES: { version: string; news: News[] }[] = [
       { line: 'Un livre laissé en route ? Marquez-le « Abandonné », sans rien perdre.' },
       { line: 'Touchez un jour de « Cette semaine » pour voir votre temps de lecture.' },
       { line: 'Les succès débloqués se repèrent au premier coup d’œil.' },
+      { line: 'Un livre terminé ? Voyez son bilan de lecture, aussi sur sa fiche.' },
     ],
   },
   {

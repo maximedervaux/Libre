@@ -207,6 +207,13 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - Rien d'inventé : ni avis, ni chiffres d'utilisateurs, ni fonction absente de l'app.
 - Lisible sur téléphone comme sur ordinateur, au clavier et au lecteur d'écran ; animations réduites respectées.
 
+### 19. Bilan d'un livre terminé
+- **Quand** : on passe un livre à « Terminé » sur sa fiche, et il a au moins un temps de lecture. Sans temps, rien ne s'affiche. Un livre importé terminé n'a pas de bilan à l'arrivée.
+- **Une feuille**, comme celle d'un succès, au retour sur la fiche après le classement : « Livre terminé », le titre, le temps total en gros, puis le bilan. Un bouton « Compris ». Elle revient à chaque passage à « Terminé » : un livre remis « en cours » par erreur retrouve son bilan.
+- **Le bilan** : le nombre de séances et la durée moyenne d'une séance (« 12 séances, 35 min en moyenne » ; avec une seule séance, « 1 séance », sans moyenne), la période (« Du 3 mars 2026 au 12 avril 2026 », ou « Le 3 mars 2026 » si tout tient en un jour), et la grille des douze mois du Profil, avec les seuls temps de ce livre, finie au jour où il est terminé.
+- **Sur la fiche** d'un livre terminé avec au moins un temps, le même bilan reste visible, au-dessus de l'historique des temps.
+- La période va de la première séance au jour où le livre est terminé (ou à la dernière séance si elle vient après). Les moyennes sont arrondies à la minute.
+
 ## Charte graphique
 
 - **Base liseuse** : fond crème type papier, texte encre presque noir, police à empattements pour les titres et les textes, beaucoup d'espace. La base reste calme.
