@@ -101,7 +101,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 9. Sauvegarde
 - Exporter toutes les données dans un fichier JSON, avec un seul bouton, « Exporter mes données ». Sur iPhone, il ouvre la feuille de partage. Sur Android, l'app demande d'abord où mettre le fichier : dans un dossier du téléphone, ou dans une autre app.
 - Importer ce fichier remplace les données actuelles, après confirmation. Un fichier invalide ne modifie rien.
-- Les couvertures ne sont pas dans le fichier. Sur le même téléphone, celles déjà téléchargées et celles prises en photo sont conservées ; les autres sont téléchargées peu à peu, et ouvrir un livre rattrape celles qui manquent.
+- Les couvertures prises en photo sont dans le fichier (section 21). Les couvertures téléchargées n'y sont pas : sur le même téléphone, elles sont conservées ; ailleurs, elles sont téléchargées de nouveau peu à peu, et ouvrir un livre rattrape celles qui manquent.
 
 ### 10. Premier lancement
 Au premier lancement, cinq pages à faire glisser, avec « Passer » sur les quatre premières. C'est la première impression : elle doit donner envie d'aller plus loin.
@@ -213,6 +213,28 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - **Le bilan** : le nombre de séances et la durée moyenne d'une séance (« 12 séances, 35 min en moyenne » ; avec une seule séance, « 1 séance », sans moyenne), la période (« Du 3 mars 2026 au 12 avril 2026 », ou « Le 3 mars 2026 » si tout tient en un jour), et la grille des douze mois du Profil, avec les seuls temps de ce livre, finie au jour où il est terminé.
 - **Sur la fiche** d'un livre terminé avec au moins un temps, le même bilan reste visible, au-dessus de l'historique des temps.
 - La période va de la première séance au jour où le livre est terminé (ou à la dernière séance si elle vient après). Les moyennes sont arrondies à la minute.
+
+## Version 1.4
+
+### 20. Rappel de sauvegarde
+- **Pourquoi** : l'export est la seule sauvegarde. Un téléphone perdu ne doit pas emporter des mois de lectures parce que rien ne l'a rappelé.
+- **Quand** : une carte sur l'accueil, dès que la bibliothèque compte au moins 20 éléments (livres, temps de lecture et notes) de plus qu'à la dernière sauvegarde, ou 20 en tout si l'app n'en connaît aucune. Jamais une notification, jamais une feuille qui s'impose.
+- **La carte**, sous « Cette semaine » : « Vos lectures n’existent que sur ce téléphone. », puis « Dernière sauvegarde : 3 mars 2026. » si l'app en connaît une. Deux boutons : « Sauvegarder », qui ouvre le Profil, et « Plus tard », qui la cache trente jours.
+- **Compte comme sauvegarde** : un fichier enregistré sur le téléphone, une feuille de partage refermée (l'app ne peut pas savoir si l'envoi a abouti), une sauvegarde Libre importée.
+- Ces repères restent sur le téléphone et ne sont pas dans la sauvegarde.
+
+### 21. Photos dans la sauvegarde
+- Le fichier exporté contient les couvertures prises en photo. Il reste un seul fichier JSON.
+- **Limite** : 40 Mo de photos, les plus récentes d'abord. Les photos en trop ou illisibles sont laissées de côté, et l'app le dit après l'export : « 12 photos ne sont pas dans la sauvegarde. » (« 1 photo n’est pas dans la sauvegarde. »)
+- À l'import, la photo du fichier devient la couverture du livre, à la place de celle du téléphone. Un livre sans photo dans le fichier garde la couverture que le téléphone a pour lui.
+- Si des photos ne peuvent pas être écrites, le reste est importé et l'app le dit : « 2 photos n’ont pas pu être reprises. » (« 1 photo n’a pas pu être reprise. »)
+- Les anciennes sauvegardes s'importent toujours. Une version plus ancienne de Libre refuse ce fichier et le dit.
+
+### 22. Signaler un problème (en attente)
+- **Pas dans la 1.4.0** : reporté par Maxime le 27/12/2026, en attendant le choix de l'adresse e-mail.
+- **Tout en bas du Profil, et sur l'écran d'erreur** : « Signaler un problème ». Le bouton ouvre l'app d'e-mail du téléphone avec un message prêt, que l'on relit, complète et envoie soi-même. Libre n'envoie rien.
+- **Le message** contient la version de Libre, le système et sa version et, depuis l'écran d'erreur, le texte de l'erreur. Rien sur les livres ni les lectures.
+- Si aucune app d'e-mail ne s'ouvre, l'app affiche l'adresse.
 
 ## Charte graphique
 
