@@ -11,7 +11,9 @@ export type SettingKey =
   | 'newsSeen'
   | 'notificationsAsked'
   | 'lockScreenPresses'
-  | 'coversAfter';
+  | 'coversAfter'
+  | 'lastBackup'
+  | 'backupSnoozed';
 
 export async function getSetting(db: Db, key: SettingKey): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(

@@ -116,7 +116,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 
 | Écran | Chargement | Contenu |
 |---|---|---|
-| Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche ; toucher un jour passé affiche ses minutes, et aujourd'hui revient quand on quitte l'écran ou que le jour change, par `key={today}`), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
+| Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity`, `backupReminder` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche ; toucher un jour passé affiche ses minutes, et aujourd'hui revient quand on quitte l'écran ou que le jour change, par `key={today}`), `BackupReminder` sous « Cette semaine » si `backupReminder` rend quelque chose (voir 8), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
 | Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Affichage » (police, voir 13), « Mes données » (`BackupSection`) |
 
 - Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
@@ -133,14 +133,19 @@ Export (« Exporter mes données ») :
 2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
 3. `shareAsync` (JSON, UTI `public.json`). Sur Android, `chooseDestination` demande d'abord où mettre le fichier ; « Téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
 
+Rappel de sauvegarde ([reminder.ts](../../src/backup/reminder.ts), [BackupReminder.tsx](../../src/backup/BackupReminder.tsx)) :
+1. `BackupSection` appelle `markBackedUp` (réglage `lastBackup`) après `shareAsync` (même refermée), après `saveToFolder` s'il rend `true` (un choix de dossier annulé ne compte pas) et après `restoreBackup`. Un échec est avalé : la sauvegarde a réussi.
+2. `backupReminder(db, now)`, lu par `loadHome` : `null` si `snoozeReminder` date de moins de 30 jours (une date future ne cache rien), ou si livres + lectures + notes ont gagné moins de 20 depuis `lastBackup` (20 en tout si absent ou illisible ; une bibliothèque réduite ne déclenche rien). Sinon `{ last }`, jour local de la dernière sauvegarde.
+3. « Sauvegarder » : `router.navigate('/profil')`. « Plus tard » : `snoozeReminder` puis `reload`, dans `useOnce(true)`.
+
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
-2. `File.pickFileAsync` ; fichier de plus de 50 Mo ou illisible = texte vide = invalide.
+2. `File.pickFileAsync` ; `readText` ([importFile.ts](../../src/backup/importFile.ts), avec `confirmReplacement`) : fichier de plus de 50 Mo ou illisible = texte vide = invalide.
 3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1, 2 ou 3 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
 4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
 5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
 6. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL.
-7. Puis : `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
+7. Puis : `markBackedUp`, `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
 
 `reloadCovers(db)` ne rejette jamais :
 1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id, efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.

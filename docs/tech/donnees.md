@@ -83,6 +83,8 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | `newsSeen` | version dont les nouveautés ont été vues, `1.2.0` ; posée aussi à la fin de la première présentation. Absente avec `onboarded` : venu de la 1.1.0 ou avant | `markNewsSeen`, `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
 | `notificationsAsked` | `'1'` ; sa seule présence compte. Android seulement | `askPermissionOnce` ([lockScreenSession.ts](../../src/timer/lockScreenSession.ts)) |
 | `coversAfter` | téléchargement des couvertures à reprendre au lancement : id du dernier livre traité, `''` = depuis le début ; absente = rien à reprendre | `reloadCovers`, `resumeCovers` ([reloadCovers.ts](../../src/books/reloadCovers.ts)) |
+| `lastBackup` | dernière sauvegarde, `{"at":ISO,"size":n}`, `n` = livres + lectures + notes à cet instant. Illisible : traitée comme « jamais ». Hors sauvegarde, jamais touchée par un import | `markBackedUp`, `backupReminder` ([reminder.ts](../../src/backup/reminder.ts)) |
+| `backupSnoozed` | ISO de « Plus tard » sur le rappel de sauvegarde : caché 30 jours ; daté du futur (horloge reculée) = sans effet | `snoozeReminder` |
 | `lockScreenPresses` | derniers appuis de la notification appliqués, `pause:<ms>,resume:<ms>` : rejoués, ils sont ignorés | `applyLockScreenActions` |
 
 **Les réglages sont hors sauvegarde** : `createBackup` ne lit pas `settings`, `restoreBackup` ne la touche pas (les deux sont testés dans `settings.test.ts`). Ce sont les préférences de ce téléphone : après un import, la présentation ne revient pas et une finition choisie reste choisie. `finish.ts` la montre pourtant par défaut si le succès qui l'offre n'est plus débloqué ; elle reste stockée et revient avec lui.

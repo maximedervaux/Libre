@@ -19,32 +19,12 @@ import { useTimer } from '../timer/TimerProvider';
 import { chooseDestination } from './chooseDestination';
 import { type Backup, createBackup } from './createBackup';
 import { saveToFolder, writeToCache } from './exportFile';
+import { confirmReplacement, readText } from './importFile';
 import { parseBackup } from './parseBackup';
-import { replaceMessage } from './replaceMessage';
+import { markBackedUp } from './reminder';
 import { restoreBackup } from './restoreBackup';
 
-/** Far above any real backup: a video picked by mistake must not fill the memory. */
-const MAX_BYTES = 50_000_000;
-
 const fileName = (now: Date) => `libre-${toLocalDate(now)}.json`;
-
-/** Empty, which is not a valid backup, when the file cannot be read. */
-async function readText(file: File): Promise<string> {
-  try {
-    return file.size > MAX_BYTES ? '' : await file.text();
-  } catch {
-    return '';
-  }
-}
-
-function confirmReplacement(current: number, incoming: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    Alert.alert('Remplacer toutes vos données ?', replaceMessage(current, incoming), [
-      { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Remplacer', style: 'destructive', onPress: () => resolve(true) },
-    ]);
-  });
-}
 
 /** `onImported` is called once the data has been replaced. */
 export function BackupSection({ onImported }: { onImported: () => void }) {
@@ -55,6 +35,11 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
   useLeaveGuard(false, replacing);
   useTabLock(replacing);
 
+  /** The backup is out: failing to note it must not turn it into an error. */
+  async function noteBackup(now: Date) {
+    await markBackedUp(db, now).catch(() => undefined);
+  }
+
   async function backupText(now: Date) {
     return JSON.stringify(await createBackup(db, now));
   }
@@ -63,12 +48,15 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     const now = new Date();
     const file = await writeToCache(await backupText(now), fileName(now), now);
     await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
+    await noteBackup(now);
   }
 
   async function saveOnPhone() {
     const now = new Date();
     const saved = await saveToFolder(() => backupText(now), fileName(now));
-    if (saved) Alert.alert('Sauvegarde enregistrée.');
+    if (!saved) return;
+    await noteBackup(now);
+    Alert.alert('Sauvegarde enregistrée.');
   }
 
   async function exportAll() {
@@ -103,6 +91,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
       // Before the tabs unlock, so the home screen never sees them. The data is already replaced:
       // a failure here only means one more sheet, not a failed import.
       await markAllCelebrated(db, new Date()).catch(() => undefined);
+      await noteBackup(new Date());
     } finally {
       setReplacing(false);
     }
