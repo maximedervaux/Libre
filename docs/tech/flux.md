@@ -129,7 +129,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 Fichiers : `backup/*`, `books/covers.ts`, `books/reloadCovers.ts`, `books/photos.ts`.
 
 Export (« Exporter mes données ») :
-1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 3, exportedAt, books: [{ …livre sans cover, readings, notes }] }`, ordre d'insertion.
+1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 4, exportedAt, books: [{ …livre sans cover, photo: null, readings, notes }] }`, ordre d'insertion. `BackupSection.backupText` passe ensuite par `addPhotos` (photos en base64, jusqu'à 40 Mo). Après un export réussi : « Sauvegarde enregistrée. » avec `leftOut(n)` en second texte, ou `leftOut(n)` seul après un partage ; rien si `n` vaut 0. Un dossier non choisi n'affiche rien.
 2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
 3. `shareAsync` (JSON, UTI `public.json`). Sur Android, `chooseDestination` demande d'abord où mettre le fichier ; « Téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
 
@@ -140,15 +140,16 @@ Rappel de sauvegarde ([reminder.ts](../../src/backup/reminder.ts), [BackupRemind
 
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
-2. `File.pickFileAsync` ; `readText` ([importFile.ts](../../src/backup/importFile.ts), avec `confirmReplacement`) : fichier de plus de 50 Mo ou illisible = texte vide = invalide.
-3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1, 2 ou 3 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
+2. `pickBackup` (`File.pickFileAsync`, `readText`, `parseBackup`) ([importFile.ts](../../src/backup/importFile.ts), avec `confirmReplacement`) : fichier de plus de 60 Mo ou illisible = texte vide = invalide.
+3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1 à 4 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
 4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
 5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
 6. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL.
+6bis. `writePhotos(backup, new Date())`, juste après, avant `reloadCovers`, onglets encore verrouillés : les photos du fichier arrivent dans `document/photos/`. Un échec ne défait pas l'import : « Sauvegarde importée. » prend `notRestored(n)` en second texte.
 7. Puis : `markBackedUp`, `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
 
 `reloadCovers(db)` ne rejette jamais :
-1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id, efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.
+1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id (celle du fichier, que `writePhotos` a déjà laissée seule pour son livre), efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.
 2. `relinkCovers` : dans `document/covers/`, relie `<id>-web.jpg` et `<id>.jpg` aux livres de la base sans couverture (`cover IS NULL`, lu une fois pour tous) et efface ceux des livres absents.
 3. Puis télécharge les couvertures manquantes, un livre à la fois, dans l'ordre de `listBooks`, avec une pause de 3 s après chaque livre qui a interrogé le web (toute réponse sauf `skipped` et `present`). Open Library refuse au-delà d'environ 100 couvertures en 5 minutes.
 4. Arrêt discret si un site répond 429 (`refused`), si trois livres de suite restent sans réponse (`unreachable` : hors ligne) ou interdits (`forbidden` : 403, qu'Open Library donne aussi quand elle refuse tout), si un autre import commence (compteur `runs`) ou sur une erreur. Ouvrir un livre rattrape sa couverture.

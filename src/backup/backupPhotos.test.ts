@@ -1,9 +1,13 @@
+import { File } from 'expo-file-system';
 import { addBook } from '../books/books';
+import { restorePhotos } from '../books/photos';
 import type { Db } from '../shared/db';
 import { disk, resetDisk } from '../test/memoryFileSystem';
 import { openTestDb } from '../test/openTestDb';
-import { addPhotos, isPhotoData } from './backupPhotos';
-import { createBackup } from './createBackup';
+import { addPhotos, isPhotoData, writePhotos } from './backupPhotos';
+import { type Backup, createBackup } from './createBackup';
+import { parseBackup } from './parseBackup';
+import { restoreBackup } from './restoreBackup';
 
 jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));
 
@@ -72,5 +76,69 @@ describe('isPhotoData', () => {
   test('une chaîne de plusieurs Mo, sans dépassement de pile', () => {
     expect(isPhotoData(`/9j/${'A'.repeat(8_000_000)}`)).toBe(true);
     expect(isPhotoData(`/9j/${'A'.repeat(8_000_000)}!AAA`)).toBe(false);
+  });
+});
+
+describe('writePhotos', () => {
+  const later = new Date('2026-12-27T10:00:00Z');
+  const backupOf = (byId: Record<string, string | null>): Backup => ({
+    app: 'libre',
+    version: 4,
+    exportedAt: now.toISOString(),
+    books: Object.entries(byId).map(([id, photo]) => ({
+      id, title: id, author: '', genre: null, status: 'toRead', addedAt: now.toISOString(), finishedAt: null,
+      overallRank: null, genreRank: null, rankedAt: null, pages: null, photo, readings: [], notes: [],
+    })),
+  });
+
+  test('aller-retour : la photo exportée revient sur le livre, au contenu identique', async () => {
+    const id = await bookWithCover('Photo', 'photos/a.100.jpg');
+    const original = await createBackup(db, now);
+    disk.set(`${photos}/a.100.jpg`, '/9j/AAAA');
+    const { backup } = await addPhotos(db, original);
+    const restored = parseBackup(JSON.stringify(backup));
+    await restoreBackup(db, restored);
+    resetDisk();
+    expect(await writePhotos(restored, later)).toBe(0);
+    await restorePhotos(db);
+    const { cover } = (await db.getFirstAsync<{ cover: string | null }>('SELECT cover FROM books WHERE id = ?', id)) ?? {};
+    expect(cover).toBe(`photos/${id}.${later.getTime()}.jpg`);
+    expect(disk.get(`${photos}/${id}.${later.getTime()}.jpg`)).toBe('/9j/AAAA');
+  });
+
+  test('la photo du fichier gagne sur une photo plus ancienne, qui est effacée', async () => {
+    disk.set(`${photos}/b1.100.jpg`, '/9j/OLD1');
+    expect(await writePhotos(backupOf({ b1: '/9j/NEW1' }), later)).toBe(0);
+    expect([...disk.keys()]).toEqual([`${photos}/b1.${later.getTime()}.jpg`]);
+  });
+
+  test('elle gagne aussi sur une photo du téléphone datée après l’import (horloge reculée)', async () => {
+    const future = later.getTime() + 5000;
+    disk.set(`${photos}/b1.${future}.jpg`, '/9j/OLD1');
+    expect(await writePhotos(backupOf({ b1: '/9j/NEW1' }), later)).toBe(0);
+    expect([...disk.keys()]).toEqual([`${photos}/b1.${later.getTime()}.jpg`]);
+    expect(disk.get(`${photos}/b1.${later.getTime()}.jpg`)).toBe('/9j/NEW1');
+  });
+
+  test('livre sans photo dans le fichier : celle du téléphone reste', async () => {
+    disk.set(`${photos}/b1.100.jpg`, '/9j/OLD1');
+    expect(await writePhotos(backupOf({ b1: null }), later)).toBe(0);
+    expect([...disk.keys()]).toEqual([`${photos}/b1.100.jpg`]);
+  });
+
+  test('une écriture qui échoue : rendue, les autres écrites, rien de partiel, l’ancienne gardée', async () => {
+    jest.spyOn(File.prototype, 'write').mockImplementation(function (this: File, text) {
+      disk.set(this.uri, typeof text === 'string' ? text : '');
+      return this.name.startsWith('b2.') ? Promise.reject(new Error('disque plein')) : Promise.resolve();
+    });
+    disk.set(`${photos}/b2.100.jpg`, '/9j/OLD2');
+    const failed = await writePhotos(backupOf({ b1: '/9j/NEW1', b2: '/9j/NEW2', b3: '/9j/NEW3' }), later);
+    expect(failed).toBe(1);
+    expect([...disk.keys()].sort()).toEqual([
+      `${photos}/b1.${later.getTime()}.jpg`,
+      `${photos}/b2.100.jpg`,
+      `${photos}/b3.${later.getTime()}.jpg`,
+    ]);
+    jest.restoreAllMocks();
   });
 });

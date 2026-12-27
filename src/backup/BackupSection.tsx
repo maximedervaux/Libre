@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -17,10 +16,11 @@ import { useOnce } from '../shared/useOnce';
 import { getTimer } from '../timer/timer';
 import { useTimer } from '../timer/TimerProvider';
 import { chooseDestination } from './chooseDestination';
-import { type Backup, createBackup } from './createBackup';
+import { addPhotos, writePhotos } from './backupPhotos';
+import { createBackup } from './createBackup';
 import { saveToFolder, writeToCache } from './exportFile';
-import { confirmReplacement, readText } from './importFile';
-import { parseBackup } from './parseBackup';
+import { confirmReplacement, pickBackup } from './importFile';
+import { leftOut, notRestored } from './photoMessages';
 import { markBackedUp } from './reminder';
 import { restoreBackup } from './restoreBackup';
 
@@ -41,22 +41,31 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
   }
 
   async function backupText(now: Date) {
-    return JSON.stringify(await createBackup(db, now));
+    const { backup, left } = await addPhotos(db, await createBackup(db, now));
+    return { text: JSON.stringify(backup), left };
   }
 
   async function send() {
     const now = new Date();
-    const file = await writeToCache(await backupText(now), fileName(now), now);
+    const { text, left } = await backupText(now);
+    const file = await writeToCache(text, fileName(now), now);
     await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
     await noteBackup(now);
+    const message = leftOut(left);
+    if (message) Alert.alert(message);
   }
 
   async function saveOnPhone() {
     const now = new Date();
-    const saved = await saveToFolder(() => backupText(now), fileName(now));
+    let left = 0;
+    const saved = await saveToFolder(async () => {
+      const read = await backupText(now);
+      left = read.left;
+      return read.text;
+    }, fileName(now));
     if (!saved) return;
     await noteBackup(now);
-    Alert.alert('Sauvegarde enregistrée.');
+    Alert.alert('Sauvegarde enregistrée.', leftOut(left) ?? undefined);
   }
 
   async function exportAll() {
@@ -73,21 +82,17 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
 
   async function importAll() {
     if (await isTimerSet()) return;
-    const picked = await File.pickFileAsync();
-    if (picked.canceled) return;
-    let backup: Backup;
-    try {
-      backup = parseBackup(await readText(picked.result));
-    } catch (reason) {
-      Alert.alert(reason instanceof Error ? reason.message : String(reason));
-      return;
-    }
+    const backup = await pickBackup();
+    if (backup === null) return;
     const current = (await listBooks(db)).length;
     if (!(await confirmReplacement(current, backup.books.length))) return;
     setReplacing(true);
+    let failed = 0;
     try {
       if (await isTimerSet()) return;
       await restoreBackup(db, backup);
+      // Before reloadCovers, which gives the photos to the books; the tabs are still locked.
+      failed = await writePhotos(backup, new Date());
       // Before the tabs unlock, so the home screen never sees them. The data is already replaced:
       // a failure here only means one more sheet, not a failed import.
       await markAllCelebrated(db, new Date()).catch(() => undefined);
@@ -98,7 +103,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     onImported();
     void reloadCovers(db);
     await reloadTimer();
-    Alert.alert('Sauvegarde importée.');
+    Alert.alert('Sauvegarde importée.', notRestored(failed) ?? undefined);
   }
 
   return (
@@ -112,7 +117,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))
         }
       />
-      <Muted>Les couvertures ne sont pas dans le fichier ; vos photos restent sur ce téléphone.</Muted>
+      <Muted>Vos photos de couverture sont dans le fichier.</Muted>
       <Button
         label="Importer une sauvegarde"
         disabled={busy}

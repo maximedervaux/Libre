@@ -1,5 +1,5 @@
 import { File } from 'expo-file-system';
-import { coverUri, isPhoto } from '../books/coverFiles';
+import { coverUri, isPhoto, photosDir, removeFile } from '../books/coverFiles';
 import type { Db } from '../shared/db';
 import type { Backup } from './createBackup';
 
@@ -55,4 +55,38 @@ export async function addPhotos(
   }
   const books = backup.books.map((book) => ({ ...book, photo: found.get(book.id) ?? null }));
   return { backup: { ...backup, books }, left };
+}
+
+/** Files of `photos/` that belong to one book: `<id>.<ms>.jpg`. */
+function photosOf(files: File[], id: string): File[] {
+  return files.filter((file) => file.name.startsWith(`${id}.`) && /^\d+\.jpg$/.test(file.name.slice(id.length + 1)));
+}
+
+/**
+ * Writes each photo of an imported file as `photos/<id>.<now in ms>.jpg`. Once a photo is
+ * written, the book's other photos go: the file's wins even over one dated after `now`. A failed
+ * write leaves no partial file and keeps the old photo. Returns the failures, never throws.
+ */
+export async function writePhotos(backup: Backup, now: Date): Promise<number> {
+  const wanted = backup.books.flatMap(({ id, photo }) => (photo === null ? [] : [{ id, photo }]));
+  let failures = 0;
+  try {
+    const dir = photosDir();
+    dir.create({ intermediates: true, idempotent: true });
+    const existing = dir.list().filter((entry) => entry instanceof File);
+    for (const { id, photo } of wanted) {
+      const file = new File(dir, `${id}.${now.getTime()}.jpg`);
+      try {
+        await file.write(photo, { encoding: 'base64' });
+      } catch {
+        removeFile(file);
+        failures += 1;
+        continue;
+      }
+      photosOf(existing, id).filter((old) => old.uri !== file.uri).forEach(removeFile);
+    }
+  } catch {
+    return wanted.length;
+  }
+  return failures;
 }

@@ -1,9 +1,11 @@
-import type { File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { Alert } from 'react-native';
+import type { Backup } from './createBackup';
+import { parseBackup } from './parseBackup';
 import { replaceMessage } from './replaceMessage';
 
 /** Far above any real backup: a video picked by mistake must not fill the memory. */
-const MAX_BYTES = 50_000_000;
+const MAX_BYTES = 60_000_000;
 
 /** Empty, which is not a valid backup, when the file cannot be read. */
 export async function readText(file: File): Promise<string> {
@@ -11,6 +13,18 @@ export async function readText(file: File): Promise<string> {
     return file.size > MAX_BYTES ? '' : await file.text();
   } catch {
     return '';
+  }
+}
+
+/** The picked backup, or null when the reader cancels or the file is refused (the reader is told). */
+export async function pickBackup(): Promise<Backup | null> {
+  const picked = await File.pickFileAsync();
+  if (picked.canceled) return null;
+  try {
+    return parseBackup(await readText(picked.result));
+  } catch (reason) {
+    Alert.alert(reason instanceof Error ? reason.message : String(reason));
+    return null;
   }
 }
 
