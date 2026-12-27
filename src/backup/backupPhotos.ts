@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { coverUri, isPhoto, photosDir, removeFile } from '../books/coverFiles';
 import type { Db } from '../shared/db';
 import type { Backup } from './createBackup';
@@ -62,10 +62,33 @@ function photosOf(files: File[], id: string): File[] {
   return files.filter((file) => file.name.startsWith(`${id}.`) && /^\d+\.jpg$/.test(file.name.slice(id.length + 1)));
 }
 
+/** Photos being written: the app can be killed, and `photos/` must only hold whole ones. */
+const draftsDir = () => new Directory(Paths.cache, 'imported');
+
+/** Empty: what an import killed midway left there goes. */
+function openDrafts(): void {
+  draftsDir().create({ intermediates: true, idempotent: true });
+  for (const entry of draftsDir().list()) if (entry instanceof File) removeFile(entry);
+}
+
+/** Written in the cache, then moved once complete. A failure leaves neither file. */
+async function writePhoto(photo: string, name: string): Promise<boolean> {
+  try {
+    const draft = new File(draftsDir(), name);
+    await draft.write(photo, { encoding: 'base64' });
+    await draft.move(new File(photosDir(), name), { overwrite: true });
+    return true;
+  } catch {
+    removeFile(new File(draftsDir(), name));
+    removeFile(new File(photosDir(), name));
+    return false;
+  }
+}
+
 /**
  * Writes each photo of an imported file as `photos/<id>.<now in ms>.jpg`. Once a photo is
- * written, the book's other photos go: the file's wins even over one dated after `now`. A failed
- * write leaves no partial file and keeps the old photo. Returns the failures, never throws.
+ * there, the book's other photos go: the file's wins even over one dated after `now`. A failed
+ * write keeps the old photo. Returns the failures, never throws.
  */
 export async function writePhotos(backup: Backup, now: Date): Promise<number> {
   const wanted = backup.books.flatMap(({ id, photo }) => (photo === null ? [] : [{ id, photo }]));
@@ -73,17 +96,12 @@ export async function writePhotos(backup: Backup, now: Date): Promise<number> {
   try {
     const dir = photosDir();
     dir.create({ intermediates: true, idempotent: true });
+    openDrafts();
     const existing = dir.list().filter((entry) => entry instanceof File);
     for (const { id, photo } of wanted) {
-      const file = new File(dir, `${id}.${now.getTime()}.jpg`);
-      try {
-        await file.write(photo, { encoding: 'base64' });
-      } catch {
-        removeFile(file);
-        failures += 1;
-        continue;
-      }
-      photosOf(existing, id).filter((old) => old.uri !== file.uri).forEach(removeFile);
+      const name = `${id}.${now.getTime()}.jpg`;
+      if (await writePhoto(photo, name)) photosOf(existing, id).filter((old) => old.name !== name).forEach(removeFile);
+      else failures += 1;
     }
   } catch {
     return wanted.length;

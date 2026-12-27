@@ -80,6 +80,7 @@ describe('isPhotoData', () => {
 });
 
 describe('writePhotos', () => {
+  afterEach(() => jest.restoreAllMocks());
   const later = new Date('2026-12-27T10:00:00Z');
   const backupOf = (byId: Record<string, string | null>): Backup => ({
     app: 'libre',
@@ -140,5 +141,47 @@ describe('writePhotos', () => {
       `${photos}/b3.${later.getTime()}.jpg`,
     ]);
     jest.restoreAllMocks();
+  });
+
+  test('photos/ ne contient jamais une photo incomplète : brouillon ailleurs, puis déplacé', async () => {
+    const written: string[] = [];
+    jest.spyOn(File.prototype, 'write').mockImplementation(async function (this: File, text) {
+      written.push(this.uri);
+      disk.set(this.uri, 'partiel');
+      await Promise.resolve();
+      expect([...disk.keys()].filter((uri) => uri.startsWith(`${photos}/`))).toEqual([`${photos}/b1.100.jpg`]);
+      disk.set(this.uri, typeof text === 'string' ? text : '');
+    });
+    disk.set(`${photos}/b1.100.jpg`, '/9j/OLD1');
+    expect(await writePhotos(backupOf({ b1: '/9j/NEW1' }), later)).toBe(0);
+    jest.restoreAllMocks();
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(/^file:\/\/\/cache\/(?!photos\/|covers\/)/); // the other drafts' folders
+    expect([...disk]).toEqual([[`${photos}/b1.${later.getTime()}.jpg`, '/9j/NEW1']]);
+  });
+
+  test('un déplacement qui échoue ne laisse ni brouillon ni morceau, et garde l’ancienne photo', async () => {
+    jest.spyOn(File.prototype, 'move').mockImplementation(async (to) => {
+      disk.set(to.uri, 'partiel');
+      throw new Error('disque plein');
+    });
+    disk.set(`${photos}/b1.100.jpg`, '/9j/OLD1');
+    expect(await writePhotos(backupOf({ b1: '/9j/NEW1' }), later)).toBe(1);
+    jest.restoreAllMocks();
+    expect([...disk]).toEqual([[`${photos}/b1.100.jpg`, '/9j/OLD1']]);
+  });
+
+  test('app tuée pendant l’écriture : le brouillon abandonné part à l’import suivant', async () => {
+    jest.spyOn(File.prototype, 'write').mockImplementationOnce(function (this: File) {
+      disk.set(this.uri, 'partiel');
+      return new Promise(() => undefined);
+    });
+    disk.set(`${photos}/b1.100.jpg`, '/9j/OLD1');
+    void writePhotos(backupOf({ b1: '/9j/NEW1' }), later);
+    await new Promise((resolve) => setImmediate(resolve));
+    jest.restoreAllMocks();
+    expect([...disk.keys()].filter((uri) => uri.startsWith(`${photos}/`))).toEqual([`${photos}/b1.100.jpg`]);
+    expect(await writePhotos(backupOf({ b2: '/9j/NEW2' }), later)).toBe(0);
+    expect([...disk.keys()].sort()).toEqual([`${photos}/b1.100.jpg`, `${photos}/b2.${later.getTime()}.jpg`]);
   });
 });

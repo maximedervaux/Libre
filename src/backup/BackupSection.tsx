@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
-import { reloadCovers } from '../books/reloadCovers';
+import { holdCovers, reloadCovers } from '../books/reloadCovers';
 import { toLocalDate } from '../shared/dates';
 import { useTabLock } from '../shared/tabLock';
 import { space } from '../shared/theme';
@@ -90,6 +90,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     let failed = 0;
     try {
       if (await isTimerSet()) return;
+      await holdCovers(db);
       await restoreBackup(db, backup);
       // Before reloadCovers, which gives the photos to the books; the tabs are still locked.
       failed = await writePhotos(backup, new Date());

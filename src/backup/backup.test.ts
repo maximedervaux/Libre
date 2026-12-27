@@ -138,3 +138,15 @@ test('un échec après l’insertion des livres ne modifie rien non plus', async
   await expect(restoreBackup(db, { ...before, books: [broken, ...others] })).rejects.toThrow();
   expect(await createBackup(db, now)).toEqual(before);
 });
+
+test('les photos ne sont pas envoyées à la base', async () => {
+  await seed(db);
+  const backup = await createBackup(db, now);
+  const books = backup.books.map((book) => ({ ...book, photo: '/9j/AAAA' }));
+  const runAsync = jest.spyOn(db, 'runAsync');
+  await restoreBackup(db, { ...backup, books });
+  const sent = runAsync.mock.calls.flatMap(([, ...params]) => params);
+  expect(sent).toHaveLength(3); // books, readings, notes
+  for (const text of sent) expect(text).not.toMatch(/photo|\/9j\//);
+  expect(await createBackup(db, now)).toEqual(backup);
+});

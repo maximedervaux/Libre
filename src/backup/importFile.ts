@@ -7,12 +7,12 @@ import { replaceMessage } from './replaceMessage';
 /** Far above any real backup: a video picked by mistake must not fill the memory. */
 const MAX_BYTES = 60_000_000;
 
-/** Empty, which is not a valid backup, when the file cannot be read. */
-export async function readText(file: File): Promise<string> {
+/** Null when the file is too big or cannot be read: it may still be a good backup. */
+async function readText(file: File): Promise<string | null> {
   try {
-    return file.size > MAX_BYTES ? '' : await file.text();
+    return file.size > MAX_BYTES ? null : await file.text();
   } catch {
-    return '';
+    return null;
   }
 }
 
@@ -20,8 +20,16 @@ export async function readText(file: File): Promise<string> {
 export async function pickBackup(): Promise<Backup | null> {
   const picked = await File.pickFileAsync();
   if (picked.canceled) return null;
+  const text = await readText(picked.result);
+  if (text === null) {
+    Alert.alert(
+      'Ce fichier n’a pas pu être lu.',
+      'Il est peut-être trop lourd pour ce téléphone. Gardez-le : vos données n’ont pas changé.',
+    );
+    return null;
+  }
   try {
-    return parseBackup(await readText(picked.result));
+    return parseBackup(text);
   } catch (reason) {
     Alert.alert(reason instanceof Error ? reason.message : String(reason));
     return null;

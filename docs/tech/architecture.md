@@ -162,7 +162,7 @@ graph TD
 
 Points à connaître :
 - `timer/timer.ts` appelle `insertReading` (pas `addReading`) car il est déjà dans une transaction.
-- `backup/BackupSection.tsx` appelle `reloadCovers` (`books/reloadCovers.ts`) et `useTimer().reload` après un import. `importer.tsx` appelle aussi `reloadCovers` ; le layout racine appelle `resumeCovers` au lancement.
+- `backup/BackupSection.tsx` appelle `holdCovers` avant un import, puis `reloadCovers` (`books/reloadCovers.ts`) et `useTimer().reload` après. `importer.tsx` appelle aussi `reloadCovers` ; le layout racine appelle `resumeCovers` au lancement.
 - `shared/ui/Cover.tsx` importe `coverUri` de `books/coverFiles.ts` : seul lien de `shared` vers un domaine.
 - `shared/transaction.test.ts` utilise `books`, `readings` et `timer` pour tester la file réelle.
 

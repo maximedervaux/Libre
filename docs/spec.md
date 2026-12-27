@@ -229,6 +229,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - À l'import, la photo du fichier devient la couverture du livre, à la place de celle du téléphone. Un livre sans photo dans le fichier garde la couverture que le téléphone a pour lui.
 - Si des photos ne peuvent pas être écrites, le reste est importé et l'app le dit : « 2 photos n’ont pas pu être reprises. » (« 1 photo n’a pas pu être reprise. »)
 - Les anciennes sauvegardes s'importent toujours. Une version plus ancienne de Libre refuse ce fichier et le dit.
+- Un fichier trop lourd ou illisible n'est jamais dit invalide : « Ce fichier n’a pas pu être lu. », puis « Il est peut-être trop lourd pour ce téléphone. Gardez-le : vos données n’ont pas changé. »
 
 ### 22. Signaler un problème (en attente)
 - **Pas dans la 1.4.0** : reporté par Maxime le 27/12/2026, en attendant le choix de l'adresse e-mail.
