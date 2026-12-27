@@ -38,15 +38,17 @@ name: Progression, en pages puis en pourcentage
     direction: UP
 - tapOn: En cours
 
-# A note on page 142.
+# The page 142, from the button of a book being read with no page yet.
 - scrollUntilVisible:
-    element: Ajouter une note
-- tapOn: Ajouter une note
+    element: Indiquer ma page
+    centerElement: true
+- tapOn: Indiquer ma page
+- extendedWaitUntil:
+    visible: Où en êtes-vous \?
+    timeout: 10000
 - tapOn: Page
 - inputText: "142"
 - hideKeyboard
-- scrollUntilVisible:
-    element: Enregistrer
 - tapOn: Enregistrer
 - extendedWaitUntil:
     visible: Reprendre
@@ -76,7 +78,7 @@ name: Progression, en pages puis en pourcentage
     timeout: 10000
 - tapOn: Plus tard
 - extendedWaitUntil:
-    visible: .*Repère . Page 142 sur 380, 37 %.*
+    visible: .*Page 142 sur 380, 37 %.*
     timeout: 10000
 - assertVisible:
     id: progression-percent

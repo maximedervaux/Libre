@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-74 fichiers de test, 979 tests, quelques secondes (3 s sur macOS).
+77 fichiers de test, 1151 tests, quelques secondes (3 s sur macOS).
 
 ## Configuration
 
@@ -30,7 +30,7 @@ La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISB
 
 ### Base réelle en mémoire : `openTestDb`
 
-[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate`. [oldDatabases.ts](../../src/test/oldDatabases.ts) le fait : `openV1` et `openV12`, 300 livres avec lectures, notes, minuteur et réglages, et `dump` pour tout comparer.
+[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate`. [oldDatabases.ts](../../src/test/oldDatabases.ts) le fait : `openV1`, `openV12` et `openV14`, 300 livres avec lectures, notes, minuteur et réglages, et `dump` pour tout comparer.
 
 ### Système de fichiers en mémoire : `memoryFileSystem`
 
@@ -51,7 +51,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 
 ### Parcours Maestro
 
-[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `police.yaml` coche la police adaptée et photographie l'accueil, le Profil et une fiche. `mise-a-jour/apres.yaml` reçoit la version d'origine (`ANCIENNE`, de `mise-a-jour.sh`) pour savoir si la feuille des nouveautés doit venir. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
+[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `police.yaml` coche la police adaptée et passe par le Profil puis l'écran Réglages, et photographie l'accueil, les Réglages, le Profil et une fiche. `mise-a-jour/apres.yaml` reçoit la version d'origine (`ANCIENNE`, de `mise-a-jour.sh`) pour savoir si la feuille des nouveautés doit venir. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
 
 ### Contrastes
 

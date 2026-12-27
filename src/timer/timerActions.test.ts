@@ -1,4 +1,5 @@
-import { addBook, deleteBook, updateBook } from '../books/books';
+import { addBook, deleteBook, setStatus, updateBook } from '../books/books';
+import { setCurrentPage } from '../notes/progress';
 import { listReadings } from '../readings/readings';
 import type { Db } from '../shared/db';
 import { openTestDb } from '../test/openTestDb';
@@ -219,6 +220,25 @@ test('sans le module (Expo Go, iPhone) : rien n’est demandé, affiché ni écr
     expect(call).not.toHaveBeenCalled();
   }
   expect(await db.getAllAsync('SELECT * FROM settings')).toEqual([]);
+});
+test('l’écran de fin rappelle la page où l’on était', async () => {
+  const session = async () => loadSession(db, await open().latest(), new Date());
+  await startTimer(db, book, at('10:00:00'));
+  expect(await session()).toMatchObject({ currentPage: null });
+  await setCurrentPage(db, book, 142, at('10:00:00'));
+  expect(await session()).toMatchObject({ currentPage: 142 });
+});
+test('l’écran de fin : une page au-delà du total compte comme la dernière', async () => {
+  await updateBook(db, book, { title: 'Dune', author: '', genre: null, pages: '380' });
+  await setCurrentPage(db, book, 500, at('09:00:00'));
+  await startTimer(db, book, at('10:00:00'));
+  expect(await loadSession(db, await open().latest(), new Date())).toMatchObject({ currentPage: 380 });
+});
+test('l’écran de fin ne rappelle pas la page d’un livre terminé', async () => {
+  await setCurrentPage(db, book, 142, at('09:00:00'));
+  await setStatus(db, book, 'finished', at('09:30:00'));
+  await startTimer(db, book, at('10:00:00'));
+  expect(await loadSession(db, await open().latest(), new Date())).toMatchObject({ currentPage: null });
 });
 test('sans séance, l’écran de fin n’a rien à montrer', async () => {
   expect(await loadSession(db, null, new Date())).toBeNull();

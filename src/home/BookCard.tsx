@@ -6,7 +6,6 @@ import { Edge } from '../book3d/Edge';
 import { useFinish } from '../book3d/FinishProvider';
 import { Ribbon } from '../book3d/Ribbon';
 import { openBook } from '../books/BookRow';
-import { formatPlace } from '../notes/notes';
 import { progressView } from '../notes/progress';
 import { ProgressBar } from '../notes/ProgressBar';
 import { useProgressMode } from '../notes/useProgressMode';
@@ -42,8 +41,9 @@ type Props = CurrentBook & {
 };
 
 export function BookCard(props: Props) {
-  const { book, bookmark, progress, width, tone, position, scroll, turns, stop, interval } = props;
+  const { book, progress, width, tone, position, scroll, turns, stop, interval } = props;
   const { id, title, author, cover } = book;
+  const view = progressView(progress);
   const reduced = useReducedMotion();
   const { finish } = useFinish();
   const { accessibility } = useProgressMode();
@@ -62,7 +62,7 @@ export function BookCard(props: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={cardLabel(props, position)}
-        {...(progressView(progress) && accessibility)}
+        {...(view?.ratio != null && accessibility)}
         onPress={() => openBook(id)}
         style={({ pressed }) => [styles.summary, stacked && styles.stacked, pressed && styles.pressed]}
       >
@@ -82,18 +82,14 @@ export function BookCard(props: Props) {
             <Body numberOfLines={3}>{title}</Body>
             {author !== '' && <Muted numberOfLines={2} style={styles.ink}>{author}</Muted>}
           </View>
-          {bookmark && (
-            <View>
-              <Body numberOfLines={3} style={styles.place}>{formatPlace(bookmark)}</Body>
-              {bookmark.text !== '' && (
-                <Muted numberOfLines={2} style={styles.ink}>{bookmark.text}</Muted>
-              )}
-            </View>
+          {view && <Body style={styles.place}>{view.place}</Body>}
+          {/* Without a total, it would only say the page again. */}
+          {view?.ratio != null && (
+            <ProgressBar inCard progress={progress} onPress={() => openBook(id)} />
           )}
-          <ProgressBar progress={progress} onPress={() => openBook(id)} />
         </View>
       </Pressable>
-      <CardTimer bookId={id} bookmark={bookmark} />
+      <CardTimer bookId={id} progress={progress} />
       <AddTimeButton bookId={id} />
     </Card>
   );

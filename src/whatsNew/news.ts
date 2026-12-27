@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.5.0',
+    news: [
+      { line: 'Touchez votre page pour la changer : plus besoin d’écrire une note.' },
+      { line: 'Vos notes sans texte ont été retirées, votre page est conservée.' },
+      { line: 'L’état d’un livre tient sur une seule ligne.' },
+      { line: 'Un Profil plus court, et un écran Réglages pour le reste.' },
+    ],
+  },
+  {
     version: '1.4.0',
     news: [
       { line: 'Vos photos de couverture sont maintenant dans la sauvegarde.' },
@@ -21,7 +30,7 @@ const RELEASES: { version: string; news: News[] }[] = [
   {
     version: '1.3.0',
     news: [
-      { line: 'Dans le Profil, importez votre liste de Babelio, Goodreads ou StoryGraph.' },
+      { line: 'Dans les Réglages, importez votre liste de Babelio, Goodreads ou StoryGraph.' },
       { line: 'Un livre laissé en route ? Marquez-le « Abandonné », sans rien perdre.' },
       { line: 'Touchez un jour de « Cette semaine » pour voir votre temps de lecture.' },
       { line: 'Les succès débloqués se repèrent au premier coup d’œil.' },
@@ -33,7 +42,7 @@ const RELEASES: { version: string; news: News[] }[] = [
     news: [
       { line: 'Touchez « Reprendre » : la lecture repart de votre repère.' },
       { line: 'La séance s’affiche en grand sur l’écran verrouillé.', os: 'android' },
-      { line: 'Une police adaptée à la dyslexie, à cocher dans le Profil.' },
+      { line: 'Une police adaptée à la dyslexie, à cocher dans les Réglages.' },
       { line: 'Une activité plus courte sur l’accueil.' },
       { line: 'Un seul bouton pour exporter vos données.' },
     ],

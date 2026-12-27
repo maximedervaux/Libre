@@ -14,11 +14,18 @@ type Props = {
 
 export function NoteInputs({ value, onChange, problem }: Props) {
   const chapter = useRef<TextInputInstance>(null);
-  const text = useRef<TextInputInstance>(null);
   return (
     <>
       <Field
-        label="Page"
+        label="Quelques mots"
+        value={value.text}
+        onChangeText={(text) => onChange({ ...value, text })}
+        multiline
+        scrollEnabled={false} // grows instead: the screen scrolls
+        style={styles.text}
+      />
+      <Field
+        label="Page (facultatif)"
         value={value.page}
         onChangeText={(page) => onChange({ ...value, page })}
         onSubmitEditing={() => chapter.current?.focus()}
@@ -30,21 +37,10 @@ export function NoteInputs({ value, onChange, problem }: Props) {
       />
       <Field
         ref={chapter}
-        label="Chapitre"
+        label="Chapitre (facultatif)"
         value={value.chapter}
         onChangeText={(chapter) => onChange({ ...value, chapter })}
-        onSubmitEditing={() => text.current?.focus()}
-        submitBehavior="submit"
-        returnKeyType="next"
-      />
-      <Field
-        ref={text}
-        label="Quelques mots"
-        value={value.text}
-        onChangeText={(text) => onChange({ ...value, text })}
-        multiline
-        scrollEnabled={false} // grows instead: the screen scrolls
-        style={styles.text}
+        returnKeyType="done"
       />
       {problem !== null && (
         <Muted accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.problem}>

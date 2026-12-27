@@ -1,18 +1,30 @@
 import { addBook } from '../books/books';
-import { columns, dump, openV1, openV12, reopen, spy, version } from '../test/oldDatabases';
+import { columns, dump, openV1, openV12, openV14, reopen, spy, version } from '../test/oldDatabases';
 import { openEmptyDb, openTestDb } from '../test/openTestDb';
 import type { Db } from './db';
 import { migrate } from './migrations';
+import { getSetting, setSetting } from './settings';
 
-const LATEST = 2;
+const LATEST = 3;
 
-test('une base de la v1 remplie gagne la colonne, sans qu’une ligne bouge', async () => {
+type Dump = Awaited<ReturnType<typeof dump>>;
+type NoteRow = { bookId: string; page: number | null; createdAt: string };
+
+/** The books as the latest version keeps them: nothing moves, each takes the page of its last note with one. */
+function upgraded({ books = [], notes = [] }: Dump) {
+  return (books as { id: string }[]).map((book) => {
+    const last = (notes as NoteRow[]).filter(({ bookId, page }) => bookId === book.id && page !== null).at(-1);
+    return { pages: null, ...book, currentPage: last?.page ?? null, pageAt: last?.createdAt ?? null };
+  });
+}
+
+test('une base de la v1 remplie gagne les colonnes, sans qu’une ligne bouge', async () => {
   const db = await openV1();
   const before = await dump(db);
   expect(before.books).toHaveLength(300);
   await migrate(db);
   const after = await dump(db);
-  expect(after.books).toEqual(before.books!.map((book) => ({ ...(book as object), pages: null })));
+  expect(after.books).toEqual(upgraded(before));
   for (const table of ['readings', 'notes', 'timer', 'settings']) expect(after[table]).toEqual(before[table]);
   expect(await version(db)).toBe(LATEST);
   expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
@@ -34,7 +46,7 @@ test('une base neuve a les mêmes colonnes qu’une base mise à jour', async ()
   const [fresh, updated] = [await openTestDb(), await openV1()];
   await migrate(updated);
   expect(await columns(fresh)).toEqual(await columns(updated));
-  expect(await columns(fresh)).toContain('pages');
+  expect(await columns(fresh)).toEqual(expect.arrayContaining(['pages', 'currentPage', 'pageAt']));
   expect(await version(fresh)).toBe(LATEST);
 });
 
@@ -79,7 +91,7 @@ test.each(Array.from({ length: 20 }, (_, delay) => delay))(
     const results = await Promise.allSettled([first, migrate(reopen(db))]);
     expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
     expect(await version(db)).toBe(LATEST);
-    expect((await dump(db)).books).toEqual(before.books!.map((book) => ({ ...(book as object), pages: null })));
+    expect((await dump(db)).books).toEqual(upgraded(before));
   },
 );
 
@@ -115,19 +127,21 @@ test.each([['neuve', async () => openEmptyDb()], ['de la v1', openV1]])(
 );
 
 /** Without the definition of `books`, the only one the step replaces. */
-const others = ({ sqlite_schema: schema = [] }: Awaited<ReturnType<typeof dump>>) =>
+const others = ({ sqlite_schema: schema = [] }: Dump) =>
   (schema as { name: string; sql: string }[])
     .filter(({ name }) => !name.includes('books'))
     .map(({ name, sql }) => [name, sql]);
 
-describe.each([['de la v1', openV1], ['de la 1.2', openV12]])('l’état abandonné, base %s', (_name, open) => {
+const OLD_BASES: [string, () => Promise<Db>][] = [['de la v1', openV1], ['de la 1.2', openV12]];
+
+describe.each(OLD_BASES)('l’état abandonné, base %s', (_name, open) => {
   test('tout est identique, rowid et clés étrangères compris', async () => {
     const db = await open();
     const before = await dump(db);
     expect([before.books, before.readings, before.notes, before.timer].map((rows) => rows!.length > 0)).not.toContain(false);
     await migrate(db);
     const after = await dump(db);
-    expect(after.books).toEqual(before.books!.map((book) => ({ pages: null, ...(book as object) })));
+    expect(after.books).toEqual(upgraded(before));
     for (const table of ['readings', 'notes', 'timer', 'settings']) expect(after[table]).toEqual(before[table]);
     expect(others(after)).toEqual(others(before));
     expect(after.sqlite_schema).toHaveLength(before.sqlite_schema!.length);
@@ -236,3 +250,81 @@ test('déjà à jour, les clés étrangères ne sont jamais coupées : un écran
   await migrate(spy(db, (sql) => run.push(sql)));
   expect(run.join()).not.toContain('OFF');
 });
+
+/** In a base before the current page: `[text, page, chapter]`, in the order they were written. */
+async function addNotes(db: Db, bookId: string, notes: [string, number | null, string | null][]) {
+  for (const [i, [text, page, chapter]] of notes.entries()) {
+    const at = `2026-03-0${i + 1}T10:00:00.000Z`;
+    await db.runAsync(
+      'INSERT INTO notes (bookId, text, page, chapter, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+      bookId, text, page, chapter, at, '2026-04-01T10:00:00.000Z',
+    );
+  }
+}
+const pageOf = (db: Db, id: string) =>
+  db.getFirstAsync('SELECT currentPage, pageAt FROM books WHERE id = ?', id);
+
+describe.each([...OLD_BASES, ['de la 1.4', openV14] as const])('la page sur le livre, base %s', (_name, open) => {
+  /** One book written by the reader, one with only places, one without any page. */
+  const openWithNotes = async () => {
+    const db = await open();
+    await db.execAsync("DELETE FROM notes WHERE bookId IN ('local-a-1', 'local-a-2', 'local-a-3')");
+    await addNotes(db, 'local-a-1', [['', 10, null], ['', 142, null], ['', null, 'La plage'], ['Beau.', 50, null]]);
+    await addNotes(db, 'local-a-2', [['Écrite', 50, 'II'], ['', 142, null], ['', null, 'La plage']]);
+    await addNotes(db, 'local-a-3', [['Sans page', null, null], ['', null, 'III']]);
+    return db;
+  };
+
+  test('la page de la dernière note qui en a une est reprise, puis les notes sans texte partent', async () => {
+    const db = await openWithNotes();
+    const before = await dump(db);
+    await migrate(db);
+    const after = await dump(db);
+    expect(await pageOf(db, 'local-a-1')).toEqual({ currentPage: 50, pageAt: '2026-03-04T10:00:00.000Z' });
+    expect(await pageOf(db, 'local-a-2')).toEqual({ currentPage: 142, pageAt: '2026-03-02T10:00:00.000Z' });
+    expect(await pageOf(db, 'local-a-3')).toEqual({ currentPage: null, pageAt: null });
+    expect(after.books).toEqual(upgraded(before));
+    expect(after.notes).toEqual(before.notes!.filter((note) => (note as { text: string }).text !== ''));
+    expect(after.notes).toHaveLength(before.notes!.length - 6);
+    for (const table of ['readings', 'timer', 'settings']) expect(after[table]).toEqual(before[table]);
+    expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+  });
+
+  test.each([
+    'ALTER TABLE books ADD COLUMN currentPage', 'ALTER TABLE books ADD COLUMN pageAt', 'UPDATE books',
+    'UPDATE settings', 'DELETE FROM notes', 'user_version', 'COMMIT',
+  ])('arrêtée à %s : rien n’a changé, et elle recommence', async (at) => {
+    const db = await openWithNotes();
+    await db.runAsync("INSERT INTO settings VALUES ('lastBackup', ?)", '{"at":"2026-03-05T10:00:00.000Z","size":30}');
+    const [before, from] = [await dump(db), await version(db)];
+    await expect(migrate(cutAt(db, at))).rejects.toThrow('disque plein');
+    expect(await dump(db)).toEqual(before);
+    expect(await version(db)).toBe(from);
+    expect(await db.getFirstAsync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
+    await migrate(db);
+    const after = await dump(db);
+    expect(after.books).toEqual(upgraded(before));
+    expect(after.notes).toHaveLength(before.notes!.length - 6);
+    expect(await getSetting(db, 'lastBackup')).toBe('{"at":"2026-03-05T10:00:00.000Z","size":24}');
+    expect(await version(db)).toBe(LATEST);
+  });
+});
+
+test('la dernière sauvegarde ne compte plus les notes sans texte', async () => {
+  const db = await openV14();
+  await addNotes(db, 'local-a-1', [['', 1, null], ['', 2, null], ['', null, 'II'], ['Beau.', null, null]]);
+  await setSetting(db, 'lastBackup', '{"at":"2026-03-05T10:00:00.000Z","size":30}');
+  await migrate(db);
+  expect(await getSetting(db, 'lastBackup')).toBe('{"at":"2026-03-05T10:00:00.000Z","size":27}');
+});
+
+test.each(['', 'abîmé', '{"at":', '[]', '3', 'null'])(
+  'dernière sauvegarde illisible (%j) : pas d’erreur, elle reste telle quelle', async (value) => {
+    const db = await openV14();
+    await addNotes(db, 'local-a-1', [['', 142, null]]);
+    await setSetting(db, 'lastBackup', value);
+    await migrate(db);
+    expect(await getSetting(db, 'lastBackup')).toBe(value);
+    expect(await pageOf(db, 'local-a-1')).toEqual({ currentPage: 142, pageAt: '2026-03-01T10:00:00.000Z' });
+  },
+);

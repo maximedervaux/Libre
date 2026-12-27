@@ -54,6 +54,15 @@ export default function RootLayout() {
 /** What the system gives a header title. Only asked for when another font needs less. */
 const HEADER_SIZE = Platform.select({ ios: 17, default: 20 });
 
+/** A sheet as tall as its content, over the book's page. */
+const PANEL = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: 'fitToContents',
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 24,
+  headerShown: false,
+} as const;
+
 function Screens() {
   const { dyslexic, size } = useTypeface();
   const db = useSQLiteContext();
@@ -76,19 +85,12 @@ function Screens() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
       <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
+      <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
       <Stack.Screen name="succes" options={{ title: 'Succès' }} />
       <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
       <Stack.Screen name="importer" options={{ title: 'Importer' }} />
-      <Stack.Screen
-        name="temps"
-        options={{
-          presentation: 'formSheet',
-          sheetAllowedDetents: 'fitToContents',
-          sheetGrabberVisible: true,
-          sheetCornerRadius: 24,
-          headerShown: false,
-        }}
-      />
+      <Stack.Screen name="temps" options={PANEL} />
+      <Stack.Screen name="page" options={PANEL} />
     </Stack>
   );
 }

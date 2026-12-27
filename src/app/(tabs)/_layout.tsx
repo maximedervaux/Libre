@@ -1,10 +1,8 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useState } from 'react';
 import { type ColorValue, StyleSheet, View } from 'react-native';
 import type { Db } from '../../shared/db';
 import { getSetting } from '../../shared/settings';
-import { TabLockProvider } from '../../shared/tabLock';
 import { colors, space } from '../../shared/theme';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { TabBar } from '../../shared/ui/TabBar';
@@ -21,21 +19,20 @@ const icon = (name: IconName) =>
   };
 
 export default function TabsLayout() {
-  const [locked, setLocked] = useState(false);
   const { data: onboarded } = useQuery(isOnboarded);
   // Plain paper until the answer comes, then the presentation replaces the tabs: no flash of the
   // home screen, and nothing to go back to. Installs from before it see it once too.
   if (onboarded === undefined) return null;
   if (!onboarded) return <Redirect href="/bienvenue" />;
   return (
-    <TabLockProvider value={setLocked}>
+    <>
       <FinishPressed />
       <Tabs
         // Below the screens, not over them: nothing scrolls out of sight behind the bar.
         tabBar={(props) => (
           <View style={[styles.dock, { paddingBottom: props.insets.bottom + space.s }]}>
             <TimerBar />
-            <TabBar {...props} disabled={locked} />
+            <TabBar {...props} />
           </View>
         )}
         screenOptions={{ headerShown: false }}
@@ -51,7 +48,7 @@ export default function TabsLayout() {
         />
         <Tabs.Screen name="profil" options={{ title: 'Profil', tabBarIcon: icon('user') }} />
       </Tabs>
-    </TabLockProvider>
+    </>
   );
 }
 

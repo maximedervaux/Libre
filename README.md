@@ -35,7 +35,7 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `books/` : livres, ISBN, Open Library, BnF, couvertures, recherche.
 - `genres/` : proposer, choisir ou créer un genre.
 - `home/` : livres en cours et activité récente de l'accueil.
-- `notes/` : notes et repère de lecture.
+- `notes/` : page en cours et notes.
 - `profile/` : temps total, livres terminés par genre et choix des finitions, pour le Profil.
 - `ranking/` : classement général et par genre.
 - `readings/` : temps de lecture, graphique de la semaine, vue annuelle.

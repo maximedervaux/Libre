@@ -84,11 +84,11 @@ describe('writePhotos', () => {
   const later = new Date('2026-12-27T10:00:00Z');
   const backupOf = (byId: Record<string, string | null>): Backup => ({
     app: 'libre',
-    version: 4,
+    version: 5,
     exportedAt: now.toISOString(),
     books: Object.entries(byId).map(([id, photo]) => ({
       id, title: id, author: '', genre: null, status: 'toRead', addedAt: now.toISOString(), finishedAt: null,
-      overallRank: null, genreRank: null, rankedAt: null, pages: null, photo, readings: [], notes: [],
+      overallRank: null, genreRank: null, rankedAt: null, pages: null, currentPage: null, pageAt: null, photo, readings: [], notes: [],
     })),
   });
 

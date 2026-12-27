@@ -43,14 +43,14 @@ Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notic
 
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
-| 1 | « Lire », ou « Reprendre » avec un repère (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
+| 1 | « Lire », ou « Reprendre » avec une page (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
 | 2 | `createTimerActions` sérialise les actions (`createQueue`) : appuis de la notification d'abord, puis l'action, puis relecture de la base, puis notification. `TimerProvider` lit le minuteur au montage. | `timer/timerActions.ts`, `timer/TimerProvider.tsx` |
 | 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
 | 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
 | 5 | Pause : `elapsedMs += now - runningSince`, `runningSince = NULL`. Reprise : `runningSince = now`. Horloge reculée : `elapsed` ajoute `max(0, …)`. | `timer/timer.ts` |
 | 6 | « Terminer » : pause puis `navigate('/seance')`. | `timer/TimerControls.tsx` |
-| 7 | `/seance` lit le minuteur en base (pas le contexte) par `latest()`, qui applique d'abord les appuis de la notification. Elle relit si la notification change le minuteur ou au retour dans l'app ; des minutes déjà tapées restent. Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Durée et note facultative modifiables. | `app/seance.tsx`, `timer/session.ts`, `timer/SessionForm.tsx` |
-| 8 | « Enregistrer » : la note est validée d'abord ; puis `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » ou « abandonné » → « en cours ») ; puis `saveNote`. Si seule la note échoue, l'écran ne propose plus que la note. | `timer/timer.ts`, `readings/readings.ts` |
+| 7 | `/seance` lit le minuteur en base (pas le contexte) par `latest()`, qui applique d'abord les appuis de la notification. Elle relit si la notification change le minuteur ou au retour dans l'app ; des minutes déjà tapées restent. Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Page facultative (`PageField`), avec « Vous étiez page 142. » s'il y en a une et que le livre n'est pas terminé (`loadSession` la limite au nombre de pages) ; la touche du pavé numérique y ferme le clavier, sans enregistrer ; « Ajouter une note » déplie « Quelques mots ». | `app/seance.tsx`, `timer/session.ts`, `timer/SessionForm.tsx`, `timer/SessionMinutes.tsx`, `timer/SessionDetails.tsx` |
+| 8 | « Enregistrer » : la page est validée d'abord (`parsePage`). Puis `saveSession` enchaîne : `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » ou « abandonné » → « en cours ») ; puis `setCurrentPage`, sauf champ vide ; puis `saveNote`, seulement s'il y a des mots, avec la page saisie. Échec après le temps : l'écran garde page et note, et le nouvel essai passe `recorded`, qui saute `finishTimer`. La note est la dernière écriture : elle n'est jamais ajoutée deux fois. | `timer/saveSession.ts`, `timer/timer.ts`, `readings/readings.ts` |
 
 Survie : l'app tuée, le téléphone verrouillé ou redémarré, `startedAt`, `elapsedMs` et `runningSince` restent en base ; au prochain lancement `TimerProvider` relit et le temps écoulé se recalcule depuis l'horloge.
 
@@ -87,18 +87,20 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 4. `addReading` : transaction, insertion, « à lire » ou « abandonné » → « en cours » ; « terminé » ne change pas. Puis on quitte la feuille.
 5. Suppression : poubelle dans `ReadingHistory`, confirmation, verrou de 600 ms contre le double tap, `deleteReading`.
 
-## 5. Notes et repère
+## 5. Notes et page en cours
 
-1. `NoteList` → `navigate('/note', { bookId, id? })`.
+1. Sur la fiche, sous « Temps de lecture » (ordre : actions, « Bilan », « Temps de lecture », notes), `NoteList` : sans note, seulement « Ajouter une note » (ni titre, ni « Aucune note. ») ; une ou deux, titre « Notes », `NoteRow` et le bouton ; plus de deux, les deux dernières et « Tout voir » (`SectionLink`) sur la ligne du titre, qui ouvre `/notes?id=` (toutes les notes, relues au retour). `NoteRow` et le bouton → `navigate('/note', { bookId, id? })`. Dans une ligne, le texte, puis page et chapitre en gris.
 2. `note.tsx` valide `id` (`parseId`) et vérifie que la note appartient au livre.
-3. `NoteForm` : page, chapitre, quelques mots (`NoteInputs`) ; `noteProblem` avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
+3. `NoteForm` : quelques mots, page (facultatif), chapitre (facultatif) (`NoteInputs`) ; `noteProblem` refuse un texte vide (« Écrivez quelques mots. »), à la création comme à la modification, même avec page ou chapitre. `useLeaveGuard` demande avant de perdre une saisie.
 4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
-5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`ResumeCard`, carte beurre « Reprendre » qui lance le minuteur ; `BookmarkCard`, sans action, pendant la séance ou pour un livre terminé) et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
+5. La page est sur le livre (`books.currentPage`), pas dans une note : une note avec une page ne la change pas. `progressOf(book)` la donne avec le total, `null` sans page.
+   - Fiche, livre non terminé : `ResumeCard` (carte beurre « Reprendre », qui lance le minuteur) tant qu'aucune séance de ce livre ne tourne, et `BookProgress` sous l'action principale, séance comprise : la barre et son texte, « Page 142 » sans total, avec « Changer » souligné au bout de la ligne, ou le bouton « Indiquer ma page » pour un livre « en cours » sans page.
+   - Fiche, livre terminé : « Lire », rien d'autre.
+   - Accueil (`BookCard`) : la page, puis la barre s'il y a un total.
+6. Changer de page : toucher la progression ou « Indiquer ma page » → `navigate('/page', { id })`, en feuille comme `/temps`. `PageForm` : champ rempli, sélectionné, clavier ouvert, dont la touche enregistre ; vide efface la page. `setCurrentPage`, puis on quitte la feuille ; la fiche relit au retour du focus. Partir sans enregistrer ne demande rien.
+7. Appui long, avec un total seulement : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
 
-6. Progression (`ProgressBar`) : sous le repère, pour les livres en cours qui ont un nombre de pages et une note avec une page ; sinon rien. Fiche : `getProgress` dans `loadPage`. Accueil : `listCurrentBooks` la déduit du repère et de `book.pages`, et ne relit la base que si le repère n'a qu'un chapitre. Relue au focus, comme le repère.
-7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
-
-Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
+Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `app/notes.tsx`, `app/page.tsx`, `timer/SessionDetails.tsx` (fin de séance).
 
 ## 6. Classement
 
@@ -110,17 +112,18 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 6. Onglet Classement : pastilles « Général » et genres (`listRankableGenres`), réordonner → `change(saveRanking)`, « Retirer » → `removeFromRanking`, section « À classer » (`listUnranked`, vingt livres puis « Voir plus » : `UnrankedList`) qui ouvre `/ranger`.
 7. Invariants : changer de genre efface `genreRank` (`updateBook`) ; quitter « terminé » efface `finishedAt` et tous les rangs (`setStatus`) ; `rankedAt` revient à NULL quand le livre n'est plus dans aucun classement (`forgetUnranked`).
 
-**Livre abandonné** (`abandoned`) : `setStatus` efface date de fin et rangs comme pour tout départ de « terminé », sans `/ranger` ni ligne d'activité. Lectures, notes et repère restent, donc « Reprendre » aussi. Il n'apparaît ni sur l'accueil, ni dans le classement, ni dans les livres terminés (chiffres, genres, succès) ; son temps compte partout. Tout le code demande `'reading'` ou `'finished'` par leur nom : aucun ne déduit un état des deux autres.
+**Livre abandonné** (`abandoned`) : `setStatus` efface date de fin et rangs comme pour tout départ de « terminé », sans `/ranger` ni ligne d'activité. Lectures, notes et page restent, donc « Reprendre » aussi. Il n'apparaît ni sur l'accueil, ni dans le classement, ni dans les livres terminés (chiffres, genres, succès) ; son temps compte partout. Tout le code demande `'reading'` ou `'finished'` par leur nom : aucun ne déduit un état des deux autres.
 
 ## 7. Accueil, Profil, statistiques
 
 | Écran | Chargement | Contenu |
 |---|---|---|
 | Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity`, `backupReminder` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche ; toucher un jour passé affiche ses minutes, et aujourd'hui revient quand on quitte l'écran ou que le jour change, par `key={today}`), `BackupReminder` sous « Cette semaine » si `backupReminder` rend quelque chose (voir 8), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
-| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Affichage » (police, voir 13), « Mes données » (`BackupSection`) |
+| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), `TotalCards` : « En tout » (minutes, jours) et « Livres terminés » (année locale, total) côte à côte ou l'une sous l'autre, « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11). L'icône à droite du titre ouvre les Réglages |
+| Réglages `reglages.tsx` | – | « Affichage » (police, voir 13), « Mes données » (`BackupSection`, voir 8), « À propos » (« Revoir la présentation », version installée) |
 
-- Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
-- `listCurrentBooks` : livres « en cours », le dernier lu ou annoté d'abord, avec leur repère.
+- L'Accueil et le Profil relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
+- `listCurrentBooks` : livres « en cours », le dernier lu, annoté ou changé de page (`pageAt`) d'abord, avec leur progression.
 - `listActivity` : union SQL de ajouté, note, lecture, terminé, classé, triée par instant, puis par étape, `LIMIT 10`.
 - Niveaux de la vue annuelle (`levelOf`) : 0, 1–14, 15–29, 30–59, 60 min et plus.
 
@@ -129,26 +132,26 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 Fichiers : `backup/*`, `books/covers.ts`, `books/reloadCovers.ts`, `books/photos.ts`.
 
 Export (« Exporter mes données ») :
-1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 4, exportedAt, books: [{ …livre sans cover, photo: null, readings, notes }] }`, ordre d'insertion. `BackupSection.backupText` passe ensuite par `addPhotos` (photos en base64, jusqu'à 40 Mo). Après un export réussi : « Sauvegarde enregistrée. » avec `leftOut(n)` en second texte, ou `leftOut(n)` seul après un partage ; rien si `n` vaut 0. Un dossier non choisi n'affiche rien.
+1. `createBackup` lit notes, lectures puis livres dans une transaction (livres en dernier : un livre supprimé entre-temps n'est pas gardé sans ses lectures). Ni couvertures, ni minuteur. Format : `{ app: 'libre', version: 5, exportedAt, books: [{ …livre sans cover, photo: null, readings, notes }] }`, ordre d'insertion. `BackupSection.backupText` passe ensuite par `addPhotos` (photos en base64, jusqu'à 40 Mo). Après un export réussi : « Sauvegarde enregistrée. » avec `leftOut(n)` en second texte, ou `leftOut(n)` seul après un partage ; rien si `n` vaut 0. Un dossier non choisi n'affiche rien.
 2. `writeToCache` écrit `cache/exports/<ms>/libre-YYYY-MM-DD.json` (dossier unique : une app peut encore envoyer le précédent) et efface les exports de plus d'un jour.
 3. `shareAsync` (JSON, UTI `public.json`). Sur Android, `chooseDestination` demande d'abord où mettre le fichier ; « Téléphone » : `Directory.pickDirectoryAsync`, `createFile`, refus si le fichier existe déjà.
 
 Rappel de sauvegarde ([reminder.ts](../../src/backup/reminder.ts), [BackupReminder.tsx](../../src/backup/BackupReminder.tsx)) :
 1. `BackupSection` appelle `markBackedUp` (réglage `lastBackup`) après `shareAsync` (même refermée), après `saveToFolder` s'il rend `true` (un choix de dossier annulé ne compte pas) et après `restoreBackup`. Un échec est avalé : la sauvegarde a réussi.
 2. `backupReminder(db, now)`, lu par `loadHome` : `null` si `snoozeReminder` date de moins de 30 jours (une date future ne cache rien), ou si livres + lectures + notes ont gagné moins de 20 depuis `lastBackup` (20 en tout si absent ou illisible ; une bibliothèque réduite ne déclenche rien). Sinon `{ last }`, jour local de la dernière sauvegarde.
-3. « Sauvegarder » : `router.navigate('/profil')`. « Plus tard » : `snoozeReminder` puis `reload`, dans `useOnce(true)`.
+3. « Sauvegarder » : `router.navigate('/reglages')`. « Plus tard » : `snoozeReminder` puis `reload`, dans `useOnce(true)`.
 
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
 2. `pickBackup` (`File.pickFileAsync`, `readText`, `parseBackup`) ([importFile.ts](../../src/backup/importFile.ts), avec `confirmReplacement`) : un fichier de plus de 60 Mo (jamais lu) ou dont la lecture échoue donne « Ce fichier n’a pas pu être lu. », jamais « invalide » ; un fichier lu qui n'est pas une sauvegarde donne le message de `parseBackup`.
-3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1 à 4 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes non vides, `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
-4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
-5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
+3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1 à 5 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes avec un texte (une page ou un chapitre suffit jusqu'à la v4), page en cours (reprise des notes jusqu'à la v4), `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
+4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`. Rien n'est demandé si l'écran a été quitté pendant la lecture du fichier, et rien n'est remplacé s'il l'a été pendant la question (`navigation.isFocused()`, relu après la réponse) : plus rien ne bloquerait le retour.
+5. Pendant le remplacement : `useLeaveGuard(false, replacing)` (`reglages.tsx`, prévenu par `onReplacing`) bloque la flèche, le geste et le bouton Android ; « Revoir la présentation » est désactivé, comme les lignes de `BackupSection`. Les onglets sont sous l'écran : hors d'atteinte.
 6. `holdCovers(db)` : arrête la boucle de couvertures en cours et pose `coversAfter` à `''`. Si l'app est tuée avant l'étape 10, le lancement suivant relie quand même photos et couvertures (`resumeCovers`).
 7. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL. Les photos ne sont pas envoyées à SQLite.
-8. `writePhotos(backup, new Date())`, onglets encore verrouillés : chaque photo du fichier est écrite dans `cache/imported/`, puis déplacée dans `document/photos/`. Un échec ne défait pas l'import : « Sauvegarde importée. » prend `notRestored(n)` en second texte.
-9. `markAllCelebrated` (voir la section 10), puis `markBackedUp`, onglets encore verrouillés ; un échec de l'un ou de l'autre est ignoré.
-10. Onglets libérés : `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
+8. `writePhotos(backup, new Date())`, retour encore bloqué : chaque photo du fichier est écrite dans `cache/imported/`, puis déplacée dans `document/photos/`. Un échec ne défait pas l'import : « Sauvegarde importée. » prend `notRestored(n)` en second texte.
+9. `markAllCelebrated` (voir la section 10), puis `markBackedUp`, retour encore bloqué ; un échec de l'un ou de l'autre est ignoré.
+10. Retour permis : `onImported` (relit la finition ; l'Accueil et le Profil relisent leurs données au focus), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
 
 `reloadCovers(db)` ne rejette jamais :
 1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id (celle du fichier, que `writePhotos` a déjà laissée seule pour son livre), efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.
@@ -165,7 +168,7 @@ Import (« Importer une sauvegarde ») :
 | 2 | `/bienvenue` : cinq pages plein écran en défilement horizontal paginé (`pages.ts`), une démo par page, le livre 3D pages 1 et 4 seulement (voir « La présentation » dans [ui.md](ui.md)). « Passer » (pages 1 à 4) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
 | 3 | « Scanner mon premier livre », « J’ai déjà une liste ailleurs » et « Plus tard » : `completeOnboarding` (réglage `onboarded`, et la première fois `newsSeen` : voir 12), puis `dismissTo('/')`, puis `push('/scan')` ou `push('/importer')` pour les deux premiers. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
 | 4 | Échec de l'écriture : verrou levé, alerte « La présentation n'a pas pu se fermer. », le réglage n'est pas posé. | idem |
-| 5 | Le Profil : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène au Profil. | `app/(tabs)/profil.tsx` |
+| 5 | Les Réglages : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène aux Réglages. | `app/reglages.tsx` |
 
 Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin du glissement). Une page sortie de l'écran revient à zéro : elle rejoue au retour. Le ruban rouge et la tranche dorée de la page 4 sont passés à `Book3D` par la propriété `finish` : la présentation ne lit ni n'écrit la finition choisie.
 
@@ -174,8 +177,8 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 1. L'Accueil lit `newlyUnlocked(db, now)` dans `loadHome` : `computeUnlocked` moins `celebrated`, dans l'ordre du catalogue.
 2. `AchievementSheet` s'ouvre seulement si l'Accueil a le focus (`useIsFocused`), que les données sont lues et qu'aucune feuille de nouveautés n'est là (`HomeSheets`, voir 12). Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
 3. « Plus tard » et le retour Android : `markCelebrated(db, ids)` (union avec l'existant, ordre du catalogue ; un succès perdu puis regagné n'est pas montré deux fois). « Essayer » : `choose` la récompense du premier succès (voir 11), puis célèbre. Un échec d'écriture donne une alerte et la feuille reviendra.
-4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` après `restoreBackup` et `writePhotos`, onglets encore verrouillés. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
-5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue, verrouillé, avec sa condition, seulement si rien n'est débloqué. « Tout voir » ouvre `/succes`.
+4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` après `restoreBackup` et `writePhotos`, retour encore bloqué. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
+5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue, verrouillé, avec sa condition, seulement si rien n'est débloqué. « Tout voir », sur la ligne du titre, ouvre `/succes`.
    `/succes` : `AchievementList`, les neuf succès ; débloqué, carte de couleur avec sa phrase, sa récompense et une coche ; verrouillé, simple contour, sa condition en gris et un cadenas. Chacun est un `AchievementItem` (rendu : [ui.md](ui.md) ; libellés lecteur d'écran « débloqué » / « verrouillé »). Les deux écrans relisent `computeUnlocked` au focus (`useQuery`).
 6. Une base remplie avec `celebrated` vide (mise à jour d'une installation existante) donne une seule feuille « 9 succès débloqués ».
 
@@ -184,10 +187,10 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 État : `finishEdge` et `finishRibbon` dans `settings`, + `unlocked`. Le contexte `FinishProvider` ([FinishProvider.tsx](../../src/book3d/FinishProvider.tsx)) enveloppe le `Stack` : une lecture pour tous les livres, jamais une par livre.
 
 - Lecture (`createActions.read`) : `computeUnlocked` puis `chosenFinish`. Seule la dernière lecture est livrée (compteur `latest`), sinon une ancienne annulerait un choix qui vient d'être fait. Une erreur est avalée : les livres gardent leur finition.
-- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil, du Profil et de `/finitions` (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
+- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil, du Profil et de `/finitions` (`useFocusEffect`), après un import (Réglages) et après un choix (`choose`).
 - **Repli** : `chosenFinish` ne rend un choix que si le succès qui l'offre est débloqué (`owned`). Sinon, ou si l'id est inconnu : papier / aucun. Le réglage reste stocké et revient avec le succès (un import qui retire le succès ne fait pas d'erreur).
 - `setFinish` : choisir le défaut supprime la clé.
-- `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
+- `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » sur la ligne du titre, qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
 - `FinishPicker` (`/finitions`) : `FinishPreview` à 240 pt, puis deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
 - `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.
 
@@ -202,7 +205,7 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 
 ## 13. Changer de police
 
-`Checkbox` du Profil → `toggle` de `useTypefaceChoice` → `createTypefaceChoice` : la police est chargée d'abord, puis tout l'écran change, puis `dyslexicFont` est écrit (`createChoice`, comme la progression). Police illisible ou écriture refusée : retour à l'état d'avant, et une alerte. Plusieurs appuis pendant le chargement : le dernier décide. Voir [ui.md](ui.md) pour le dessin.
+`Checkbox` des Réglages → `toggle` de `useTypefaceChoice` → `createTypefaceChoice` : la police est chargée d'abord, puis tout l'écran change, puis `dyslexicFont` est écrit (`createChoice`, comme la progression). Police illisible ou écriture refusée : retour à l'état d'avant, et une alerte. Plusieurs appuis pendant le chargement : le dernier décide. Voir [ui.md](ui.md) pour le dessin.
 
 ## 14. Importer depuis une autre app
 

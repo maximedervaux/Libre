@@ -77,7 +77,9 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `Icon` | seul fichier qui connaît Feather ; noms permis : type `IconName` ; décoratif |
 | `Pill({ label, selected, onPress })` | choix dans une rangée (filtres, durées, jours, genres) |
 | `Card({ tone?, grain?, style? })` | bloc arrondi ; sans `tone` : bord `rule` ; avec un accent ou `'sunset'` : aplat à grain ; `grain={false}` dans une liste, car sur Android chaque grain est une image d'environ 30 Mo |
-| `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec bouton rond facultatif |
+| `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec lien facultatif au bout de la ligne, ou dessous si le texte est trop grand |
+| `SectionLink({ label, accessibilityLabel?, onPress })` | texte souligné (rôle `link`) pour `action` de `Section` : « Tout voir », « Personnaliser » ; 44 pt au moins, passe à la ligne à 200 % |
+| `SettingsRow({ label, hint?, disabled?, onPress })` | ligne des Réglages, qui ouvre un écran ou lance une action : libellé, explication en gris, chevron, filet dessous ; toute la ligne se touche, 44 pt au moins |
 | `Field({ label, …TextInputProps })` | champ de saisie avec libellé (aussi `accessibilityLabel`) |
 | `Empty({ mascot? })` | écran ou liste vide : phrase sobre (« Il n'y a rien ici. C'est voulu. ») ; `mascot` seulement quand il n'y a encore aucun livre |
 | `Mascot({ height? })` | le corgi de l'icône (`assets/mascotte.png`, recadré de `android-icon-foreground.png`), décoratif ; écrans vides et feuille des nouveautés seulement |
@@ -94,6 +96,8 @@ Succès : `AchievementItem` ([AchievementItem.tsx](../../src/achievements/Achiev
 - Débloqué : `Card` pêche sans grain, texte à l'encre, coche papier dans une pastille encre de 28 pt. Verrouillé : `Card` sans `tone` (contour sur le papier), nom non gras et condition en `muted`, cadenas gris sans pastille. Au-delà de 130 %, l'icône passe au-dessus du texte.
 - Une seule couleur pour tous les succès : la pêche est déjà dans le dégradé « En tout » du Profil, qui garde ainsi ses deux couleurs.
 
+Les totaux : `TotalCards` ([TotalCards.tsx](../../src/profile/TotalCards.tsx)), deux cartes de même hauteur. `sideBySide` ([sideBySide.ts](../../src/profile/sideBySide.ts)) les met côte à côte tant que « LIVRES TERMINÉS » tient sur une ligne : dès 360 pt avec la police habituelle ; l'une sous l'autre sur un téléphone avec la police dyslexie ou un texte très agrandi. Le grand chiffre rétrécit, il ne passe jamais à la ligne.
+
 La semaine : `WeekChart` ([WeekChart.tsx](../../src/readings/WeekChart.tsx)), logique dans [week.ts](../../src/readings/week.ts).
 
 - Chaque colonne, initiale comprise, est un bouton (plus de 120 pt de haut) lu « lundi 21 décembre : 40 min », avec l'état `selected` ; les jours à venir sont `disabled`. Le même texte s'affiche sous le graphique.
@@ -104,13 +108,14 @@ Progression d'un livre : `ProgressBar` ([ProgressBar.tsx](../../src/notes/Progre
 
 - Les deux textes sont toujours là, l'un sur l'autre : le plus long (en pages) donne la hauteur, rien ne saute. Fondu de 200 ms, immédiat en animations réduites (réglage par défaut de `withTiming`). « 37 % » a une espace insécable à l'écran seulement (`progressView`).
 - Au moins 44 pt à toucher (`minHeight`), sans hauteur fixe. L'appui long est celui de `Pressable` (500 ms) : un défilement ou un doigt qui bouge de plus de 10 pt l'annule.
-- Fiche : un élément lu « Page 142 sur 380, 37 % », avec l'action `longpress` « Afficher en pourcentage » / « Afficher en pages ». Ni rôle `progressbar` ni `accessibilityValue` : le pourcentage serait dit deux fois.
-- Accueil : la carte est un seul bouton, donc `onPress` retire `ProgressBar` du lecteur d'écran. La carte dit la progression (`cardLabel`, sans répéter la page du repère) et porte l'action. Appui court : ouvre le livre ; appui long : bascule sans l'ouvrir.
+- Fiche seulement : « Changer », souligné comme `SectionLink`, au bout de la ligne du texte, ou dessous si la place manque. Un signe, pas un second bouton : toute la ligne se touche, et le lecteur d'écran ne le lit pas à part.
+- Fiche : un bouton lu « Page 142 sur 380, 37 % », indication « Change la page » (appui court : `/page`), avec l'action `longpress` « Afficher en pourcentage » / « Afficher en pages ». Ni rôle `progressbar` ni `accessibilityValue` : le pourcentage serait dit deux fois. Sans total : « Page 142 » seul, sans barre, appui long ni action.
+- Accueil : la carte est un seul bouton, donc `inCard` retire `ProgressBar` du lecteur d'écran. La carte dit la progression (`cardLabel`) et porte l'action s'il y a un total. Sans total, la carte ne montre que « Page 142 ». Appui court : ouvre le livre ; appui long : bascule sans l'ouvrir.
 - Le libellé est le même dans les deux modes : `testID` (`progression-pages`, `progression-percent`) les distingue dans les parcours Maestro.
 
 Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`, `FinishPreview`, `AchievementItem`.
 
-`StatusPicker` : quatre segments, sur une rangée, deux rangées de deux, ou une par état. `statusColumns` ([statusColumns.ts](../../src/books/statusColumns.ts)) décide d'après la largeur, `fontScale` et la police, pour qu'« Abandonné » ne soit jamais coupé : deux rangées sur un téléphone, quatre à 200 %, une seule sur un écran large. Le fond du segment choisi est sur une vue intérieure dont la `key` change (voir le piège du carré dans [conventions.md](conventions.md)) ; le bouton, lui, reste, et garde le focus du lecteur d'écran.
+`StatusPicker` : quatre segments, sur une ligne, deux lignes de deux, ou une par état. `statusRows` ([statusRows.ts](../../src/books/statusRows.ts)) décide d'après la largeur, `fontScale` et la police, pour qu'aucun mot ne soit coupé : une ligne sur un téléphone, où chaque segment part de la largeur de son mot et se partage la place restante, deux lignes avec la police dyslexie, quatre à 200 % sur un petit écran. Sur plusieurs lignes, les segments sont égaux. Le fond du segment choisi est sur une vue intérieure dont la `key` change (voir le piège du carré dans [conventions.md](conventions.md)) ; le bouton, lui, reste, et garde le focus du lecteur d'écran.
 
 ## La présentation
 
@@ -139,10 +144,10 @@ Fichiers : [src/onboarding/](../../src/onboarding/). Cinq pages plein écran (`a
 
 - **Barre d'état** : icônes sombres demandées dans `_layout.tsx` (`StatusBar` de React Native). Expo Go les règle lui-même et cache un oubli : vérifier dans un vrai APK.
 - **Retour iOS** : par le bord gauche seulement (`fullScreenGestureEnabled: false`), pour pouvoir tourner un livre en 3D.
-- **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
+- **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44, `SectionLink` 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
 - **Libellés** : tout `Pressable` a un `accessibilityRole` ; tout bouton sans texte a un `accessibilityLabel` précis (« Supprimer 30 min du 16 décembre 2026 »). Icônes et couvertures sont masquées au lecteur d'écran, le texte voisin dit tout. Graphiques (`YearGrid`, `Book3D`) : un seul élément `image` avec un libellé qui résume ; `WeekChart` a un bouton par jour.
 - **Messages** : erreurs en `accessibilityRole="alert"` et `accessibilityLiveRegion="polite"` ; sur iOS, `AccessibilityInfo.announceForAccessibility` (`SearchMessage`, déplacements dans `RankingList`).
-- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes, titre du dos et décor de la présentation `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
+- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `sideBySide`, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes, titre du dos et décor de la présentation `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
 - **Actions alternatives** : un geste a toujours un équivalent (`accessibilityActions` « Monter / Descendre d'une place / Retirer du classement » sur `RankingRow`).
 - **Animations réduites** : `useReducedMotion()` ; le mouvement est remplacé par un fondu de 200 ms avec `ReduceMotion.Never` (sinon Reanimated supprimerait aussi le fondu). Voir `Book3D`, `TabBar`, `RankingRow`. Dans le carrousel de l'accueil, `BookCard` supprime simplement la rotation des couvertures.
 

@@ -1,10 +1,10 @@
 # Libre : documentation technique
 
-Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est à la version 1.4.0 (sauvegarde avec photos, rappel de sauvegarde).
+Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est à la version 1.5.0 (page en cours sur le livre, état sur une ligne, Profil allégé, écran Réglages).
 
 ## L'app
 
-Libre est un carnet de lecture pour livres papier, sur iOS et Android. On scanne le code-barres d'un livre, l'app cherche titre, auteur, nombre de pages et couverture (Open Library, puis la BnF) et l'affiche en 3D. On note son temps de lecture (minuteur ou saisie), ses notes et son repère, on classe les livres terminés, on consulte ses chiffres, on exporte et importe une sauvegarde JSON. Une présentation au premier lancement, et des succès qui offrent des finitions (ruban, tranche). Aucun compte, aucun serveur à nous : tout vit dans SQLite sur le téléphone. Seul l'ISBN part sur le réseau.
+Libre est un carnet de lecture pour livres papier, sur iOS et Android. On scanne le code-barres d'un livre, l'app cherche titre, auteur, nombre de pages et couverture (Open Library, puis la BnF) et l'affiche en 3D. On note son temps de lecture (minuteur ou saisie), ses notes et la page où l'on en est, on classe les livres terminés, on consulte ses chiffres, on exporte et importe une sauvegarde JSON. Une présentation au premier lancement, et des succès qui offrent des finitions (ruban, tranche). Aucun compte, aucun serveur à nous : tout vit dans SQLite sur le téléphone. Seul l'ISBN part sur le réseau.
 
 ## Pile technique
 

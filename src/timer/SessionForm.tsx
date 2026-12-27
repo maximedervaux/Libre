@@ -1,57 +1,75 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
-import { NoteInputs } from '../notes/NoteInputs';
-import { isBlank, noteProblem, saveNote } from '../notes/notes';
+import { saveNote } from '../notes/notes';
+import { INVALID_PAGE, parsePage, setCurrentPage } from '../notes/progress';
 import { parseMinutes } from '../shared/dates';
-import { colors } from '../shared/theme';
 import { Button } from '../shared/ui/Button';
-import { Field } from '../shared/ui/Field';
-import { Body, Muted, Title } from '../shared/ui/Text';
+import { Title } from '../shared/ui/Text';
 import { useLeaveGuard } from '../shared/useLeaveGuard';
 import { useOnce } from '../shared/useOnce';
+import { saveSession } from './saveSession';
+import { SessionDetails } from './SessionDetails';
+import { SessionMinutes } from './SessionMinutes';
 import { useTimer } from './TimerProvider';
 
-const LONG_SESSION_MINUTES = 3 * 60;
-
 /** `startedAt` names the timer shown: abandoning never stops another. */
-type Props = { bookId: string; title: string; measured: number; startedAt: string };
+type Props = {
+  bookId: string;
+  title: string;
+  currentPage: number | null;
+  measured: number;
+  startedAt: string;
+};
 
-export function SessionForm({ bookId, title, measured, startedAt }: Props) {
+export function SessionForm({ bookId, title, currentPage, measured, startedAt }: Props) {
   const db = useSQLiteContext();
   const { finish, discard } = useTimer();
   /** Null until the reader types: pressing the notification may still change `measured`. */
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed ?? String(measured);
-  const [note, setNote] = useState({ text: '', page: '', chapter: '' });
+  const [details, setDetails] = useState({ page: '', words: '' });
   const [problem, setProblem] = useState<string | null>(null);
-  /** The reading is in the database, its note is not: only the note remains to save. */
+  /** The reading is in the database, the rest is not: only the rest remains to save. */
   const [recorded, setRecorded] = useState(false);
   const { busy, once } = useOnce();
   /** Not a state: two quick taps would open two alerts on iOS. */
   const asking = useRef(false);
-  const leaveNow = useLeaveGuard(!isBlank(note), busy);
+  const page = parsePage(details.page);
+  const noted = details.words.trim() !== '';
+  const edited = page !== null || noted;
+  const leaveNow = useLeaveGuard(edited, busy);
   const minutes = parseMinutes(text);
   const ready = recorded || minutes !== null;
 
   function save() {
     if (!ready) return;
-    const found = isBlank(note) ? null : noteProblem(note); // before `finish`: it cannot be redone
-    setProblem(found);
+    setProblem(page === undefined ? INVALID_PAGE : null); // before `finish`: it cannot be redone
     Keyboard.dismiss(); // it could hide a message
-    if (found !== null) return;
+    if (page === undefined) return;
+    const now = new Date();
+    const note = { bookId, text: details.words, page: details.page, chapter: '' };
     let finished = recorded;
     void once(
       async () => {
-        if (!finished && minutes !== null) await finish(minutes);
-        finished = true;
-        if (!isBlank(note)) await saveNote(db, { ...note, bookId }, new Date());
+        await saveSession(
+          {
+            reading: async () => {
+              if (minutes !== null) await finish(minutes);
+              finished = true;
+            },
+            // Left empty, the page does not change.
+            page: page === null ? null : () => setCurrentPage(db, bookId, page, now),
+            note: noted ? () => saveNote(db, note, now) : null,
+          },
+          recorded,
+        );
         leaveNow();
       },
       () => {
         setRecorded(finished);
         if (!finished) Alert.alert('La lecture n’a pas pu être enregistrée.');
-        else Alert.alert('La lecture est enregistrée, mais pas la note.', 'Vous pouvez réessayer.');
+        else Alert.alert('La lecture est enregistrée, mais pas le reste.', 'Vous pouvez réessayer.');
       },
     );
   }
@@ -69,9 +87,9 @@ export function SessionForm({ bookId, title, measured, startedAt }: Props) {
   function confirmDiscard() {
     if (asking.current) return;
     asking.current = true;
-    const loss = isBlank(note)
-      ? 'Le temps mesuré sera perdu.'
-      : 'Le temps mesuré et la note seront perdus.';
+    const loss = edited
+      ? 'Le temps mesuré et votre saisie seront perdus.'
+      : 'Le temps mesuré sera perdu.';
     Alert.alert('Ne pas enregistrer cette lecture ?', loss, [
       {
         text: 'Annuler',
@@ -95,34 +113,20 @@ export function SessionForm({ bookId, title, measured, startedAt }: Props) {
     <>
       <Title>{title}</Title>
       {!recorded && (
-        <>
-          <Field
-            label="Minutes lues"
-            value={text}
-            onChangeText={setTyped}
-            onSubmitEditing={save}
-            keyboardType="number-pad"
-            // Adds a key above the iOS number pad, which has no return key.
-            returnKeyType="done"
-            inputAccessoryViewButtonLabel="Enregistrer"
-            maxLength={4}
-            selectTextOnFocus
-            selectionColor={colors.levels[2]} // the digits stay readable once selected
-            style={{ fontSize: 64 }}
-          />
-          {text !== '' && minutes === null && (
-            <Muted accessibilityLiveRegion="polite" style={{ color: colors.danger }}>
-              Entre 1 et 1440 minutes.
-            </Muted>
-          )}
-          {measured > LONG_SESSION_MINUTES && (
-            <Body>Séance longue. Avez-vous oublié le minuteur ?</Body>
-          )}
-        </>
+        <SessionMinutes
+          value={text}
+          onChange={setTyped}
+          onSubmit={save}
+          valid={minutes !== null}
+          measured={measured}
+        />
       )}
-      <Body>Où vous êtes-vous arrêté ?</Body>
-      <Muted>Facultatif</Muted>
-      <NoteInputs value={note} onChange={setNote} problem={problem} />
+      <SessionDetails
+        value={details}
+        onChange={setDetails}
+        problem={problem}
+        currentPage={currentPage}
+      />
       <Button label="Enregistrer" disabled={!ready || busy} onPress={save} />
       {!recorded && (
         <Button label="Ne pas enregistrer" danger disabled={busy} onPress={confirmDiscard} />

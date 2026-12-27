@@ -16,13 +16,9 @@ export type NoteFields = { text: string; page: string; chapter: string };
 /** Also the greatest number of pages of a book. */
 export const MAX_PAGE = 99_999;
 
-export function isBlank({ text, page, chapter }: NoteFields): boolean {
-  return (text + page + chapter).trim() === '';
-}
-
 /** What to tell the reader before saving, or null when the note can be saved. */
 export function noteProblem(fields: NoteFields): string | null {
-  if (isBlank(fields)) return 'Écrivez quelques mots, une page ou un chapitre.';
+  if (fields.text.trim() === '') return 'Écrivez quelques mots.';
   const page = fields.page.trim();
   const valid = page === '' || (/^\d+$/.test(page) && Number(page) >= 1 && Number(page) <= MAX_PAGE);
   return valid ? null : 'Cette page n’est pas valide.';
@@ -64,15 +60,6 @@ export function listNotes(db: Db, bookId: string): Promise<Note[]> {
 
 export async function deleteNote(db: Db, id: number): Promise<void> {
   await db.runAsync('DELETE FROM notes WHERE id = ?', id);
-}
-
-/** Where the reader stopped: the last note added with a page or a chapter. */
-export function getBookmark(db: Db, bookId: string): Promise<Note | null> {
-  return db.getFirstAsync<Note>(
-    `SELECT * FROM notes WHERE bookId = ? AND (page IS NOT NULL OR chapter IS NOT NULL)
-     ORDER BY id DESC LIMIT 1`,
-    bookId,
-  );
 }
 
 /** Empty for a note without a place. */

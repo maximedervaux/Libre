@@ -19,7 +19,7 @@ Dans `src/test/**` et `**/*.test.ts`, `as`, `!`, `require-await` et `max-lines` 
 |---|---|---|
 | `JSON.parse(x) as Backup` | `unknown`, puis gardes de type et reconstruction champ par champ | `parseBackup`, `isRecord` ([guards.ts](../../src/shared/guards.ts)) |
 | `value as string[]` | `Array.isArray(value)` puis `const items: unknown[] = value` | `namesOf` dans `openLibrary.ts` |
-| validation qui lève | fonction `asserts` | `check(valid): asserts valid` dans `parseBackup.ts` |
+| validation qui lève | fonction `asserts` | `check(valid): asserts valid` dans `parseValues.ts` |
 | `arr[0]!` | `?.`, `??`, valeurs par défaut de déstructuration | `const [year = 0, month = 0] = …` dans `dates.ts` |
 | `row as Book` | générique de la requête | `db.getFirstAsync<Book>(…)` |
 | paramètre de route `as string` | `typeof params.id === 'string' ? params.id : ''` | tous les écrans |
@@ -55,9 +55,8 @@ test: lecture d'un livre inconnu, tests des couvertures séparés
 | `useQuery(load)` | [useQuery.ts](../../src/shared/useQuery.ts) | lire la base à chaque focus d'écran ; ignorer une réponse périmée ; envoyer une erreur de lecture à l'`ErrorBoundary` | toute lecture d'écran. `load(db)` doit être stable (`useCallback` si elle dépend d'un paramètre). `reload()` relit (sans effet hors focus). `change(write)` pour une écriture déjà affichée (classement glissé) : relit après la dernière écriture, même si elle échoue. |
 | `createLoader` | même fichier | logique de `useQuery`, testable sans React | ne pas l'utiliser directement dans un écran |
 | `useOnce(reusable?)` / `createOnce` | [useOnce.ts](../../src/shared/useOnce.ts) | double tap : un verrou synchrone (pas un état) que deux appuis rapides ne franchissent pas | toute action qui écrit. Par défaut, le verrou reste après une réussite (l'écran se ferme) ; levé après un échec. `reusable` pour un écran qui reste ouvert (export, prise de photo). `busy` désactive le bouton. |
-| `useLeaveGuard(edited, busy)` | [useLeaveGuard.ts](../../src/shared/useLeaveGuard.ts) | perdre une saisie en revenant en arrière ; fermer l'écran du dessous pendant un enregistrement | formulaires. Demande « Abandonner les modifications ? » si `edited` ; bloque le retour si `busy`. Renvoie `leaveNow()` pour sortir sans question après un enregistrement. |
+| `useLeaveGuard(edited, busy)` | [useLeaveGuard.ts](../../src/shared/useLeaveGuard.ts) | perdre une saisie en revenant en arrière ; fermer l'écran du dessous pendant un enregistrement | formulaires. Demande « Abandonner les modifications ? » si `edited` ; bloque le retour si `busy` (flèche, geste iOS, bouton Android : la pile refuse de retirer l'écran). Seulement sur un écran de la pile, jamais dans un onglet : changer d'onglet ne retire rien. Renvoie `leaveNow()` pour sortir sans question après un enregistrement. |
 | `useReloadOnReturn(reload)` | [useReloadOnReturn.ts](../../src/shared/useReloadOnReturn.ts) | le jour a pu changer pendant que l'app dormait | écrans qui affichent « aujourd'hui » ou « cette semaine » (Accueil, Profil). `reload` stable. |
-| `useTabLock(locked)` | [tabLock.ts](../../src/shared/tabLock.ts) | changer d'onglet ou appuyer sur retour Android pendant une opération critique | pendant le remplacement des données à l'import |
 | `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
 | `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre renommé ou supprimé, import) ; `latest()` pour lire le minuteur dans un écran, appuis de la notification compris |
 | `useTypeface()` | [useTypeface.tsx](../../src/shared/useTypeface.tsx) | la police de toute l'app, plus large et plus haute si le lecteur a coché la police adaptée | calculer une hauteur ou une largeur d'après un texte, avec `lineOf` ; `Text.tsx` et `Field` s'occupent du reste |
@@ -85,7 +84,7 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Livre classé qui change de genre ou repasse « en cours » | `updateBook` et `setStatus` effacent les rangs concernés ; `forgetUnranked` | `books.ts`, `ranking.ts` |
 | Glissement qui se termine pendant qu'on change de classement | `key` par classement sur `RankingList` ; boutons désactivés pendant un glissement | `classement.tsx`, `ranger.tsx` |
 | Recherche sans accents ni apostrophe courbe | `normalizeText` (NFD, minuscules, `’` → `'`), filtre en JS car `LIKE` ne gère pas les accents | `text.ts`, `search.ts` |
-| Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, onglets verrouillés | `backup/*` |
+| Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, retour bloqué, import abandonné si l'écran a été quitté avant la fin de la confirmation | `backup/*` |
 | Image coupée prise pour une couverture (app tuée sur Android) | télécharger dans `cache/covers/`, déplacer une fois complète, puis seulement écrire en base ; de même pour les photos d'une sauvegarde, par `cache/imported/` | `covers.ts`, `backupPhotos.ts` |
 | Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 429, après trois 403 de suite ou hors ligne, reprise au lancement suivant | `reloadCovers.ts` |
 | Accents perdus dans un CSV de Babelio (Windows-1252) | lire `bytes()`, jamais `text()`, puis `decodeText` | `import/decode.ts` |
@@ -93,6 +92,7 @@ Chacun a coûté un correctif ; garder la protection en place.
 | `Progress.tsx` à côté de `progress.ts` : sous Windows et macOS, `./Progress` trouve les deux | deux fichiers d'un dossier ne diffèrent jamais par la seule casse | `ProgressBar.tsx` |
 | Reconstruire une table référencée : `DROP TABLE` efface en cascade, et `PRAGMA foreign_keys` est ignoré sans erreur dans une transaction | clés étrangères coupées avant la transaction, relues dedans, remises dans un `finally` | `migrations.ts`, voir [donnees.md](donnees.md) |
 | Android dessine un carré malgré `borderRadius` quand un fond arrive sur une vue qui n'en avait pas | `key={String(selected)}` sur une vue intérieure, pas sur le `Pressable` (il perdrait le focus du lecteur d'écran) | `WeekChart.tsx`, `StatusPicker.tsx` |
+| iOS ignore `selectTextOnFocus` quand le focus vient d'`autoFocus` : le champ s'ouvre sans sélection | `setSelection` dans `onFocus`, sur iOS | `PageField.tsx` |
 | Très grande police qui cache un bouton | hauteurs calculées avec `fontScale`, textes qui passent à la ligne | voir [ui.md](ui.md) |
 | Metro ne voit pas les fichiers modifiés dans un worktree (watchman surveille la racine du dépôt principal : « Recrawled… ») ; un « Reload » sert l'ancien bundle (`Bundled … (1 module)`) | relancer `npm start -- --clear` (avec `--port` si besoin) après les modifications, avant de juger une capture ; au besoin `watchman watch-del` puis `watch-project` sur le dossier | [demarrer.md](demarrer.md) |
 | `Redirect` dans le layout racine : le navigateur n'est pas monté | rediriger depuis `(tabs)/_layout.tsx` ; un lien profond saute alors la présentation | [architecture.md](architecture.md) |

@@ -1,17 +1,12 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
 import { holdCovers, reloadCovers } from '../books/reloadCovers';
 import { toLocalDate } from '../shared/dates';
-import { useTabLock } from '../shared/tabLock';
-import { space } from '../shared/theme';
-import { Button } from '../shared/ui/Button';
-import { Muted } from '../shared/ui/Text';
-import { useLeaveGuard } from '../shared/useLeaveGuard';
+import { SettingsRow } from '../shared/ui/SettingsRow';
 import { useOnce } from '../shared/useOnce';
 import { getTimer } from '../timer/timer';
 import { useTimer } from '../timer/TimerProvider';
@@ -26,14 +21,18 @@ import { restoreBackup } from './restoreBackup';
 
 const fileName = (now: Date) => `libre-${toLocalDate(now)}.json`;
 
-/** `onImported` is called once the data has been replaced. */
-export function BackupSection({ onImported }: { onImported: () => void }) {
+type Props = {
+  /** True while an import replaces the data: the screen must not be left. */
+  onReplacing: (replacing: boolean) => void;
+  /** Once the data has been replaced. */
+  onImported: () => void;
+};
+
+export function BackupSection({ onReplacing, onImported }: Props) {
   const db = useSQLiteContext();
+  const navigation = useNavigation();
   const { reload: reloadTimer } = useTimer();
   const { busy, once } = useOnce(true);
-  const [replacing, setReplacing] = useState(false);
-  useLeaveGuard(false, replacing);
-  useTabLock(replacing);
 
   /** The backup is out: failing to note it must not turn it into an error. */
   async function noteBackup(now: Date) {
@@ -85,21 +84,25 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
     const backup = await pickBackup();
     if (backup === null) return;
     const current = (await listBooks(db)).length;
+    // Left while the file was read or the question asked: nothing would hold the reader during the
+    // replacement.
+    if (!navigation.isFocused()) return;
     if (!(await confirmReplacement(current, backup.books.length))) return;
-    setReplacing(true);
+    if (!navigation.isFocused()) return;
+    onReplacing(true);
     let failed = 0;
     try {
       if (await isTimerSet()) return;
       await holdCovers(db);
       await restoreBackup(db, backup);
-      // Before reloadCovers, which gives the photos to the books; the tabs are still locked.
+      // Before reloadCovers, which gives the photos to the books, and while nothing can be left.
       failed = await writePhotos(backup, new Date());
-      // Before the tabs unlock, so the home screen never sees them. The data is already replaced:
+      // Before the reader can leave, so the home screen never sees them. The data is already replaced:
       // a failure here only means one more sheet, not a failed import.
       await markAllCelebrated(db, new Date()).catch(() => undefined);
       await noteBackup(new Date());
     } finally {
-      setReplacing(false);
+      onReplacing(false);
     }
     onImported();
     void reloadCovers(db);
@@ -108,19 +111,18 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
   }
 
   return (
-    <View style={styles.section}>
-      <Button
+    <>
+      <SettingsRow
         label="Exporter mes données"
-        tone="filled"
-        icon="share"
+        hint="Livres, temps, notes et photos de couverture."
         disabled={busy}
         onPress={() =>
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))
         }
       />
-      <Muted>Vos photos de couverture sont dans le fichier.</Muted>
-      <Button
+      <SettingsRow
         label="Importer une sauvegarde"
+        hint="Remplace vos données actuelles."
         disabled={busy}
         onPress={() =>
           void once(importAll, () =>
@@ -128,15 +130,12 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
           )
         }
       />
-      <Button
+      <SettingsRow
         label="Importer depuis une autre app"
+        hint="Babelio, Goodreads ou StoryGraph."
         disabled={busy}
         onPress={() => router.navigate('/importer')}
       />
-    </View>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  section: { gap: space.m },
-});

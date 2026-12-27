@@ -38,7 +38,7 @@ export function useTypeface(): Typeface {
   return useContext(TypefaceContext).typeface;
 }
 
-/** For the profile. */
+/** For the settings. */
 export function useTypefaceChoice() {
   const { typeface, toggle } = useContext(TypefaceContext);
   return { dyslexic: typeface.dyslexic, toggle };

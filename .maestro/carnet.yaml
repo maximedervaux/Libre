@@ -38,7 +38,7 @@ name: Du livre ajouté au livre classé
     visible: En cours
     timeout: 10000
 
-# Timer: read, pause, resume, finish with a note.
+# Timer: read, pause, resume, finish with a page.
 - scrollUntilVisible:
     element: Lire
     direction: UP

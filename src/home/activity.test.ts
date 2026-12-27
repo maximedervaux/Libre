@@ -1,5 +1,6 @@
 import { addBook, deleteBook, setStatus } from '../books/books';
 import { saveNote } from '../notes/notes';
+import { setCurrentPage } from '../notes/progress';
 import { removeFromRanking, saveRanking } from '../ranking/ranking';
 import { addReading } from '../readings/readings';
 import type { Db } from '../shared/db';
@@ -61,38 +62,44 @@ test('un livre retiré du classement n’y est plus « classé »', async () => 
   expect((await listActivity(db)).map((x) => x.kind)).toEqual(['finished', 'reading', 'note', 'added']);
 });
 
+async function addCurrent(title: string, when: Date, pages = '') {
+  const book = await addBook(db, { title, author: '', genre: null, isbn: '', pages }, when);
+  await setStatus(db, book.id, 'reading', when);
+  return book.id;
+}
+const currentTitles = async () => (await listCurrentBooks(db)).map(({ book }) => book.title);
+
 test('livres en cours : le dernier lu ou annoté en premier', async () => {
-  const [b, c, d] = [await add('B', at(1)), await add('C', at(2)), await add('D', at(3))];
-  for (const book of [b, c, d]) await setStatus(db, book.id, 'reading', at(4));
-  await addReading(db, b.id, '2026-12-01', 5, at(6));
-  await saveNote(db, { bookId: c.id, text: '', page: '12', chapter: '' }, at(5));
-  const current = await listCurrentBooks(db);
-  expect(current.map(({ book, bookmark }) => [book.title, bookmark?.page])).toEqual(
-    [['B', undefined], ['C', 12], ['D', undefined]],
-  );
+  const [b, c] = [await addCurrent('B', at(1)), await addCurrent('C', at(2)), await addCurrent('D', at(3))];
+  await addReading(db, b, '2026-12-01', 5, at(6));
+  await saveNote(db, { bookId: c, text: 'Mots', page: '', chapter: '' }, at(5));
+  expect(await currentTitles()).toEqual(['B', 'C', 'D']);
 });
 
-test('livres en cours : leur progression, lue en base seulement si le repère n’a pas de page', async () => {
-  const books: [string, string, string[], string?][] = [
-    // title, pages, pages of its notes, chapter of a last note
-    ['Sans total', '', ['142']],
-    ['Sans note', '380', []],
-    ['Page', '380', ['200', '142']],
-    ['Chapitre', '380', ['142'], '12'],
-  ];
-  for (const [title, pages, notes, chapter] of books) {
-    const book = await addBook(db, { title, author: '', genre: null, isbn: '', pages }, now);
-    await setStatus(db, book.id, 'reading', now);
-    for (const page of notes) await saveNote(db, { bookId: book.id, text: '', page, chapter: '' }, now);
-    if (chapter) await saveNote(db, { bookId: book.id, text: '', page: '', chapter }, now);
-  }
-  const reads = jest.spyOn(db, 'getFirstAsync');
+test('livres en cours : changer de page fait passer devant un livre lu plus tôt', async () => {
+  const [b, c] = [await addCurrent('B', at(1)), await addCurrent('C', at(2))];
+  await addReading(db, b, '2026-12-17', 5, at(6));
+  expect(await currentTitles()).toEqual(['B', 'C']);
+  await setCurrentPage(db, c, 142, at(7));
+  expect(await currentTitles()).toEqual(['C', 'B']);
+  await addReading(db, b, '2026-12-17', 5, at(8));
+  expect(await currentTitles()).toEqual(['B', 'C']);
+});
+
+test('changer de page n’apparaît pas dans l’activité', async () => {
+  const before = await listActivity(db);
+  await setCurrentPage(db, id, 142, now);
+  expect(await listActivity(db)).toEqual(before);
+});
+
+test('livres en cours : leur progression, avec ou sans nombre de pages', async () => {
+  await addCurrent('Sans page', now, '380');
+  await setCurrentPage(db, await addCurrent('Sans total', now), 12, now);
+  await setCurrentPage(db, await addCurrent('Les deux', now, '380'), 142, now);
   const current = await listCurrentBooks(db);
   expect(Object.fromEntries(current.map(({ book, progress }) => [book.title, progress]))).toEqual({
-    'Sans total': null,
-    'Sans note': null,
-    Page: { page: 142, pages: 380 },
-    Chapitre: { page: 142, pages: 380 },
+    'Sans page': null,
+    'Sans total': { page: 12, pages: null },
+    'Les deux': { page: 142, pages: 380 },
   });
-  expect(reads).toHaveBeenCalledTimes(4 + 1); // one bookmark per book, one progress
 });

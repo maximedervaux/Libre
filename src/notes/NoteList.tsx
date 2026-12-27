@@ -1,54 +1,41 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
-import { colors, space } from '../shared/theme';
-import { IconButton } from '../shared/ui/IconButton';
+import { StyleSheet, View } from 'react-native';
+import { space } from '../shared/theme';
+import { Button } from '../shared/ui/Button';
 import { Section } from '../shared/ui/Section';
-import { Body, Muted } from '../shared/ui/Text';
-import { formatPlace, type Note } from './notes';
+import { SectionLink } from '../shared/ui/SectionLink';
+import { NoteRow } from './NoteRow';
+import type { Note } from './notes';
 
-/** `navigate`, unlike `push`, opens the note once on a double tap. */
+const SHOWN = 2;
+
+/** Notes are a bonus: with none, only the button shows. `notes` come newest first. */
 export function NoteList({ bookId, notes }: { bookId: string; notes: Note[] }) {
+  const add = (
+    <Button
+      label="Ajouter une note"
+      tone="outlined"
+      onPress={() => router.navigate({ pathname: '/note', params: { bookId } })}
+    />
+  );
+  if (notes.length === 0) return <View style={styles.alone}>{add}</View>;
   return (
     <Section
       title="Notes"
       action={
-        <IconButton
-          icon="plus"
-          label="Ajouter une note"
-          tone="outlined"
-          onPress={() => router.navigate({ pathname: '/note', params: { bookId } })}
-        />
+        notes.length > SHOWN ? (
+          <SectionLink
+            label="Tout voir"
+            accessibilityLabel={`Tout voir, ${notes.length} notes`}
+            onPress={() => router.navigate({ pathname: '/notes', params: { id: bookId } })}
+          />
+        ) : undefined
       }
     >
-      {notes.length === 0 && <Muted>Aucune note.</Muted>}
-      {notes.map((note) => {
-        const place = formatPlace(note);
-        return (
-          <Pressable
-            key={note.id}
-            accessibilityRole="button"
-            accessibilityHint="Ouvre la note"
-            onPress={() =>
-              router.navigate({ pathname: '/note', params: { bookId, id: String(note.id) } })
-            }
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            {place !== '' && <Muted numberOfLines={2}>{place}</Muted>}
-            {note.text !== '' && <Body numberOfLines={3}>{note.text}</Body>}
-          </Pressable>
-        );
-      })}
+      {notes.slice(0, SHOWN).map((note) => <NoteRow key={note.id} note={note} />)}
+      {add}
     </Section>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: space.s,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.rule,
-  },
-  pressed: { opacity: 0.6 },
-});
+const styles = StyleSheet.create({ alone: { marginTop: space.m } });

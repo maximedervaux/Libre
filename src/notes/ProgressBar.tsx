@@ -8,40 +8,59 @@ import { useProgressMode } from './useProgressMode';
 
 type Props = {
   progress: ReadingProgress | null;
+  /** On its own, changes the page. In a card, does what a short press on the card does. */
+  onPress: () => void;
   /**
-   * Inside a card that is one button: what a short press on the card does. The card then speaks
-   * for the progress, and carries `accessibility` from `useProgressMode`.
+   * Inside a card that is one button: the card then speaks for the progress, and carries
+   * `accessibility` from `useProgressMode`.
    */
-  onPress?: () => void;
+  inCard?: boolean;
 };
 
-/** A thin bar and « Page 142 sur 380 » or « 37 % »: a long press goes from one to the other. */
-export function ProgressBar({ progress, onPress }: Props) {
+/**
+ * A thin bar and « Page 142 sur 380 » or « 37 % »: a long press goes from one to the other.
+ * « Page 142 » alone without a total, and nothing to go to. On its own, « Changer » ends the line.
+ */
+export function ProgressBar({ progress, onPress, inCard = false }: Props) {
   const { mode, toggle, accessibility } = useProgressMode();
   const view = progressView(progress);
   if (view === null) return null;
   const { inPages, inPercent, ratio, spoken } = view;
-  const spokenByCard = onPress !== undefined;
+  const switches = ratio !== null;
+  // Until the mode is known, keeps the place of the text: showing the pages could be wrong.
+  const text =
+    mode === null ? (
+      <Muted style={styles.hidden}>{inPages}</Muted>
+    ) : (
+      <Texts mode={mode} inPages={inPages} inPercent={inPercent} />
+    );
   return (
     <Pressable
-      {...(spokenByCard ? undefined : accessibility)}
-      accessible={!spokenByCard}
-      importantForAccessibility={spokenByCard ? 'no-hide-descendants' : 'auto'}
-      accessibilityLabel={spokenByCard ? undefined : spoken}
-      // Android would offer a double tap: alone, it does nothing. In a card, the card has it.
-      focusable={false}
+      {...(!inCard && switches && accessibility)}
+      accessible={!inCard}
+      importantForAccessibility={inCard ? 'no-hide-descendants' : 'auto'}
+      accessibilityRole={inCard ? undefined : 'button'}
+      accessibilityLabel={inCard ? undefined : spoken}
+      accessibilityHint={inCard ? undefined : 'Change la page'}
+      // In a card, the card is the one to focus.
+      focusable={!inCard}
       onPress={onPress}
-      onLongPress={toggle}
+      onLongPress={switches ? toggle : undefined}
       style={({ pressed }) => [styles.progress, pressed && styles.pressed]}
     >
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
-      </View>
-      {mode === null ? (
-        // Keeps the place of the text: showing the pages could be wrong.
-        <Muted style={styles.hidden}>{inPages}</Muted>
+      {ratio !== null && (
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+        </View>
+      )}
+      {inCard ? (
+        text
       ) : (
-        <Texts mode={mode} inPages={inPages} inPercent={inPercent} />
+        <View style={styles.line}>
+          <View style={styles.shrink}>{text}</View>
+          {/* A sign only: the whole line is the button, and its label and hint say it. */}
+          <Muted style={styles.change}>Changer</Muted>
+        </View>
       )}
     </Pressable>
   );
@@ -80,6 +99,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: 4, backgroundColor: progressColors.fill },
+  // « Changer » goes under the text when large text leaves no room.
+  line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.m },
+  shrink: { flexShrink: 1 },
+  change: { color: progressColors.text, textDecorationLine: 'underline' },
   text: { color: progressColors.text },
   hidden: { opacity: 0 },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },

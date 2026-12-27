@@ -19,6 +19,18 @@ const STEPS = [
     FROM books;
   DROP TABLE books;
   ALTER TABLE newBooks RENAME TO books`,
+  // The page moves from the notes to the book: taken over first, then the notes without a text go,
+  // which were only there to hold it. The last backup is counted without them, or its reminder
+  // would come too late.
+  `ALTER TABLE books ADD COLUMN currentPage INTEGER;
+  ALTER TABLE books ADD COLUMN pageAt TEXT;
+  UPDATE books SET (currentPage, pageAt) = (
+    SELECT page, createdAt FROM notes
+    WHERE bookId = books.id AND page IS NOT NULL ORDER BY id DESC LIMIT 1);
+  UPDATE settings SET value = json_set(value, '$.size',
+      (value ->> '$.size') - (SELECT COUNT(*) FROM notes WHERE trim(text) = ''))
+    WHERE key = 'lastBackup' AND json_valid(value);
+  DELETE FROM notes WHERE trim(text) = ''`,
 ];
 
 const FAILED = 'Vos données n’ont pas pu être mises à jour.';

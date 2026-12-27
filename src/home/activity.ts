@@ -1,6 +1,5 @@
 import type { Book } from '../books/books';
-import { getBookmark, type Note } from '../notes/notes';
-import { getProgress, type ReadingProgress } from '../notes/progress';
+import { progressOf, type ReadingProgress } from '../notes/progress';
 import { formatMinutes } from '../shared/dates';
 import type { Db } from '../shared/db';
 
@@ -49,31 +48,21 @@ export function activityLabel({ kind, minutes }: Activity): string {
 
 export type CurrentBook = {
   book: Book;
-  bookmark: Note | null;
-  /** Null without a number of pages, or without a note with a page. */
+  /** Null without a page. */
   progress: ReadingProgress | null;
 };
 
-/** Most often the bookmark has the page: the database is read only when it has just a chapter. */
-async function progressOf(db: Db, { id, pages }: Book, bookmark: Note | null) {
-  if (pages === null || bookmark === null) return null;
-  return bookmark.page === null ? getProgress(db, id) : { page: bookmark.page, pages };
-}
-
-/** Books being read, the last one read or annotated first. */
+/** Books being read, the last one read, annotated or whose page changed first. */
 export async function listCurrentBooks(db: Db): Promise<CurrentBook[]> {
   const books = await db.getAllAsync<Book>(
     `SELECT books.* FROM books LEFT JOIN (
-       SELECT bookId, MAX(createdAt) AS at
-         FROM (SELECT bookId, createdAt FROM readings UNION ALL SELECT bookId, createdAt FROM notes)
-         GROUP BY bookId
+       SELECT bookId, MAX(at) AS at FROM (
+         SELECT bookId, createdAt AS at FROM readings
+         UNION ALL SELECT bookId, createdAt FROM notes
+         UNION ALL SELECT id, pageAt FROM books
+       ) GROUP BY bookId
      ) AS last ON last.bookId = books.id
      WHERE status = 'reading' ORDER BY COALESCE(last.at, addedAt) DESC, books.rowid DESC`,
   );
-  return Promise.all(
-    books.map(async (book) => {
-      const bookmark = await getBookmark(db, book.id);
-      return { book, bookmark, progress: await progressOf(db, book, bookmark) };
-    }),
-  );
+  return books.map((book) => ({ book, progress: progressOf(book) }));
 }
