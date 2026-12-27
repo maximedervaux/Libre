@@ -97,6 +97,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - **Sauvegarde** : exporter et importer ses données.
 - **Affichage** : la case « Police adaptée à la dyslexie » (section 14).
 - « Revoir la présentation » rouvre l'écran d'accueil du premier lancement (section 10).
+- **Version** : tout en bas, en petit et en gris, la version installée : « Libre 1.4.0 ».
 
 ### 9. Sauvegarde
 - Exporter toutes les données dans un fichier JSON, avec un seul bouton, « Exporter mes données ». Sur iPhone, il ouvre la feuille de partage. Sur Android, l'app demande d'abord où mettre le fichier : dans un dossier du téléphone, ou dans une autre app.
