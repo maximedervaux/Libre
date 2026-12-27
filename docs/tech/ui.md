@@ -108,6 +108,7 @@ Progression d'un livre : `ProgressBar` ([ProgressBar.tsx](../../src/notes/Progre
 
 - Les deux textes sont toujours là, l'un sur l'autre : le plus long (en pages) donne la hauteur, rien ne saute. Fondu de 200 ms, immédiat en animations réduites (réglage par défaut de `withTiming`). « 37 % » a une espace insécable à l'écran seulement (`progressView`).
 - Au moins 44 pt à toucher (`minHeight`), sans hauteur fixe. L'appui long est celui de `Pressable` (500 ms) : un défilement ou un doigt qui bouge de plus de 10 pt l'annule.
+- Fiche seulement : « Changer », souligné comme `SectionLink`, au bout de la ligne du texte, ou dessous si la place manque. Un signe, pas un second bouton : toute la ligne se touche, et le lecteur d'écran ne le lit pas à part.
 - Fiche : un bouton lu « Page 142 sur 380, 37 % », indication « Change la page » (appui court : `/page`), avec l'action `longpress` « Afficher en pourcentage » / « Afficher en pages ». Ni rôle `progressbar` ni `accessibilityValue` : le pourcentage serait dit deux fois. Sans total : « Page 142 » seul, sans barre, appui long ni action.
 - Accueil : la carte est un seul bouton, donc `inCard` retire `ProgressBar` du lecteur d'écran. La carte dit la progression (`cardLabel`) et porte l'action s'il y a un total. Sans total, la carte ne montre que « Page 142 ». Appui court : ouvre le livre ; appui long : bascule sans l'ouvrir.
 - Le libellé est le même dans les deux modes : `testID` (`progression-pages`, `progression-percent`) les distingue dans les parcours Maestro.

@@ -54,7 +54,7 @@ test('Sept sur sept : à cheval sur le changement d’heure', async () => {
   expect(await has('sevenDays')).toBe(true);
 });
 
-test('Plume : neuf notes et un repère sans texte non, dix notes oui', async () => {
+test('Plume : neuf notes et une note sans texte non, dix notes oui', async () => {
   const id = await book();
   for (let i = 1; i <= 9; i++) await saveNote(db, { bookId: id, text: `n${i}`, page: '', chapter: '' }, now);
   // Such a note can no longer be saved, but an old file may hold one.

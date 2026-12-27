@@ -7,8 +7,8 @@ import { Muted } from '../shared/ui/Text';
 type Props = {
   value: string;
   onChange: (value: string) => void;
-  /** The key of the number pad. */
-  onSubmit: () => void;
+  /** Saves, from the key of the number pad. Without it, that key only closes the keyboard. */
+  onSubmit?: () => void;
   /** Why the page cannot be saved. */
   problem: string | null;
   autoFocus?: boolean;
@@ -28,7 +28,7 @@ export function PageField({ value, onChange, onSubmit, problem, autoFocus }: Pro
         keyboardType="number-pad"
         // Adds a key above the iOS number pad, which has no return key.
         returnKeyType="done"
-        inputAccessoryViewButtonLabel="Enregistrer"
+        inputAccessoryViewButtonLabel={onSubmit ? 'Enregistrer' : 'Terminé'}
         autoFocus={autoFocus}
         selectTextOnFocus
         // iOS ignores `selectTextOnFocus` when the focus comes from `autoFocus`.

@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-77 fichiers de test, 1149 tests, quelques secondes (3 s sur macOS).
+77 fichiers de test, 1151 tests, quelques secondes (3 s sur macOS).
 
 ## Configuration
 

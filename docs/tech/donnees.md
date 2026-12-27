@@ -45,12 +45,12 @@ Index : `readingsByDate ON readings(date)`.
 |---|---|---|
 | `id` | INTEGER | PRIMARY KEY |
 | `bookId` | TEXT | NOT NULL, REFERENCES books(id) ON DELETE CASCADE |
-| `text` | TEXT | NOT NULL, `''` possible |
+| `text` | TEXT | NOT NULL, jamais vide (JS) |
 | `page` | INTEGER | 1 à 99 999 (JS) |
 | `chapter` | TEXT | texte libre |
 | `createdAt`, `updatedAt` | TEXT | NOT NULL, ISO UTC |
 
-Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. La migration 3 a supprimé les notes sans texte.
+Le texte est obligatoire, la page et le chapitre facultatifs : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. Ne jamais écrire une note sans texte : `parseBackup` refuserait la sauvegarde v5 qui la contient. La migration 3 a supprimé les notes sans texte.
 
 La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée : `progressOf(book)` rend `{ page, pages }` d'après `currentPage`, ou `null` sans page. Les notes n'y sont pour rien. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
 - une page au-delà du total compte comme la dernière, dans les deux modes : 500 sur 380 donne « Page 380 sur 380 » et « 100 % » ;
@@ -154,7 +154,7 @@ Une requête de comptes (`EXISTS`, `COUNT`, `SUM`) et une lecture de `SELECT DIS
 | Oiseau de nuit | `strftime('%H', createdAt, 'localtime')` hors de 4 à 22 : de 23 h incluse à 4 h exclue |
 | Le mot de la fin, Rat de bibliothèque | 1 et 10 livres `finished` |
 | Jury populaire | 3 livres avec `overallRank` ou `genreRank` non NULL |
-| Plume | 10 notes avec `trim(text) != ''` : un repère sans texte n'est pas une note |
+| Plume | 10 notes avec `trim(text) != ''` : une note sans texte ne compte pas |
 | Cent heures | `SUM(minutes) >= 6000` |
 
 **« Oiseau de nuit » et `'localtime'`.** `createdAt` est un instant UTC. `'localtime'` le convertit avec le fuseau du système au moment de la requête : 23 h 30 à Paris compte, hiver comme été. C'est l'exception aux règles de `dates.ts`, qui calcule en JS avec le calendrier local (`toLocalDate`). Écarts à connaître :

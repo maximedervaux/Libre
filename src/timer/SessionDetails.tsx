@@ -11,15 +11,14 @@ export type Details = { page: string; words: string };
 type Props = {
   value: Details;
   onChange: (value: Details) => void;
-  onSubmit: () => void;
   /** Why the page cannot be saved. */
   problem: string | null;
-  /** Before this session. */
+  /** Before this session, null when there is nothing to recall. */
   currentPage: number | null;
 };
 
 /** What a reader may add to a session: the page reached, and a note, unfolded on demand. */
-export function SessionDetails({ value, onChange, onSubmit, problem, currentPage }: Props) {
+export function SessionDetails({ value, onChange, problem, currentPage }: Props) {
   const [noting, setNoting] = useState(false);
   return (
     <>
@@ -29,7 +28,6 @@ export function SessionDetails({ value, onChange, onSubmit, problem, currentPage
       <PageField
         value={value.page}
         onChange={(page) => onChange({ ...value, page })}
-        onSubmit={onSubmit}
         problem={problem}
       />
       {noting ? (

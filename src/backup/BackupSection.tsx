@@ -84,9 +84,11 @@ export function BackupSection({ onReplacing, onImported }: Props) {
     const backup = await pickBackup();
     if (backup === null) return;
     const current = (await listBooks(db)).length;
-    // Left while the file was read: nothing would hold the reader during the replacement.
+    // Left while the file was read or the question asked: nothing would hold the reader during the
+    // replacement.
     if (!navigation.isFocused()) return;
     if (!(await confirmReplacement(current, backup.books.length))) return;
+    if (!navigation.isFocused()) return;
     onReplacing(true);
     let failed = 0;
     try {

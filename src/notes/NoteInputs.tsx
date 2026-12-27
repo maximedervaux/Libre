@@ -40,6 +40,7 @@ export function NoteInputs({ value, onChange, problem }: Props) {
         label="Chapitre (facultatif)"
         value={value.chapter}
         onChangeText={(chapter) => onChange({ ...value, chapter })}
+        returnKeyType="done"
       />
       {problem !== null && (
         <Muted accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.problem}>

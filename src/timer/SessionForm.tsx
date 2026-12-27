@@ -124,7 +124,6 @@ export function SessionForm({ bookId, title, currentPage, measured, startedAt }:
       <SessionDetails
         value={details}
         onChange={setDetails}
-        onSubmit={save}
         problem={problem}
         currentPage={currentPage}
       />

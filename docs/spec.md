@@ -29,7 +29,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 1. **Accueil**, ouvert au lancement.
 2. **Bibliothèque**.
 3. **Classement**.
-4. **Profil** : les chiffres détaillés et les données. Ce n'est pas un compte : pas de connexion, tout reste sur le téléphone.
+4. **Profil** : les chiffres détaillés, les succès et les finitions. Ce n'est pas un compte : pas de connexion, tout reste sur le téléphone.
 
 ## Fonctionnalités
 
@@ -147,7 +147,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 ### 12. Progression du livre
 - **Nombre de pages** : une nouvelle info du livre, facultative. Au scan, l'app la reprend d'Open Library, ou de la BnF si Open Library ne la donne pas. Sans certitude, elle laisse vide. Elle reste modifiable, comme le titre (1 à 99 999).
 - **Où l'on en est** : la page enregistrée sur le livre (section 24).
-- **Affichage** : sur la fiche et sur l'accueil, pour les livres en cours. Une fine barre et un texte, au choix « Page 142 sur 380 » ou « 37 % ». Le pourcentage est arrondi à l'unité inférieure et ne dépasse pas 100 % (une page au-delà du total compte comme la dernière).
+- **Affichage** : sur la fiche d'un livre qui n'est pas terminé, et sur l'accueil pour les livres en cours. Une fine barre et un texte, au choix « Page 142 sur 380 » ou « 37 % ». Le pourcentage est arrondi à l'unité inférieure et ne dépasse pas 100 % (une page au-delà du total compte comme la dernière).
 - **Pages ou pourcentage** : un appui long sur la progression passe d'un affichage à l'autre. Le choix vaut pour tous les livres, reste sur le téléphone et n'est pas dans la sauvegarde. Par défaut : les pages.
 - Sans nombre de pages : pas de barre, « Page 142 » seul.
 - Le nombre de pages est dans la sauvegarde. Une sauvegarde de la v1 s'importe toujours : ses livres n'ont pas de nombre de pages.
@@ -244,8 +244,8 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 
 ### 24. La page où l'on en est
 - **Sur le livre, pas dans une note.** Une seule page par livre, de 1 à 99 999. Une page au-delà du total compte comme la dernière.
-- **La changer** : sur la fiche, toucher la progression (« Page 142 sur 380 ») ouvre un panneau « Où en êtes-vous ? » avec un seul champ, « Page », et « Enregistrer ». Un champ vide efface la page. Sans page, un livre en cours montre « Indiquer ma page ». Un livre terminé ne montre ni l'un ni l'autre.
-- **En fin de séance** : le même champ, facultatif, avec « Vous étiez page 142. » s'il y en a une. Vide, la page ne change pas. « Ajouter une note » déplie un champ « Quelques mots » ; la note prend la page saisie.
+- **La changer** : sur la fiche, toucher la progression (« Page 142 sur 380 », avec « Changer » souligné au bout de la ligne) ouvre un panneau « Où en êtes-vous ? » avec un seul champ, « Page », et « Enregistrer ». Un champ vide efface la page. Sans page, un livre en cours montre « Indiquer ma page ». Un livre terminé ne montre ni l'un ni l'autre.
+- **En fin de séance** : le même champ, facultatif, avec « Vous étiez page 142. » s'il y en a une et que le livre n'est pas terminé. Vide, la page ne change pas. « Ajouter une note » déplie un champ « Quelques mots » ; la note prend la page saisie.
 - Changer de page n'apparaît pas dans l'activité récente, mais fait passer le livre en premier sur l'accueil.
 - **Mise à jour depuis la 1.4** : chaque livre reprend la page de sa dernière note qui en porte une. Les notes sans texte sont ensuite supprimées, y compris celles qui n'ont qu'un chapitre. Les notes écrites ne changent pas.
 - **Sauvegarde** : la page est dans le fichier. Une sauvegarde plus ancienne s'importe toujours, avec la même reprise. Une version plus ancienne de Libre refuse le nouveau fichier et le dit.

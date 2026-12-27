@@ -86,7 +86,7 @@ GestureHandlerRootView
                ├─ Stack              (en-tête papier, sans ombre, police choisie)
                │  ├─ (tabs)          (headerShown: false)
                │  ├─ bienvenue       (headerShown: false)
-               │  ├─ succes, finitions, importer (titre d'en-tête)
+               │  ├─ reglages, succes, finitions, importer (titre d'en-tête)
                │  └─ temps, page     (presentation: 'formSheet', hauteur du contenu)
                └─ LockedSession      (la séance par-dessus l'écran verrouillé)
 ```

@@ -14,7 +14,7 @@ type Counts = {
 
 /**
  * `createdAt` is UTC: 'localtime' reads its hour on the phone's clock, so 23 h 30 in Paris counts
- * whatever the offset that day. From 23 h included to 4 h excluded. A bookmark without words is
+ * whatever the offset that day. From 23 h included to 4 h excluded. A note without words is
  * not a note; a book ranked in its genre only is ranked, as in the activity list.
  */
 const COUNTS = `SELECT

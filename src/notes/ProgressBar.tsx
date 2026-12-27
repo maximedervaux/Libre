@@ -19,7 +19,7 @@ type Props = {
 
 /**
  * A thin bar and « Page 142 sur 380 » or « 37 % »: a long press goes from one to the other.
- * « Page 142 » alone without a total, and nothing to go to.
+ * « Page 142 » alone without a total, and nothing to go to. On its own, « Changer » ends the line.
  */
 export function ProgressBar({ progress, onPress, inCard = false }: Props) {
   const { mode, toggle, accessibility } = useProgressMode();
@@ -27,6 +27,13 @@ export function ProgressBar({ progress, onPress, inCard = false }: Props) {
   if (view === null) return null;
   const { inPages, inPercent, ratio, spoken } = view;
   const switches = ratio !== null;
+  // Until the mode is known, keeps the place of the text: showing the pages could be wrong.
+  const text =
+    mode === null ? (
+      <Muted style={styles.hidden}>{inPages}</Muted>
+    ) : (
+      <Texts mode={mode} inPages={inPages} inPercent={inPercent} />
+    );
   return (
     <Pressable
       {...(!inCard && switches && accessibility)}
@@ -46,11 +53,14 @@ export function ProgressBar({ progress, onPress, inCard = false }: Props) {
           <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
         </View>
       )}
-      {mode === null ? (
-        // Keeps the place of the text: showing the pages could be wrong.
-        <Muted style={styles.hidden}>{inPages}</Muted>
+      {inCard ? (
+        text
       ) : (
-        <Texts mode={mode} inPages={inPages} inPercent={inPercent} />
+        <View style={styles.line}>
+          <View style={styles.shrink}>{text}</View>
+          {/* A sign only: the whole line is the button, and its label and hint say it. */}
+          <Muted style={styles.change}>Changer</Muted>
+        </View>
       )}
     </Pressable>
   );
@@ -89,6 +99,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: 4, backgroundColor: progressColors.fill },
+  // « Changer » goes under the text when large text leaves no room.
+  line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.m },
+  shrink: { flexShrink: 1 },
+  change: { color: progressColors.text, textDecorationLine: 'underline' },
   text: { color: progressColors.text },
   hidden: { opacity: 0 },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
