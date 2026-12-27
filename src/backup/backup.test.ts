@@ -49,7 +49,7 @@ test('exporter puis importer redonne les mêmes données', async () => {
   await addBook(other, { title: 'Ancien', author: '', genre: null, isbn: '' }, now);
   await restoreBackup(other, parseBackup(JSON.stringify(backup)));
   expect(await createBackup(other, now)).toEqual(backup);
-  expect(backup.version).toBe(3);
+  expect(backup.version).toBe(4);
   expect((await getBook(other, '9782070360024'))!.pages).toBe(194);
   expect(backup.books.map(({ status }) => status)).toContain('abandoned');
 });
@@ -102,8 +102,8 @@ test('importer remplace tout, minuteur et couvertures compris', async () => {
 
 const iso = now.toISOString();
 const book = { id: '9782070360024', title: 'T', author: '', genre: null, status: 'toRead', addedAt: iso,
-  finishedAt: null, overallRank: null, genreRank: null, rankedAt: null, pages: null, readings: [], notes: [] };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 3, exportedAt: iso, books });
+  finishedAt: null, overallRank: null, genreRank: null, rankedAt: null, pages: null, photo: null, readings: [], notes: [] };
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 4, exportedAt: iso, books });
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
 
@@ -123,7 +123,7 @@ test.each([
 ])('refuse : %s', (_name, text) =>
   expect(() => parseBackup(text)).toThrow('Ce fichier n’est pas une sauvegarde Libre valide.'));
 test('refuse une version plus récente', () =>
-  expect(() => parseBackup('{"app":"libre","version":4}')).toThrow('Cette sauvegarde vient d’une version plus récente de Libre.'));
+  expect(() => parseBackup('{"app":"libre","version":5}')).toThrow('Cette sauvegarde vient d’une version plus récente de Libre.'));
 test('un échec pendant l’import ne modifie rien', async () => {
   await seed(db);
   const before = await createBackup(db, now);
@@ -137,4 +137,16 @@ test('un échec après l’insertion des livres ne modifie rien non plus', async
   const broken = { ...first!, readings: [{ date: '2026-12-01', minutes: 0, createdAt: iso }] };
   await expect(restoreBackup(db, { ...before, books: [broken, ...others] })).rejects.toThrow();
   expect(await createBackup(db, now)).toEqual(before);
+});
+
+test('les photos ne sont pas envoyées à la base', async () => {
+  await seed(db);
+  const backup = await createBackup(db, now);
+  const books = backup.books.map((book) => ({ ...book, photo: '/9j/AAAA' }));
+  const runAsync = jest.spyOn(db, 'runAsync');
+  await restoreBackup(db, { ...backup, books });
+  const sent = runAsync.mock.calls.flatMap(([, ...params]) => params);
+  expect(sent).toHaveLength(3); // books, readings, notes
+  for (const text of sent) expect(text).not.toMatch(/photo|\/9j\//);
+  expect(await createBackup(db, now)).toEqual(backup);
 });

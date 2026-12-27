@@ -24,7 +24,7 @@ Règles :
 |---|---|---|
 | `achievements/` | Succès calculés, célébration, aperçu | `catalog` (`ACHIEVEMENTS`), `compute` (`computeUnlocked`), `celebrate` (`newlyUnlocked`, `markCelebrated`, `markAllCelebrated`), `preview` (`previewAchievements`), `AchievementSheet`, `AchievementPreview`, `AchievementList`, `AchievementItem` |
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
-| `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `BackupSection` |
+| `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `importFile`, `reminder`, `BackupReminder`, `BackupSection` |
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Front`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
 | `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `reloadCovers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues`, `rowHeight`, `StatusPicker`, `statusColumns` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
@@ -162,7 +162,7 @@ graph TD
 
 Points à connaître :
 - `timer/timer.ts` appelle `insertReading` (pas `addReading`) car il est déjà dans une transaction.
-- `backup/BackupSection.tsx` appelle `reloadCovers` (`books/reloadCovers.ts`) et `useTimer().reload` après un import. `importer.tsx` appelle aussi `reloadCovers` ; le layout racine appelle `resumeCovers` au lancement.
+- `backup/BackupSection.tsx` appelle `holdCovers` avant un import, puis `reloadCovers` (`books/reloadCovers.ts`) et `useTimer().reload` après. `importer.tsx` appelle aussi `reloadCovers` ; le layout racine appelle `resumeCovers` au lancement.
 - `shared/ui/Cover.tsx` importe `coverUri` de `books/coverFiles.ts` : seul lien de `shared` vers un domaine.
 - `shared/transaction.test.ts` utilise `books`, `readings` et `timer` pour tester la file réelle.
 

@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.4.0',
+    news: [
+      { line: 'Vos photos de couverture sont maintenant dans la sauvegarde.' },
+      { line: 'À l’import, elles retrouvent leur livre, même sur un autre téléphone.' },
+      { line: 'L’accueil vous rappelle de sauvegarder, sans insister.' },
+      { line: 'Vos anciennes sauvegardes s’importent toujours.' },
+    ],
+  },
+  {
     version: '1.3.0',
     news: [
       { line: 'Dans le Profil, importez votre liste de Babelio, Goodreads ou StoryGraph.' },

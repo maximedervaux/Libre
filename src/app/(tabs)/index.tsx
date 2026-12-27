@@ -1,7 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet } from 'react-native';
 import { newlyUnlocked } from '../../achievements/celebrate';
 import { useFinish } from '../../book3d/FinishProvider';
+import { BackupReminder } from '../../backup/BackupReminder';
+import { backupReminder, snoozeReminder } from '../../backup/reminder';
 import { hasBooks } from '../../books/books';
 import { listActivity, listCurrentBooks } from '../../home/activity';
 import { ActivityList } from '../../home/ActivityList';
@@ -19,6 +22,7 @@ import { Empty } from '../../shared/ui/Empty';
 import { Screen } from '../../shared/ui/Screen';
 import { Section } from '../../shared/ui/Section';
 import { Hero, Label, Title } from '../../shared/ui/Text';
+import { useOnce } from '../../shared/useOnce';
 import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 import { unseenNews } from '../../whatsNew/news';
@@ -26,9 +30,9 @@ import { unseenNews } from '../../whatsNew/news';
 async function loadHome(db: Db) {
   const now = new Date();
   const today = toLocalDate(now);
-  const [anyBook, current, minutes, activity, unlocked, news] = await Promise.all([
+  const [anyBook, current, minutes, activity, unlocked, news, reminder] = await Promise.all([
     hasBooks(db), listCurrentBooks(db), minutesByDate(db, mondayOf(today)), listActivity(db),
-    newlyUnlocked(db, now), unseenNews(db, APP),
+    newlyUnlocked(db, now), unseenNews(db, APP), backupReminder(db, now),
   ]);
   const week = weekDays(today);
   return {
@@ -41,6 +45,7 @@ async function loadHome(db: Db) {
     activity,
     unlocked,
     news,
+    reminder,
   };
 }
 
@@ -55,7 +60,7 @@ export default function Home() {
   if (!data) return <Screen>{null}</Screen>;
   return (
     <>
-      {data.isEmpty ? <NoBook /> : <Dashboard data={data} />}
+      {data.isEmpty ? <NoBook /> : <Dashboard data={data} reload={reload} />}
       <HomeSheets data={data} />
     </>
   );
@@ -70,7 +75,14 @@ function NoBook() {
   );
 }
 
-function Dashboard({ data }: { data: HomeData }) {
+function Dashboard({ data, reload }: { data: HomeData; reload: () => void }) {
+  const db = useSQLiteContext();
+  const { once } = useOnce(true);
+  const later = () =>
+    void once(async () => {
+      await snoozeReminder(db, new Date());
+      reload();
+    }, () => undefined);
   return (
     <Screen scroll>
       <Title>Libre</Title>
@@ -86,6 +98,7 @@ function Dashboard({ data }: { data: HomeData }) {
           today={data.today}
         />
       </Card>
+      {data.reminder && <BackupReminder last={data.reminder.last} onLater={later} />}
       <Section title="Activité">
         <ActivityList activity={data.activity} />
       </Section>

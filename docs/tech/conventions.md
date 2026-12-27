@@ -86,7 +86,7 @@ Chacun a coûté un correctif ; garder la protection en place.
 | Glissement qui se termine pendant qu'on change de classement | `key` par classement sur `RankingList` ; boutons désactivés pendant un glissement | `classement.tsx`, `ranger.tsx` |
 | Recherche sans accents ni apostrophe courbe | `normalizeText` (NFD, minuscules, `’` → `'`), filtre en JS car `LIKE` ne gère pas les accents | `text.ts`, `search.ts` |
 | Import qui laisse la base à moitié remplacée | validation complète avant écriture, une seule transaction, minuteur refusé, onglets verrouillés | `backup/*` |
-| Image coupée prise pour une couverture (app tuée sur Android) | télécharger dans `cache/covers/`, déplacer une fois complète, puis seulement écrire en base | `covers.ts` |
+| Image coupée prise pour une couverture (app tuée sur Android) | télécharger dans `cache/covers/`, déplacer une fois complète, puis seulement écrire en base ; de même pour les photos d'une sauvegarde, par `cache/imported/` | `covers.ts`, `backupPhotos.ts` |
 | Trop de couvertures demandées après un import | une à la fois, pause de 3 s, arrêt sur 429, après trois 403 de suite ou hors ligne, reprise au lancement suivant | `reloadCovers.ts` |
 | Accents perdus dans un CSV de Babelio (Windows-1252) | lire `bytes()`, jamais `text()`, puis `decodeText` | `import/decode.ts` |
 | `normalizeText` colle deux mots séparés par un accent grave seul (« Date d`entrée ») : c'est un `Diacritic` | `words` le remplace d'abord par une espace | `import/values.ts` |

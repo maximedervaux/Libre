@@ -1,10 +1,13 @@
+import { addPhotos, writePhotos } from '../backup/backupPhotos';
+import { createBackup } from '../backup/createBackup';
+import { restoreBackup } from '../backup/restoreBackup';
 import type { Db } from '../shared/db';
 import { getSetting, setSetting } from '../shared/settings';
 import { disk, File, folders, resetDisk } from '../test/memoryFileSystem';
 import { openTestDb } from '../test/openTestDb';
 import { addBook, getBook } from './books';
 import { ensureCover } from './covers';
-import { reloadCovers, resumeCovers } from './reloadCovers';
+import { holdCovers, reloadCovers, resumeCovers } from './reloadCovers';
 
 jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFileSystem'));
 jest.mock('./lookup', () => ({ bnfCover: async () => undefined }));
@@ -271,4 +274,38 @@ test('relier n’écrit que pour les livres sans couverture', async () => {
   const updates = runAsync.mock.calls.filter(([sql]) => sql.startsWith('UPDATE books'));
   expect(updates).toHaveLength(1);
   expect(await coverOf(id)).toBe(`${id}-web.jpg`);
+});
+
+test('app tuée pendant un import, avant les couvertures : le lancement suivant relie chaque photo', async () => {
+  const taken = [id, second, third].map((bookId, n) => ({ bookId, data: `/9j/AAA${n}` }));
+  for (const { bookId, data } of taken) {
+    disk.set(`file:///document/photos/${bookId}.1000.jpg`, data);
+    await db.runAsync('UPDATE books SET cover = ? WHERE id = ?', `photos/${bookId}.1000.jpg`, bookId);
+  }
+  const { backup } = await addPhotos(db, await createBackup(db, new Date(2000)));
+  await holdCovers(db);
+  await restoreBackup(db, backup);
+  expect(await writePhotos(backup, new Date(3000))).toBe(0);
+  expect(await coverOf(id)).toBeNull();
+
+  await resumeCovers(db, pause);
+  for (const { bookId, data } of taken) {
+    expect(await coverOf(bookId)).toBe(`photos/${bookId}.3000.jpg`);
+    expect(disk.get(`file:///document/photos/${bookId}.3000.jpg`)).toBe(data);
+  }
+  expect(download).not.toHaveBeenCalled();
+  expect(await pending()).toBeNull();
+});
+
+test('un import arrête la boucle en pause : ni couverture écrite, ni repère changé', async () => {
+  let goOn = () => {};
+  pause.mockImplementationOnce(() => new Promise((resolve) => (goOn = () => resolve(undefined))));
+  const older = reloadCovers(db, pause);
+  while ((await pending()) !== third) await new Promise((resolve) => setImmediate(resolve));
+  await holdCovers(db);
+  goOn();
+  await older;
+  expect(downloaded()).toEqual([third]);
+  expect([await coverOf(second), await coverOf(id)]).toEqual([null, null]);
+  expect(await pending()).toBe('');
 });

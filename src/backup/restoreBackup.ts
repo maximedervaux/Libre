@@ -7,7 +7,8 @@ import type { Backup } from './createBackup';
  * the new ones have no cover yet. One statement per table: thousands of rows, few native calls.
  */
 export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
-  const books = JSON.stringify(backup.books);
+  // Without the photos, which are files (`writePhotos`): SQLite would get them three times.
+  const books = JSON.stringify(backup.books.map((book) => ({ ...book, photo: undefined })));
   await inTransaction(db, async () => {
     await db.runAsync('DELETE FROM books'); // the rest follows through ON DELETE CASCADE
     await db.runAsync(

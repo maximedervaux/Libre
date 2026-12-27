@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -6,7 +5,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { markAllCelebrated } from '../achievements/celebrate';
 import { listBooks } from '../books/books';
-import { reloadCovers } from '../books/reloadCovers';
+import { holdCovers, reloadCovers } from '../books/reloadCovers';
 import { toLocalDate } from '../shared/dates';
 import { useTabLock } from '../shared/tabLock';
 import { space } from '../shared/theme';
@@ -17,34 +16,15 @@ import { useOnce } from '../shared/useOnce';
 import { getTimer } from '../timer/timer';
 import { useTimer } from '../timer/TimerProvider';
 import { chooseDestination } from './chooseDestination';
-import { type Backup, createBackup } from './createBackup';
+import { addPhotos, writePhotos } from './backupPhotos';
+import { createBackup } from './createBackup';
 import { saveToFolder, writeToCache } from './exportFile';
-import { parseBackup } from './parseBackup';
-import { replaceMessage } from './replaceMessage';
+import { confirmReplacement, pickBackup } from './importFile';
+import { leftOut, notRestored } from './photoMessages';
+import { markBackedUp } from './reminder';
 import { restoreBackup } from './restoreBackup';
 
-/** Far above any real backup: a video picked by mistake must not fill the memory. */
-const MAX_BYTES = 50_000_000;
-
 const fileName = (now: Date) => `libre-${toLocalDate(now)}.json`;
-
-/** Empty, which is not a valid backup, when the file cannot be read. */
-async function readText(file: File): Promise<string> {
-  try {
-    return file.size > MAX_BYTES ? '' : await file.text();
-  } catch {
-    return '';
-  }
-}
-
-function confirmReplacement(current: number, incoming: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    Alert.alert('Remplacer toutes vos données ?', replaceMessage(current, incoming), [
-      { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Remplacer', style: 'destructive', onPress: () => resolve(true) },
-    ]);
-  });
-}
 
 /** `onImported` is called once the data has been replaced. */
 export function BackupSection({ onImported }: { onImported: () => void }) {
@@ -55,20 +35,37 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
   useLeaveGuard(false, replacing);
   useTabLock(replacing);
 
+  /** The backup is out: failing to note it must not turn it into an error. */
+  async function noteBackup(now: Date) {
+    await markBackedUp(db, now).catch(() => undefined);
+  }
+
   async function backupText(now: Date) {
-    return JSON.stringify(await createBackup(db, now));
+    const { backup, left } = await addPhotos(db, await createBackup(db, now));
+    return { text: JSON.stringify(backup), left };
   }
 
   async function send() {
     const now = new Date();
-    const file = await writeToCache(await backupText(now), fileName(now), now);
+    const { text, left } = await backupText(now);
+    const file = await writeToCache(text, fileName(now), now);
     await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
+    await noteBackup(now);
+    const message = leftOut(left);
+    if (message) Alert.alert(message);
   }
 
   async function saveOnPhone() {
     const now = new Date();
-    const saved = await saveToFolder(() => backupText(now), fileName(now));
-    if (saved) Alert.alert('Sauvegarde enregistrée.');
+    let left = 0;
+    const saved = await saveToFolder(async () => {
+      const read = await backupText(now);
+      left = read.left;
+      return read.text;
+    }, fileName(now));
+    if (!saved) return;
+    await noteBackup(now);
+    Alert.alert('Sauvegarde enregistrée.', leftOut(left) ?? undefined);
   }
 
   async function exportAll() {
@@ -85,31 +82,29 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
 
   async function importAll() {
     if (await isTimerSet()) return;
-    const picked = await File.pickFileAsync();
-    if (picked.canceled) return;
-    let backup: Backup;
-    try {
-      backup = parseBackup(await readText(picked.result));
-    } catch (reason) {
-      Alert.alert(reason instanceof Error ? reason.message : String(reason));
-      return;
-    }
+    const backup = await pickBackup();
+    if (backup === null) return;
     const current = (await listBooks(db)).length;
     if (!(await confirmReplacement(current, backup.books.length))) return;
     setReplacing(true);
+    let failed = 0;
     try {
       if (await isTimerSet()) return;
+      await holdCovers(db);
       await restoreBackup(db, backup);
+      // Before reloadCovers, which gives the photos to the books; the tabs are still locked.
+      failed = await writePhotos(backup, new Date());
       // Before the tabs unlock, so the home screen never sees them. The data is already replaced:
       // a failure here only means one more sheet, not a failed import.
       await markAllCelebrated(db, new Date()).catch(() => undefined);
+      await noteBackup(new Date());
     } finally {
       setReplacing(false);
     }
     onImported();
     void reloadCovers(db);
     await reloadTimer();
-    Alert.alert('Sauvegarde importée.');
+    Alert.alert('Sauvegarde importée.', notRestored(failed) ?? undefined);
   }
 
   return (
@@ -123,7 +118,7 @@ export function BackupSection({ onImported }: { onImported: () => void }) {
           void once(exportAll, () => Alert.alert('Vos données n’ont pas pu être exportées.'))
         }
       />
-      <Muted>Les couvertures ne sont pas dans le fichier ; vos photos restent sur ce téléphone.</Muted>
+      <Muted>Vos photos de couverture sont dans le fichier.</Muted>
       <Button
         label="Importer une sauvegarde"
         disabled={busy}

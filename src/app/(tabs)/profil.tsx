@@ -12,6 +12,7 @@ import { GenreCounts } from '../../profile/GenreCounts';
 import { countByGenre, readingTotals } from '../../profile/totals';
 import { finishedCounts, minutesByDate, yearStart } from '../../readings/stats';
 import { YearGrid } from '../../readings/YearGrid';
+import { APP } from '../../shared/appVersion';
 import { formatMinutes, toLocalDate } from '../../shared/dates';
 import type { Db } from '../../shared/db';
 import { colors } from '../../shared/theme';
@@ -20,7 +21,7 @@ import { Card } from '../../shared/ui/Card';
 import { Checkbox } from '../../shared/ui/Checkbox';
 import { Screen } from '../../shared/ui/Screen';
 import { Section } from '../../shared/ui/Section';
-import { Body, Hero, Label, Title } from '../../shared/ui/Text';
+import { Body, Hero, Label, Muted, Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
 import { useTypefaceChoice } from '../../shared/useTypeface';
@@ -101,10 +102,12 @@ export default function Profile() {
           <Button label="Revoir la présentation" onPress={() => router.push('/bienvenue')} />
         </>
       )}
+      {APP.version !== null && <Muted style={styles.version}>{`Libre ${APP.version}`}</Muted>}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   label: { color: colors.ink },
+  version: { textAlign: 'center' },
 });

@@ -1,6 +1,9 @@
 import type { Db } from './db';
 
-/** Preferences of this device. They stay out of the backup, and an import leaves them alone. */
+/**
+ * What this device remembers. It stays out of the backup. An import leaves the reader's choices
+ * alone: it only updates `celebrated`, `coversAfter` and `lastBackup`.
+ */
 export type SettingKey =
   | 'onboarded'
   | 'celebrated'
@@ -11,7 +14,9 @@ export type SettingKey =
   | 'newsSeen'
   | 'notificationsAsked'
   | 'lockScreenPresses'
-  | 'coversAfter';
+  | 'coversAfter'
+  | 'lastBackup'
+  | 'backupSnoozed';
 
 export async function getSetting(db: Db, key: SettingKey): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(

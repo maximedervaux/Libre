@@ -30,7 +30,7 @@ Ajouter une requête de recherche : passer par `request` avec un délai explicit
 
 - La base `libre.db` : livres, genres, états, lectures, notes, repères, classements, minuteur, réglages.
 - Les photos de couverture (`makeDraft`, `savePhoto`) : recadrées et enregistrées localement, jamais envoyées.
-- La sauvegarde JSON : écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
+- La sauvegarde JSON : elle contient les photos de couverture en base64 (au plus 40 Mo), donc plus de données personnelles qu'avant ; écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
 - La sauvegarde Google d'Android ne prend rien : `android.allowBackup` vaut `false` dans [app.json](../../app.json), choix de Maxime du 22/12/2026, vérifié par `npm run check`. Sans ce réglage, Android copierait la base et les photos.
 - Aucune statistique d'usage, aucun rapport de plantage, aucune bibliothèque d'analyse.
 

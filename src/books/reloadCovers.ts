@@ -67,6 +67,15 @@ async function run(db: Db, done: string, pause: typeof wait): Promise<void> {
 }
 
 /**
+ * Just before an import replaces the books: stops the loop still running, and leaves a mark so that
+ * the next launch gives the covers back if the app is killed before `reloadCovers`.
+ */
+export async function holdCovers(db: Db): Promise<void> {
+  runs++;
+  await setSetting(db, 'coversAfter', '');
+}
+
+/**
  * After an import: gives back the photos and the downloaded covers still on the phone, then
  * downloads the missing ones. Never rejects. Stops quietly when a site refuses, the phone is
  * offline, the database is closed or another import starts.

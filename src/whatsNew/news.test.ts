@@ -47,11 +47,22 @@ test('l’écran verrouillé n’est annoncé que sur Android', () => {
   expect(locked('ios')).toEqual([]);
 });
 
-test.each(['1.2.0', '1.3.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
+test.each(['1.2.0', '1.3.0', '1.4.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
   for (const os of ['android', 'ios']) {
     const lines = newsOf({ version, os });
     expect(lines.length).toBeGreaterThanOrEqual(4);
     expect(lines.length).toBeLessThanOrEqual(5);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(80);
   }
+});
+
+test('la 1.4.0 dit les mêmes choses sur Android et sur iOS', () => {
+  const lines = [
+    'Vos photos de couverture sont maintenant dans la sauvegarde.',
+    'À l’import, elles retrouvent leur livre, même sur un autre téléphone.',
+    'L’accueil vous rappelle de sauvegarder, sans insister.',
+    'Vos anciennes sauvegardes s’importent toujours.',
+  ];
+  expect(newsOf({ version: '1.4.0', os: 'ios' })).toEqual(lines);
+  expect(newsOf({ version: '1.4.0', os: 'android' })).toEqual(lines);
 });
