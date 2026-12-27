@@ -6,10 +6,10 @@ import { getBook, setStatus, type Status } from '../../books/books';
 import { BookHeaderActions } from '../../books/BookHeaderActions';
 import { BookStage } from '../../books/BookStage';
 import { StatusPicker } from '../../books/StatusPicker';
+import { BookProgress } from '../../notes/BookProgress';
 import { NoteList } from '../../notes/NoteList';
-import { getBookmark, listNotes } from '../../notes/notes';
-import { getProgress } from '../../notes/progress';
-import { ProgressBar } from '../../notes/ProgressBar';
+import { listNotes } from '../../notes/notes';
+import { progressOf } from '../../notes/progress';
 import { AddTimeButton } from '../../readings/AddTimeButton';
 import { BookRecap } from '../../readings/BookRecap';
 import { ReadingHistory } from '../../readings/ReadingHistory';
@@ -27,11 +27,10 @@ import { BookTimer } from '../../timer/BookTimer';
 import { useTimer } from '../../timer/TimerProvider';
 
 async function loadPage(db: Db, id: string) {
-  const [book, readings, notes, bookmark, progress] = await Promise.all([
-    getBook(db, id), listReadings(db, id), listNotes(db, id), getBookmark(db, id),
-    getProgress(db, id),
+  const [book, readings, notes] = await Promise.all([
+    getBook(db, id), listReadings(db, id), listNotes(db, id),
   ]);
-  return { book, readings, notes, bookmark, progress };
+  return { book, readings, notes };
 }
 
 export default function BookPage() {
@@ -88,8 +87,8 @@ export default function BookPage() {
             onChange={(status) => void save(() => changeStatus(status))}
           />
           <View style={styles.actions}>
-            <BookTimer bookId={id} bookmark={data.bookmark} finished={book.status === 'finished'} />
-            {book.status === 'reading' && <ProgressBar progress={data.progress} />}
+            <BookTimer bookId={id} progress={progressOf(book)} finished={finished} />
+            <BookProgress book={book} />
             <AddTimeButton bookId={id} />
           </View>
           <NoteList bookId={id} notes={data.notes} />

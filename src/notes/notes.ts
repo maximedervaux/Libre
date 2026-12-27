@@ -66,15 +66,6 @@ export async function deleteNote(db: Db, id: number): Promise<void> {
   await db.runAsync('DELETE FROM notes WHERE id = ?', id);
 }
 
-/** Where the reader stopped: the last note added with a page or a chapter. */
-export function getBookmark(db: Db, bookId: string): Promise<Note | null> {
-  return db.getFirstAsync<Note>(
-    `SELECT * FROM notes WHERE bookId = ? AND (page IS NOT NULL OR chapter IS NOT NULL)
-     ORDER BY id DESC LIMIT 1`,
-    bookId,
-  );
-}
-
 /** Empty for a note without a place. */
 export function formatPlace({ page, chapter }: Pick<Note, 'page' | 'chapter'>): string {
   if (chapter === null) return page === null ? '' : `Page ${page}`;

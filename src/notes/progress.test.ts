@@ -2,8 +2,10 @@ import { addBook, getBook, updateBook } from '../books/books';
 import type { Db } from '../shared/db';
 import { setSetting } from '../shared/settings';
 import { openTestDb } from '../test/openTestDb';
-import { deleteNote, listNotes, saveNote } from './notes';
-import { formatProgress, getProgress, getProgressMode, parsePage, progressView, setCurrentPage } from './progress';
+import { saveNote } from './notes';
+import {
+  formatProgress, getProgressMode, parsePage, progressOf, progressView, setCurrentPage,
+} from './progress';
 
 const now = new Date('2026-12-17T10:00:00Z');
 
@@ -18,42 +20,22 @@ beforeEach(async () => {
   otherId = (await add('B', '')).id;
 });
 
-const addNote = (page: string, chapter = '', id = bookId) =>
-  saveNote(db, { bookId: id, text: 'x', page, chapter }, now);
-
-test('sans note avec une page, pas de progression', async () => {
-  expect(await getProgress(db, bookId)).toBeNull();
-  await addNote('');
-  await addNote('', '12');
-  expect(await getProgress(db, bookId)).toBeNull();
-  expect(await getProgress(db, 'inconnu')).toBeNull();
+test('sans page, pas de progression', () => {
+  expect(progressOf({ currentPage: null, pages: 380 })).toBeNull();
+  expect(progressOf({ currentPage: null, pages: null })).toBeNull();
 });
-test('la dernière note qui a une page compte, même si la page recule', async () => {
-  await addNote('200');
-  await addNote('142', '7');
-  expect(await getProgress(db, bookId)).toEqual({ page: 142, pages: 380 });
+test('la page du livre, avec son total ou sans', () => {
+  expect(progressOf({ currentPage: 142, pages: 380 })).toEqual({ page: 142, pages: 380 });
+  expect(progressOf({ currentPage: 142, pages: null })).toEqual({ page: 142, pages: null });
 });
-test('une note plus récente sans page, ou avec un chapitre seul, est ignorée', async () => {
-  await addNote('142');
-  await addNote('', '12');
-  await addNote('');
-  expect(await getProgress(db, bookId)).toEqual({ page: 142, pages: 380 });
-});
-test('page effacée, puis note supprimée : la précédente reprend', async () => {
-  for (const page of ['80', '100', '142']) await addNote(page);
-  const [last, middle] = await listNotes(db, bookId);
-  await saveNote(db, { id: last!.id, bookId, text: 'x', page: '', chapter: '' }, now);
-  expect(await getProgress(db, bookId)).toEqual({ page: 100, pages: 380 });
-  await deleteNote(db, middle!.id);
-  expect(await getProgress(db, bookId)).toEqual({ page: 80, pages: 380 });
-});
-test('chaque livre a sa progression, avec le total du moment', async () => {
-  await addNote('142');
-  await addNote('12', '', otherId);
-  expect(await getProgress(db, bookId)).toEqual({ page: 142, pages: 380 });
-  expect(await getProgress(db, otherId)).toEqual({ page: 12, pages: null });
+test('la progression suit la page et le total enregistrés, pas les notes', async () => {
+  const read = async () => progressOf((await getBook(db, otherId))!);
+  await saveNote(db, { bookId: otherId, text: 'x', page: '80', chapter: '' }, now);
+  expect(await read()).toBeNull();
+  await setCurrentPage(db, otherId, 12, now);
+  expect(await read()).toEqual({ page: 12, pages: null });
   await updateBook(db, otherId, { title: 'B', author: '', genre: null, pages: '90' });
-  expect(await getProgress(db, otherId)).toEqual({ page: 12, pages: 90 });
+  expect(await read()).toEqual({ page: 12, pages: 90 });
 });
 
 test.each([
@@ -85,15 +67,23 @@ test.each([null, 0])('sans total (%s) : la page seule, dans les deux modes', (pa
 
 test('à l’écran : les deux textes, « 37 % » insécable, la barre et le lecteur d’écran', () => {
   expect(progressView({ page: 142, pages: 380 })).toEqual({
+    place: 'Page 142',
     inPages: 'Page 142 sur 380',
     inPercent: '37\u00A0%',
     ratio: 142 / 380,
     spoken: 'Page 142 sur 380, 37 %',
   });
 });
-test('à l’écran : rien sans note avec une page, ni sans nombre de pages', () => {
+test('à l’écran : sans nombre de pages, la page seule, sans barre', () => {
+  expect(progressView({ page: 142, pages: null })).toEqual({
+    place: 'Page 142', inPages: 'Page 142', inPercent: 'Page 142', ratio: null, spoken: 'Page 142',
+  });
+});
+test('à l’écran : une page au-delà du total est la dernière partout, et rien sans page', () => {
+  expect(progressView({ page: 500, pages: 380 })).toMatchObject({
+    place: 'Page 380', inPages: 'Page 380 sur 380', ratio: 1,
+  });
   expect(progressView(null)).toBeNull();
-  expect(progressView({ page: 142, pages: null })).toBeNull();
 });
 
 test('affichage : en pages par défaut ou si la valeur est inconnue', async () => {

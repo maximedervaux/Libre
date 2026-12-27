@@ -8,35 +8,44 @@ import { useProgressMode } from './useProgressMode';
 
 type Props = {
   progress: ReadingProgress | null;
+  /** On its own, changes the page. In a card, does what a short press on the card does. */
+  onPress: () => void;
   /**
-   * Inside a card that is one button: what a short press on the card does. The card then speaks
-   * for the progress, and carries `accessibility` from `useProgressMode`.
+   * Inside a card that is one button: the card then speaks for the progress, and carries
+   * `accessibility` from `useProgressMode`.
    */
-  onPress?: () => void;
+  inCard?: boolean;
 };
 
-/** A thin bar and « Page 142 sur 380 » or « 37 % »: a long press goes from one to the other. */
-export function ProgressBar({ progress, onPress }: Props) {
+/**
+ * A thin bar and « Page 142 sur 380 » or « 37 % »: a long press goes from one to the other.
+ * « Page 142 » alone without a total, and nothing to go to.
+ */
+export function ProgressBar({ progress, onPress, inCard = false }: Props) {
   const { mode, toggle, accessibility } = useProgressMode();
   const view = progressView(progress);
   if (view === null) return null;
   const { inPages, inPercent, ratio, spoken } = view;
-  const spokenByCard = onPress !== undefined;
+  const switches = ratio !== null;
   return (
     <Pressable
-      {...(spokenByCard ? undefined : accessibility)}
-      accessible={!spokenByCard}
-      importantForAccessibility={spokenByCard ? 'no-hide-descendants' : 'auto'}
-      accessibilityLabel={spokenByCard ? undefined : spoken}
-      // Android would offer a double tap: alone, it does nothing. In a card, the card has it.
-      focusable={false}
+      {...(!inCard && switches && accessibility)}
+      accessible={!inCard}
+      importantForAccessibility={inCard ? 'no-hide-descendants' : 'auto'}
+      accessibilityRole={inCard ? undefined : 'button'}
+      accessibilityLabel={inCard ? undefined : spoken}
+      accessibilityHint={inCard ? undefined : 'Change la page'}
+      // In a card, the card is the one to focus.
+      focusable={!inCard}
       onPress={onPress}
-      onLongPress={toggle}
+      onLongPress={switches ? toggle : undefined}
       style={({ pressed }) => [styles.progress, pressed && styles.pressed]}
     >
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
-      </View>
+      {ratio !== null && (
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+        </View>
+      )}
       {mode === null ? (
         // Keeps the place of the text: showing the pages could be wrong.
         <Muted style={styles.hidden}>{inPages}</Muted>

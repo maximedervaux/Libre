@@ -25,7 +25,7 @@ Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'imag
 | `currentPage` | INTEGER | | page où l'on en est, 1 à 99 999 (JS : `parsePage`, [progress.ts](../../src/notes/progress.ts)) ; NULL = pas de page. Ajoutée par la migration 3 |
 | `pageAt` | TEXT | | instant ISO UTC du dernier changement de `currentPage` ; NULL en même temps qu'elle. Ajoutée par la migration 3 |
 
-`setCurrentPage(db, bookId, page, now)` est la seule à écrire la page d'un livre en place ; `null` efface les deux colonnes, un livre disparu est refusé. `parsePage` lit la saisie : `null` si vide, `undefined` si ce n'est pas une page. Les écrans ne s'en servent pas encore : ils lisent toujours `getBookmark` et `getProgress` (voir `notes`). Un import depuis une autre app laisse les deux colonnes à NULL.
+`setCurrentPage(db, bookId, page, now)` est la seule à écrire la page d'un livre en place ; `null` efface les deux colonnes, un livre disparu est refusé. `parsePage` lit la saisie : `null` si vide, `undefined` si ce n'est pas une page. Un import depuis une autre app laisse les deux colonnes à NULL.
 
 ### `readings`
 
@@ -50,12 +50,12 @@ Index : `readingsByDate ON readings(date)`.
 | `chapter` | TEXT | texte libre |
 | `createdAt`, `updatedAt` | TEXT | NOT NULL, ISO UTC |
 
-Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. La migration 3 a supprimé les notes sans texte. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
+Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. La migration 3 a supprimé les notes sans texte.
 
-La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée. Elle diffère du repère : `getProgress` prend la note de plus grand `id` qui a une **page**, avec le total du livre, en une requête ; une note qui n'a qu'un chapitre ne compte pas. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
+La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée : `progressOf(book)` rend `{ page, pages }` d'après `currentPage`, ou `null` sans page. Les notes n'y sont pour rien. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
 - une page au-delà du total compte comme la dernière, dans les deux modes : 500 sur 380 donne « Page 380 sur 380 » et « 100 % » ;
 - le pourcentage est arrondi en dessous, en multipliant avant de diviser : `29 / 100 * 100` vaut un peu moins de 29 ;
-- sans total : « Page 142 », même en mode pourcentage. `progressView` rend alors `null` : l'écran n'affiche rien de plus que le repère.
+- sans total : « Page 142 », même en mode pourcentage. `progressView` rend alors un `ratio` à `null` : pas de barre, ni de choix pages ou pourcentage.
 
 ### `timer`
 

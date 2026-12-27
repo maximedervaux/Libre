@@ -43,14 +43,14 @@ Caches en mémoire ([lookup.ts](../../src/books/lookup.ts)) : la dernière notic
 
 | Étape | Ce qui se passe | Fichiers |
 |---|---|---|
-| 1 | « Lire », ou « Reprendre » avec un repère (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
+| 1 | « Lire », ou « Reprendre » avec une page (`BookTimer`, `CardTimer`) : si un minuteur existe, alerte « Une lecture est déjà en cours » avec « Voir cette lecture ». Sinon `start(bookId)`. | `timer/BookTimer.tsx`, `timer/useStartReading.ts` |
 | 2 | `createTimerActions` sérialise les actions (`createQueue`) : appuis de la notification d'abord, puis l'action, puis relecture de la base, puis notification. `TimerProvider` lit le minuteur au montage. | `timer/timerActions.ts`, `timer/TimerProvider.tsx` |
 | 3 | `startTimer` : `INSERT OR IGNORE … id = 1` ; si rien n'est inséré, erreur. Deux démarrages simultanés ne peuvent pas réussir tous les deux. | `timer/timer.ts` |
 | 4 | Affichage : `TimerBar` au-dessus des onglets, `TimerControls` sur la fiche et dans la carte d'accueil. `Elapsed` recalcule chaque seconde et au retour au premier plan. | `timer/TimerBar.tsx`, `timer/TimerControls.tsx` |
 | 5 | Pause : `elapsedMs += now - runningSince`, `runningSince = NULL`. Reprise : `runningSince = now`. Horloge reculée : `elapsed` ajoute `max(0, …)`. | `timer/timer.ts` |
 | 6 | « Terminer » : pause puis `navigate('/seance')`. | `timer/TimerControls.tsx` |
-| 7 | `/seance` lit le minuteur en base (pas le contexte) par `latest()`, qui applique d'abord les appuis de la notification. Elle relit si la notification change le minuteur ou au retour dans l'app ; des minutes déjà tapées restent. Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Durée et note facultative modifiables. | `app/seance.tsx`, `timer/session.ts`, `timer/SessionForm.tsx` |
-| 8 | « Enregistrer » : la note est validée d'abord ; puis `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » ou « abandonné » → « en cours ») ; puis `saveNote`. Si seule la note échoue, l'écran ne propose plus que la note. | `timer/timer.ts`, `readings/readings.ts` |
+| 7 | `/seance` lit le minuteur en base (pas le contexte) par `latest()`, qui applique d'abord les appuis de la notification. Elle relit si la notification change le minuteur ou au retour dans l'app ; des minutes déjà tapées restent. Durée proposée : `sessionMinutes` (arrondie, de 1 à 1440). Au-delà de 3 h : « Séance longue. Avez-vous oublié le minuteur ? ». Page facultative (`PageField`), avec « Vous étiez page 142. » s'il y en a une ; « Ajouter une note » déplie « Quelques mots ». | `app/seance.tsx`, `timer/session.ts`, `timer/SessionForm.tsx`, `timer/SessionMinutes.tsx`, `timer/SessionDetails.tsx` |
+| 8 | « Enregistrer » : la page est validée d'abord (`parsePage`). Puis `saveSession` enchaîne : `finishTimer` (une transaction : lire, supprimer le minuteur, `insertReading` sur le jour local de `startedAt`, livre « à lire » ou « abandonné » → « en cours ») ; puis `setCurrentPage`, sauf champ vide ; puis `saveNote`, seulement s'il y a des mots, avec la page saisie. Échec après le temps : l'écran garde page et note, et le nouvel essai passe `recorded`, qui saute `finishTimer`. La note est la dernière écriture : elle n'est jamais ajoutée deux fois. | `timer/saveSession.ts`, `timer/timer.ts`, `readings/readings.ts` |
 
 Survie : l'app tuée, le téléphone verrouillé ou redémarré, `startedAt`, `elapsedMs` et `runningSince` restent en base ; au prochain lancement `TimerProvider` relit et le temps écoulé se recalcule depuis l'horloge.
 
@@ -87,18 +87,20 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 4. `addReading` : transaction, insertion, « à lire » ou « abandonné » → « en cours » ; « terminé » ne change pas. Puis on quitte la feuille.
 5. Suppression : poubelle dans `ReadingHistory`, confirmation, verrou de 600 ms contre le double tap, `deleteReading`.
 
-## 5. Notes et repère
+## 5. Notes et page en cours
 
 1. `NoteList` → `navigate('/note', { bookId, id? })`.
 2. `note.tsx` valide `id` (`parseId`) et vérifie que la note appartient au livre.
 3. `NoteForm` : page, chapitre, quelques mots (`NoteInputs`) ; `noteProblem` avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
 4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
-5. Repère : `getBookmark` = dernière note (plus grand `id`) avec page ou chapitre. Affiché sur la fiche (`ResumeCard`, carte beurre « Reprendre » qui lance le minuteur ; `BookmarkCard`, sans action, pendant la séance ou pour un livre terminé) et sur l'accueil (`BookCard`). `formatPlace` : « Page 142 », « Chapitre 12 », « Chapitre « La plage », page 3 ».
+5. La page est sur le livre (`books.currentPage`), pas dans une note : une note avec une page ne la change pas. `progressOf(book)` la donne avec le total, `null` sans page.
+   - Fiche, livre non terminé : `ResumeCard` (carte beurre « Reprendre », qui lance le minuteur) tant qu'aucune séance de ce livre ne tourne, et `BookProgress` sous l'action principale, séance comprise : la barre, « Page 142 » sans total, ou le bouton « Indiquer ma page » pour un livre « en cours » sans page.
+   - Fiche, livre terminé : « Lire », rien d'autre.
+   - Accueil (`BookCard`) : la page, puis la barre s'il y a un total.
+6. Changer de page : toucher la progression ou « Indiquer ma page » → `navigate('/page', { id })`, en feuille comme `/temps`. `PageForm` : champ rempli, sélectionné, clavier ouvert ; vide efface la page. `setCurrentPage`, puis on quitte la feuille ; la fiche relit au retour du focus. Partir sans enregistrer ne demande rien.
+7. Appui long, avec un total seulement : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
 
-6. Progression (`ProgressBar`) : sous le repère, pour les livres en cours qui ont un nombre de pages et une note avec une page ; sinon rien. Fiche : `getProgress` dans `loadPage`. Accueil : `listCurrentBooks` la déduit du repère et de `book.pages`, et ne relit la base que si le repère n'a qu'un chapitre. Relue au focus, comme le repère.
-7. Appui long : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
-
-Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.tsx` (note de fin de séance).
+Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `app/page.tsx`, `timer/SessionDetails.tsx` (fin de séance).
 
 ## 6. Classement
 
@@ -110,7 +112,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 6. Onglet Classement : pastilles « Général » et genres (`listRankableGenres`), réordonner → `change(saveRanking)`, « Retirer » → `removeFromRanking`, section « À classer » (`listUnranked`, vingt livres puis « Voir plus » : `UnrankedList`) qui ouvre `/ranger`.
 7. Invariants : changer de genre efface `genreRank` (`updateBook`) ; quitter « terminé » efface `finishedAt` et tous les rangs (`setStatus`) ; `rankedAt` revient à NULL quand le livre n'est plus dans aucun classement (`forgetUnranked`).
 
-**Livre abandonné** (`abandoned`) : `setStatus` efface date de fin et rangs comme pour tout départ de « terminé », sans `/ranger` ni ligne d'activité. Lectures, notes et repère restent, donc « Reprendre » aussi. Il n'apparaît ni sur l'accueil, ni dans le classement, ni dans les livres terminés (chiffres, genres, succès) ; son temps compte partout. Tout le code demande `'reading'` ou `'finished'` par leur nom : aucun ne déduit un état des deux autres.
+**Livre abandonné** (`abandoned`) : `setStatus` efface date de fin et rangs comme pour tout départ de « terminé », sans `/ranger` ni ligne d'activité. Lectures, notes et page restent, donc « Reprendre » aussi. Il n'apparaît ni sur l'accueil, ni dans le classement, ni dans les livres terminés (chiffres, genres, succès) ; son temps compte partout. Tout le code demande `'reading'` ou `'finished'` par leur nom : aucun ne déduit un état des deux autres.
 
 ## 7. Accueil, Profil, statistiques
 
@@ -120,7 +122,7 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `timer/SessionForm.ts
 | Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Affichage » (police, voir 13), « Mes données » (`BackupSection`) |
 
 - Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
-- `listCurrentBooks` : livres « en cours », le dernier lu ou annoté d'abord, avec leur repère.
+- `listCurrentBooks` : livres « en cours », le dernier lu, annoté ou changé de page (`pageAt`) d'abord, avec leur progression.
 - `listActivity` : union SQL de ajouté, note, lecture, terminé, classé, triée par instant, puis par étape, `LIMIT 10`.
 - Niveaux de la vue annuelle (`levelOf`) : 0, 1–14, 15–29, 30–59, 60 min et plus.
 

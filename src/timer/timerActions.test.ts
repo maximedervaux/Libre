@@ -1,4 +1,5 @@
 import { addBook, deleteBook, updateBook } from '../books/books';
+import { setCurrentPage } from '../notes/progress';
 import { listReadings } from '../readings/readings';
 import type { Db } from '../shared/db';
 import { openTestDb } from '../test/openTestDb';
@@ -219,6 +220,13 @@ test('sans le module (Expo Go, iPhone) : rien n’est demandé, affiché ni écr
     expect(call).not.toHaveBeenCalled();
   }
   expect(await db.getAllAsync('SELECT * FROM settings')).toEqual([]);
+});
+test('l’écran de fin rappelle la page où l’on était', async () => {
+  const session = async () => loadSession(db, await open().latest(), new Date());
+  await startTimer(db, book, at('10:00:00'));
+  expect(await session()).toMatchObject({ currentPage: null });
+  await setCurrentPage(db, book, 142, at('10:00:00'));
+  expect(await session()).toMatchObject({ currentPage: 142 });
 });
 test('sans séance, l’écran de fin n’a rien à montrer', async () => {
   expect(await loadSession(db, null, new Date())).toBeNull();

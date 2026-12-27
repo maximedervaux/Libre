@@ -9,6 +9,7 @@ export async function loadSession(db: Db, timer: Timer | null, now: Date) {
     book && {
       bookId: book.id,
       title: book.title,
+      currentPage: book.currentPage,
       measured: sessionMinutes(elapsed(timer, now)),
       startedAt: timer.startedAt,
     }

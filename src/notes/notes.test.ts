@@ -2,7 +2,7 @@ import { addBook, deleteBook } from '../books/books';
 import type { Db } from '../shared/db';
 import { openTestDb } from '../test/openTestDb';
 import {
-  deleteNote, formatPlace, getBookmark, getNote, isBlank, listNotes, noteProblem, saveNote,
+  deleteNote, formatPlace, getNote, isBlank, listNotes, noteProblem, saveNote,
 } from './notes';
 
 const now = new Date('2026-12-17T10:00:00Z');
@@ -38,13 +38,6 @@ test('une page seule suffit, une note vide non', async () => {
 });
 test.each(['0', '-3', '12,5', 'abc'])('refuse la page « %s »', (page) =>
   expect(saveNote(db, note('x', page), now)).rejects.toThrow('Cette page n’est pas valide.'));
-test('le repère est la dernière note située', async () => {
-  expect(await getBookmark(db, bookId)).toBeNull();
-  await saveNote(db, note('', '80'), now);
-  await saveNote(db, note('à relire', '', '12'), now);
-  await saveNote(db, note('sans lieu'), now);
-  expect(await getBookmark(db, bookId)).toMatchObject({ chapter: '12', text: 'à relire' });
-});
 test('lieu affiché', () => {
   expect(formatPlace({ page: 142, chapter: null })).toBe('Page 142');
   expect(formatPlace({ page: 142, chapter: '12' })).toBe('Chapitre 12, page 142');
@@ -71,18 +64,17 @@ test('modifier une note supprimée échoue, sans en créer une autre', async () 
   expect(await listNotes(db, bookId)).toEqual([]);
   expect(await getNote(db, 99)).toBeNull();
 });
-test('modifier garde le livre d’origine et la place du repère', async () => {
+test('modifier garde le livre d’origine et l’ordre des notes', async () => {
   await saveNote(db, note('', '80'), now);
   await saveNote(db, note('', '90'), now);
   const [, first] = await listNotes(db, bookId);
   await saveNote(db, { ...note('relu', '81'), id: first!.id, bookId: otherId }, later);
   expect(await getNote(db, first!.id)).toMatchObject({ bookId, page: 81 });
-  expect(await getBookmark(db, bookId)).toMatchObject({ page: 90 });
+  expect((await listNotes(db, bookId)).map(({ page }) => page)).toEqual([90, 81]);
 });
 test('chaque livre a ses notes, supprimées avec lui', async () => {
   await saveNote(db, note('', '80'), now);
   expect(await listNotes(db, otherId)).toEqual([]);
-  expect(await getBookmark(db, otherId)).toBeNull();
   await deleteBook(db, bookId);
   expect(await listNotes(db, bookId)).toEqual([]);
 });
