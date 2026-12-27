@@ -110,7 +110,7 @@ Progression d'un livre : `ProgressBar` ([ProgressBar.tsx](../../src/notes/Progre
 
 Composants de domaine réutilisables : `BookRow` + `rowHeight` (ligne de livre de hauteur connue), `StatusPicker`, `GenrePicker`, `BookForm`, `RankingList`, `Book3D` + `Halo`, `FinishPreview`, `AchievementItem`.
 
-`StatusPicker` : quatre segments, sur une rangée, deux rangées de deux, ou une par état. `statusColumns` ([statusColumns.ts](../../src/books/statusColumns.ts)) décide d'après la largeur, `fontScale` et la police, pour qu'« Abandonné » ne soit jamais coupé : deux rangées sur un téléphone, quatre à 200 %, une seule sur un écran large. Le fond du segment choisi est sur une vue intérieure dont la `key` change (voir le piège du carré dans [conventions.md](conventions.md)) ; le bouton, lui, reste, et garde le focus du lecteur d'écran.
+`StatusPicker` : quatre segments, sur une ligne, deux lignes de deux, ou une par état. `statusRows` ([statusRows.ts](../../src/books/statusRows.ts)) décide d'après la largeur, `fontScale` et la police, pour qu'aucun mot ne soit coupé : une ligne sur un téléphone, où chaque segment part de la largeur de son mot et se partage la place restante, deux lignes avec la police dyslexie, quatre à 200 % sur un petit écran. Sur plusieurs lignes, les segments sont égaux. Le fond du segment choisi est sur une vue intérieure dont la `key` change (voir le piège du carré dans [conventions.md](conventions.md)) ; le bouton, lui, reste, et garde le focus du lecteur d'écran.
 
 ## La présentation
 

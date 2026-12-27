@@ -26,7 +26,7 @@ Règles :
 | `app/` | Routes Expo Router, un fichier par écran | voir « Routes » |
 | `backup/` | Export JSON, validation, import | `createBackup`, `parseBackup`, `restoreBackup`, `exportFile`, `replaceMessage`, `importFile`, `reminder`, `BackupReminder`, `BackupSection` |
 | `book3d/` | Livre en 3D et halo, sans moteur 3D | `faceTransform` (matrices, worklet), `BookFace`, `Front`, `Book3D`, `Inside`, `Halo`, `Edge`, `Ribbon`, `finish`, `FinishProvider` |
-| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `reloadCovers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues`, `rowHeight`, `StatusPicker`, `statusColumns` |
+| `books/` | Livres, ISBN, recherche Open Library et BnF, couvertures, photo | `books`, `isbn`, `scanHandler`, `openLibrary`, `bnf`, `bnfPages`, `lookup`, `covers`, `reloadCovers`, `coverFiles`, `photos`, `photoDraft`, `coverPhoto`, `search`, `bookValues`, `rowHeight`, `StatusPicker`, `statusRows` |
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
 | `home/` | Accueil : livres en cours, activité, feuilles | `activity`, `cardLabel`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList`, `HomeSheets`, `sheets` (`sheetToShow`) |
 | `import/` | Bibliothèque exportée de Babelio, Goodreads ou StoryGraph | `decode` (UTF-8 ou Windows-1252), `csv`, `values`, `sources` (colonnes de chaque app), `identity` (id sans ISBN), `library` (un livre par id), `readFile` (`readImportFile`), `importBooks` (`newBooks`, `importBooks`), `summary`, `steps`, `SourceSteps`, `ImportPreview` |

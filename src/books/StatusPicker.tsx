@@ -3,7 +3,7 @@ import { colors } from '../shared/theme';
 import { Muted } from '../shared/ui/Text';
 import { useTypeface } from '../shared/useTypeface';
 import type { Status } from './books';
-import { GAP, PADDING, statusColumns } from './statusColumns';
+import { GAP, PADDING, statusRows } from './statusRows';
 
 const STATUSES: { label: string; status: Status }[] = [
   { label: 'À lire', status: 'toRead' },
@@ -14,12 +14,13 @@ const STATUSES: { label: string; status: Status }[] = [
 
 type Props = { value: Status; onChange: (status: Status) => void };
 
-/** The state of the book: four segments, on as many rows as the longest label needs. */
+/** The state of the book: four segments, on one row, or more when a word would be cut. */
 export function StatusPicker({ value, onChange }: Props) {
   const { width, fontScale } = useWindowDimensions();
-  const columns = statusColumns(width, fontScale, useTypeface());
-  const rows = Array.from({ length: STATUSES.length / columns }, (_, row) =>
-    STATUSES.slice(row * columns, (row + 1) * columns),
+  const count = statusRows(width, fontScale, useTypeface());
+  const perRow = STATUSES.length / count;
+  const rows = Array.from({ length: count }, (_, row) =>
+    STATUSES.slice(row * perRow, (row + 1) * perRow),
   );
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="État" style={styles.frame}>
@@ -33,7 +34,7 @@ export function StatusPicker({ value, onChange }: Props) {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 onPress={() => onChange(status)}
-                style={styles.segment}
+                style={count === 1 ? styles.word : styles.equal}
               >
                 {/* The key makes a new view: Android draws a square when a background comes to one
                     already there. Not on the button, which would lose the focus of a screen reader. */}
@@ -60,7 +61,9 @@ const styles = StyleSheet.create({
     borderRadius: 26,
   },
   row: { flexDirection: 'row', gap: GAP },
-  segment: { flex: 1 },
+  // On one row each segment starts from the width of its word and shares what is left.
+  word: { flexGrow: 1, flexBasis: 'auto', minWidth: 44 },
+  equal: { flex: 1 },
   fill: {
     flexGrow: 1,
     minHeight: 44,
