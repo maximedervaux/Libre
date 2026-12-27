@@ -34,7 +34,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ## Fonctionnalités
 
 ### 1. Accueil
-- **Lecture en cours** : les livres en cours, en grand, avec le dernier repère (« Page 142 ») et ses quelques mots, un bouton « Lire » (« Reprendre » s'il y a un repère) qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
+- **Lecture en cours** : les livres en cours, en grand, avec la page où l'on en est (« Page 142 »), un bouton « Lire » (« Reprendre » s'il y a une page) qui lance le minuteur, et « Ajouter un temps ». Plusieurs livres se parcourent en carrousel, un par vue.
 - **Temps de lecture** : minutes de la semaine en très gros chiffre, et un petit graphique par jour, du lundi au dimanche. Sous le graphique, une ligne dit combien on a lu le jour choisi : « Aujourd’hui : 25 min ». Aujourd'hui est choisi d'office ; toucher un autre jour le choisit (« lundi 21 décembre : 40 min »), un jour sans lecture compris. Les jours à venir ne se touchent pas. Revenir sur l'accueil choisit de nouveau aujourd'hui.
 - **Activité récente** : les trois dernières actions (livre ajouté, temps de lecture ajouté, note écrite, livre terminé, livre classé). « Voir plus » montre les dix dernières, « Voir moins » revient à trois. Toucher une ligne ouvre le livre.
 
@@ -61,23 +61,24 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 ### 5. Fiche et temps de lecture
 - Le livre en 3D, que l'on fait tourner au doigt.
 - En haut à droite, deux icônes rondes : modifier et supprimer.
-- Changer l'état du livre : « À lire », « En cours », « Terminé », « Abandonné ».
-- **Abandonné** : un livre commencé et laissé là, sans jugement. Il garde ses lectures, ses notes et son repère, et son temps compte dans les totaux. Il n'est ni « en cours » sur l'accueil, ni compté comme terminé, ni classé. L'app ne demande rien et ne fête rien.
+- Changer l'état du livre : « À lire », « En cours », « Terminé », « Abandonné », en toutes lettres et sur une seule ligne (section 23).
+- **Abandonné** : un livre commencé et laissé là, sans jugement. Il garde ses lectures, ses notes et sa page, et son temps compte dans les totaux. Il n'est ni « en cours » sur l'accueil, ni compté comme terminé, ni classé. L'app ne demande rien et ne fête rien.
 - Une action principale, « Lire », et une secondaire, « Ajouter un temps ».
-  - Avec un repère, « Lire » devient une carte **« Reprendre »** : elle montre où l'on en est, et la toucher lance le minuteur. Pour un livre terminé, « Lire » reste, avec le repère en dessous.
+  - Avec une page enregistrée, « Lire » devient une carte **« Reprendre »** : elle montre la page, et la toucher lance le minuteur. Pour un livre terminé, « Lire » reste, et la page n'est pas montrée.
   - **« Lire »** lance le minuteur : pause, reprise, terminer, ou annuler sans rien enregistrer, après confirmation.
   - **« Ajouter un temps »** ouvre un panneau : une durée (15, 30, 45, 60 min ou libre), un jour (aujourd'hui, hier ou un autre jour passé), « Enregistrer ».
 - On dit « ajouter un temps », jamais « noter » : « note » est réservé aux notes écrites.
 - Le minuteur continue quand le téléphone est verrouillé ou l'app fermée : on le lance, on verrouille, on lit son livre papier. Il repose sur l'heure de départ enregistrée, pas sur une tâche de fond.
 - Un seul minuteur à la fois, visible depuis tous les onglets.
-- À la fin, l'app montre la durée, modifiable avant d'enregistrer, pour corriger un oubli. Elle propose aussi de noter où l'on s'est arrêté. La séance compte pour le jour où elle a commencé.
+- À la fin, l'app montre la durée, modifiable avant d'enregistrer, pour corriger un oubli. Elle demande aussi la page où l'on s'est arrêté, et propose d'ajouter une note ; les deux sont facultatifs (section 24). La séance compte pour le jour où elle a commencé.
 - Ajouter un temps à un livre « à lire » ou « abandonné » le passe « en cours ».
 - Le total et l'historique ; une entrée peut être supprimée.
 
-### 6. Notes et repère
-- Plusieurs notes par livre : ajouter, modifier, supprimer.
-- Une note contient quelques mots, une page, un chapitre, ou les trois. Au moins un des trois est rempli. Le chapitre est un texte libre (« 12 » ou « La plage »).
-- **Repère** : la dernière note ajoutée avec une page ou un chapitre indique où l'on en est. Elle s'affiche sur la fiche, dans « Reprendre » ou sous le minuteur, et sur l'accueil, pour reprendre facilement après une pause.
+### 6. Notes
+- Plusieurs notes par livre : ajouter, modifier, supprimer. Une note est un bonus : on peut suivre un livre sans jamais en écrire.
+- Une note contient quelques mots, obligatoires, et si l'on veut une page et un chapitre. Le chapitre est un texte libre (« 12 » ou « La plage »).
+- La page d'une note dit de quoi elle parle. Elle ne change pas la progression : on peut annoter la page 50 en étant à la 200.
+- Sur la fiche, sous les temps de lecture : les deux dernières notes, et « Tout voir » s'il y en a plus. Sans note, seulement un bouton « Ajouter une note ».
 
 ### 7. Classement
 - Seuls les livres terminés se classent. Pas d'étoiles.
@@ -94,10 +95,7 @@ Quatre onglets, dans une barre sombre arrondie avec des icônes ; l'onglet actif
 - **Bilan** : temps de lecture total, nombre de jours de lecture, livres terminés cette année et au total.
 - **Genres** : nombre de livres terminés par genre, le plus lu en premier.
 - **Succès** et **finitions** du livre 3D, en aperçu ; chacun ouvre son propre écran (section 11).
-- **Sauvegarde** : exporter et importer ses données.
-- **Affichage** : la case « Police adaptée à la dyslexie » (section 14).
-- « Revoir la présentation » rouvre l'écran d'accueil du premier lancement (section 10).
-- **Version** : tout en bas, en petit et en gris, la version installée : « Libre 1.4.0 ».
+- **Réglages** : une icône ronde en haut à droite ouvre leur écran (section 25). Le Profil ne montre que la vie de lecteur.
 
 ### 9. Sauvegarde
 - Exporter toutes les données dans un fichier JSON, avec un seul bouton, « Exporter mes données ». Sur iPhone, il ouvre la feuille de partage. Sur Android, l'app demande d'abord où mettre le fichier : dans un dossier du téléphone, ou dans une autre app.
@@ -120,7 +118,7 @@ Au premier lancement, cinq pages à faire glisser, avec « Passer » sur les qua
 
 Sur la page 5, plus petit : « Fait en France. Exportez vos données de temps en temps : c'est votre seule sauvegarde. » Puis les boutons « Scanner mon premier livre », « J'ai déjà une liste ailleurs » (section 17) et « Plus tard ».
 
-La présentation ne revient plus ensuite, sauf par « Revoir la présentation » dans le Profil.
+La présentation ne revient plus ensuite, sauf par « Revoir la présentation » dans les Réglages.
 
 ### 11. Succès et finitions
 Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pour tous les livres 3D : un ruban marque-page ou une couleur de tranche. Ils se calculent à partir des données, donc une sauvegarde importée les rend.
@@ -148,10 +146,10 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 
 ### 12. Progression du livre
 - **Nombre de pages** : une nouvelle info du livre, facultative. Au scan, l'app la reprend d'Open Library, ou de la BnF si Open Library ne la donne pas. Sans certitude, elle laisse vide. Elle reste modifiable, comme le titre (1 à 99 999).
-- **Où l'on en est** : la page de la dernière note qui en porte une. Une note qui n'a qu'un chapitre ne fait pas avancer la progression, même si elle sert de repère.
-- **Affichage** : sur la fiche, sous le repère, et sur l'accueil, pour les livres en cours. Une fine barre et un texte, au choix « Page 142 sur 380 » ou « 37 % ». Le pourcentage est arrondi à l'unité inférieure et ne dépasse pas 100 % (une page au-delà du total compte comme la dernière).
+- **Où l'on en est** : la page enregistrée sur le livre (section 24).
+- **Affichage** : sur la fiche et sur l'accueil, pour les livres en cours. Une fine barre et un texte, au choix « Page 142 sur 380 » ou « 37 % ». Le pourcentage est arrondi à l'unité inférieure et ne dépasse pas 100 % (une page au-delà du total compte comme la dernière).
 - **Pages ou pourcentage** : un appui long sur la progression passe d'un affichage à l'autre. Le choix vaut pour tous les livres, reste sur le téléphone et n'est pas dans la sauvegarde. Par défaut : les pages.
-- Sans nombre de pages, ou sans note avec une page : pas de barre, le repère seul, comme aujourd'hui.
+- Sans nombre de pages : pas de barre, « Page 142 » seul.
 - Le nombre de pages est dans la sauvegarde. Une sauvegarde de la v1 s'importe toujours : ses livres n'ont pas de nombre de pages.
 - Lecteur d'écran : « Page 142 sur 380, 37 % », et l'action « Afficher en pourcentage » (ou « en pages ») à la place de l'appui long.
 
@@ -171,7 +169,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 « Reprendre » (section 5), l'activité courte (section 1), l'export en un seul bouton (section 9) et l'écran de séance (section 13) sont décrits plus haut.
 
 ### 14. Police adaptée à la dyslexie
-- **Dans le Profil**, une case à cocher, « Police adaptée à la dyslexie », passe toute l'app dans une police plus lisible, comme sur une liseuse : tout de suite, sans redémarrer, et dès le premier écran aux lancements suivants. Par défaut : la police habituelle.
+- **Dans les Réglages**, une case à cocher, « Police adaptée à la dyslexie », passe toute l'app dans une police plus lisible, comme sur une liseuse : tout de suite, sans redémarrer, et dès le premier écran aux lancements suivants. Par défaut : la police habituelle.
 - **La police** est OpenDyslexic (licence libre SIL OFL), livrée avec l'app : aucun téléchargement. Ses lettres gardent la hauteur habituelle ; plus larges et plus espacées, elles demandent plus de place, et les écrans s'y adaptent sans couper de mot.
 - Restent dans la police du téléphone : ce que le système affiche lui-même (alertes, calendrier, notification du minuteur).
 - Si la police ne se charge pas, l'app marche avec la police habituelle.
@@ -193,8 +191,8 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 
 ### 17. Importer depuis une autre app
 - **Babelio, Goodreads et StoryGraph**, à partir du fichier CSV que chacun laisse exporter. L'app reconnaît la source toute seule ; un autre fichier est refusé sans rien changer. Une sauvegarde Libre choisie ici est reconnue, et l'app renvoie vers « Importer une sauvegarde ».
-- **Deux entrées** : à la dernière page de la présentation, « J'ai déjà une liste ailleurs » ; dans le Profil, sous les données, « Importer depuis une autre app ».
-- **Le parcours**, sur un écran : choisir son app, lire en quelques étapes comment obtenir le fichier, « Choisir le fichier », vérifier l'aperçu, ajouter. Qui n'a pas encore son fichier peut revenir plus tard par le Profil, et l'écran le dit.
+- **Deux entrées** : à la dernière page de la présentation, « J'ai déjà une liste ailleurs » ; dans les Réglages, sous les données, « Importer depuis une autre app ».
+- **Le parcours**, sur un écran : choisir son app, lire en quelques étapes comment obtenir le fichier, « Choisir le fichier », vérifier l'aperçu, ajouter. Qui n'a pas encore son fichier peut revenir plus tard par les Réglages, et l'écran le dit.
 - **L'aperçu**, avant toute écriture : combien de livres terminés, en cours, à lire et abandonnés, combien sont déjà là, combien n'ont pas de date de fin, combien de lignes sont illisibles. Il dit aussi ce qui n'est pas repris (les étoiles : dans Libre, on classe), et ce qui sort du téléphone (les ISBN, pour les couvertures).
 - **L'import ajoute, il ne remplace jamais** : un livre déjà présent ne change pas. Importer deux fois le même fichier ne crée pas de doublon, même sans ISBN. Tout est ajouté, ou rien en cas d'erreur.
 - **Repris** : titre, auteur, ISBN, état, date d'ajout, date de fin, et selon la source le nombre de pages, la critique et les notes privées (elles deviennent des notes) et le genre s'il est certain. Un livre abandonné arrive « abandonné » ; un livre en pause, « en cours ». Aucun temps de lecture n'est inventé.
@@ -220,7 +218,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 ### 20. Rappel de sauvegarde
 - **Pourquoi** : l'export est la seule sauvegarde. Un téléphone perdu ne doit pas emporter des mois de lectures parce que rien ne l'a rappelé.
 - **Quand** : une carte sur l'accueil, dès que la bibliothèque compte au moins 20 éléments (livres, temps de lecture et notes) de plus qu'à la dernière sauvegarde, ou 20 en tout si l'app n'en connaît aucune. Jamais une notification, jamais une feuille qui s'impose.
-- **La carte**, sous « Cette semaine » : « Vos lectures n’existent que sur ce téléphone. », puis « Dernière sauvegarde : 3 mars 2026. » si l'app en connaît une. Deux boutons : « Sauvegarder », qui ouvre le Profil, et « Plus tard », qui la cache trente jours.
+- **La carte**, sous « Cette semaine » : « Vos lectures n’existent que sur ce téléphone. », puis « Dernière sauvegarde : 3 mars 2026. » si l'app en connaît une. Deux boutons : « Sauvegarder », qui ouvre les Réglages, et « Plus tard », qui la cache trente jours.
 - **Compte comme sauvegarde** : un fichier enregistré sur le téléphone, une feuille de partage refermée (l'app ne peut pas savoir si l'envoi a abouti), une sauvegarde Libre importée.
 - Ces repères restent sur le téléphone et ne sont pas dans la sauvegarde.
 
@@ -234,9 +232,30 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 
 ### 22. Signaler un problème (en attente)
 - **Pas dans la 1.4.0** : reporté par Maxime le 27/12/2026, en attendant le choix de l'adresse e-mail.
-- **Tout en bas du Profil, et sur l'écran d'erreur** : « Signaler un problème ». Le bouton ouvre l'app d'e-mail du téléphone avec un message prêt, que l'on relit, complète et envoie soi-même. Libre n'envoie rien.
+- **Dans les Réglages, et sur l'écran d'erreur** : « Signaler un problème ». Le bouton ouvre l'app d'e-mail du téléphone avec un message prêt, que l'on relit, complète et envoie soi-même. Libre n'envoie rien.
 - **Le message** contient la version de Libre, le système et sa version et, depuis l'écran d'erreur, le texte de l'erreur. Rien sur les livres ni les lectures.
 - Si aucune app d'e-mail ne s'ouvre, l'app affiche l'adresse.
+
+## Version 1.5
+
+### 23. L'état du livre sur une ligne
+- Les quatre états restent en toutes lettres : « PAL » et « DNF » ne parlent qu'aux lecteurs assidus. Chaque case prend la largeur de son mot, au lieu d'un quart de la ligne.
+- Une seule ligne sur un téléphone de 360 points ou plus avec la police habituelle. Deux lignes, puis quatre, seulement quand un mot serait coupé : écran plus étroit, police agrandie ou adaptée à la dyslexie.
+
+### 24. La page où l'on en est
+- **Sur le livre, pas dans une note.** Une seule page par livre, de 1 à 99 999. Une page au-delà du total compte comme la dernière.
+- **La changer** : sur la fiche, toucher la progression (« Page 142 sur 380 ») ouvre un panneau « Où en êtes-vous ? » avec un seul champ, « Page », et « Enregistrer ». Un champ vide efface la page. Sans page, un livre en cours montre « Indiquer ma page ». Un livre terminé ne montre ni l'un ni l'autre.
+- **En fin de séance** : le même champ, facultatif, avec « Vous étiez page 142. » s'il y en a une. Vide, la page ne change pas. « Ajouter une note » déplie un champ « Quelques mots » ; la note prend la page saisie.
+- Changer de page n'apparaît pas dans l'activité récente, mais fait passer le livre en premier sur l'accueil.
+- **Mise à jour depuis la 1.4** : chaque livre reprend la page de sa dernière note qui en porte une. Les notes sans texte sont ensuite supprimées, y compris celles qui n'ont qu'un chapitre. Les notes écrites ne changent pas.
+- **Sauvegarde** : la page est dans le fichier. Une sauvegarde plus ancienne s'importe toujours, avec la même reprise. Une version plus ancienne de Libre refuse le nouveau fichier et le dit.
+
+### 25. Profil et Réglages
+- **Profil**, dans l'ordre : douze mois ; temps total et livres terminés, côte à côte (l'un sous l'autre si la place manque) ; genres ; succès ; finitions. « Tout voir » et « Personnaliser » sont sur la ligne du titre de leur section, plus en grands boutons.
+- **Réglages**, un écran de lignes simples :
+  - **Affichage** : « Police adaptée à la dyslexie ».
+  - **Mes données** : « Exporter mes données » (« Livres, temps, notes et photos de couverture. »), « Importer une sauvegarde » (« Remplace vos données actuelles. »), « Importer depuis une autre app » (« Babelio, Goodreads ou StoryGraph. »).
+  - **À propos** : « Revoir la présentation », puis en petit et en gris la version installée : « Libre 1.5.0 ».
 
 ## Charte graphique
 
