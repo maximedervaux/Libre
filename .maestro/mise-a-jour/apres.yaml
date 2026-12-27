@@ -6,12 +6,12 @@ name: Mise à jour, tout est encore là
 # same version again has nothing to tell, and a later one will need its own condition here.
 - runFlow:
     when:
-      true: ${ANCIENNE == "1.2.0"}
+      true: ${ANCIENNE == "1.3.0"}
     commands:
       - extendedWaitUntil:
           visible: Nouveautés
           timeout: 60000
-      - assertVisible: .*StoryGraph.*
+      - assertVisible: .*photos de couverture.*
       - assertNotVisible: Succès débloqué
       - waitForAnimationToEnd
       - takeScreenshot: nouveautes

@@ -225,7 +225,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 
 ### 21. Photos dans la sauvegarde
 - Le fichier exporté contient les couvertures prises en photo. Il reste un seul fichier JSON.
-- **Limite** : 40 Mo de photos, les plus récentes d'abord. Les photos en trop ou illisibles sont laissées de côté, et l'app le dit après l'export : « 12 photos ne sont pas dans la sauvegarde. » (« 1 photo n’est pas dans la sauvegarde. »)
+- **Limite** : 40 Mo de photos dans le fichier (environ 30 Mo d'images), les plus récentes d'abord. Les photos en trop ou illisibles sont laissées de côté, et l'app le dit après l'export : « 12 photos ne sont pas dans la sauvegarde. » (« 1 photo n’est pas dans la sauvegarde. »)
 - À l'import, la photo du fichier devient la couverture du livre, à la place de celle du téléphone. Un livre sans photo dans le fichier garde la couverture que le téléphone a pour lui.
 - Si des photos ne peuvent pas être écrites, le reste est importé et l'app le dit : « 2 photos n’ont pas pu être reprises. » (« 1 photo n’a pas pu être reprise. »)
 - Les anciennes sauvegardes s'importent toujours. Une version plus ancienne de Libre refuse ce fichier et le dit.

@@ -1,6 +1,6 @@
 # Libre : documentation technique
 
-Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est sur la branche `adoption` (v1, présentation, succès, finitions du livre 3D).
+Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est à la version 1.4.0 (sauvegarde avec photos, rappel de sauvegarde).
 
 ## L'app
 
