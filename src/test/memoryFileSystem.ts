@@ -47,8 +47,14 @@ export class File {
   delete() {
     if (!disk.delete(this.uri)) throw new Error('missing');
   }
-  write(text: string) {
+  write(text: string, _options?: { encoding?: 'utf8' | 'base64' }) {
+    // The stand-in keeps the text as given: a base64 write reads back unchanged with `base64()`.
     disk.set(this.uri, text);
+  }
+  async base64() {
+    const content = disk.get(this.uri);
+    if (content === undefined) throw new Error('missing');
+    return content;
   }
   async move(destination: File, _options?: { overwrite?: boolean }) {
     const content = disk.get(this.uri);

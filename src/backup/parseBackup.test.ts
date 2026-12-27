@@ -3,12 +3,12 @@ import { parseBackup } from './parseBackup';
 const iso = '2026-12-17T10:00:00.000Z';
 const book = {
   id: '9782070360024', title: 'T', author: '', genre: 'Roman', status: 'finished', addedAt: iso,
-  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, pages: 380, readings: [], notes: [],
+  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, pages: 380, photo: null, readings: [], notes: [],
 };
 const other = { ...book, id: 'local-mja1b2c3-x4y5z6' };
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 3, exportedAt: iso, books });
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 4, exportedAt: iso, books });
 const without = (key: string) => Object.fromEntries(Object.entries(book).filter(([k]) => k !== key));
 
 test.each([
@@ -65,7 +65,7 @@ const v1 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, e
 test('une sauvegarde de la v1 s’importe, sans nombre de pages', () => {
   const old = without('pages');
   const { version, books } = parseBackup(v1({ ...old, readings: [reading], notes: [note] }));
-  expect(version).toBe(3);
+  expect(version).toBe(4);
   expect(books).toEqual([{ ...book, pages: null, readings: [reading], notes: [note] }]);
 });
 test('une sauvegarde de la v1 reste validée', () => {
@@ -74,7 +74,7 @@ test('une sauvegarde de la v1 reste validée', () => {
 const v2 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
 test('une sauvegarde de la v2 s’importe, avec son nombre de pages', () => {
   const { version, books } = parseBackup(v2(book, { ...other, status: 'reading', finishedAt: null }));
-  expect(version).toBe(3);
+  expect(version).toBe(4);
   expect(books).toEqual([book, { ...other, status: 'reading', finishedAt: null }]);
 });
 test.each([
@@ -88,9 +88,31 @@ test.each([
 ])('%s : l’état abandonné n’existait pas, il reste refusé', (_name, text) => {
   expect(() => parseBackup(text)).toThrow('pas une sauvegarde Libre valide.');
 });
-test.each([4, 40])('refuse la version %i, plus récente', (version) => {
+test.each([5, 40])('refuse la version %i, plus récente', (version) => {
   expect(() => parseBackup(JSON.stringify({ app: 'libre', version, exportedAt: iso, books: [] }))).toThrow(
     'Cette sauvegarde vient d’une version plus récente de Libre.');
+});
+
+const v3 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 3, exportedAt: iso, books });
+test('une sauvegarde de la v3 s’importe, sans photo, au format 4', () => {
+  const { version, books } = parseBackup(v3({ ...without('photo'), photo: '/9j/AAAA' }));
+  expect(version).toBe(4);
+  expect(books).toEqual([book]);
+});
+test('une photo en v4 est gardée, ou null', () => {
+  const photo = `/9j/${'A'.repeat(100)}==`.slice(0, 104);
+  expect(parseBackup(file({ ...book, photo })).books[0]?.photo).toBe(photo);
+  expect(parseBackup(file(book)).books[0]?.photo).toBeNull();
+});
+const bigPhoto = `/9j/${'A'.repeat(4_000_000)}`;
+test.each([
+  ['svg', '<svg>'], ['vide', ''], ['nombre', 42], ['PNG', 'iVBORw0KGgoAAAA='], ['préfixe data:', 'data:image/jpeg;base64,/9j/AAAA'],
+  ['longueur fausse', '/9j/AAA'], ['gros et abîmé', `${bigPhoto}!`],
+])('refuse une photo : %s', (_name, photo) => {
+  expect(() => parseBackup(file(book, { ...other, photo }))).toThrow('Ce fichier n’est pas une sauvegarde Libre valide.');
+});
+test('accepte une photo de plusieurs Mo', () => {
+  expect(parseBackup(file({ ...book, photo: bigPhoto })).books[0]?.photo).toBe(bigPhoto);
 });
 
 test('ignore les champs inconnus', () => {

@@ -3,11 +3,12 @@ import { isPageCount } from '../books/bookValues';
 import { noteProblem } from '../notes/notes';
 import { isValidDate, parseMinutes } from '../shared/dates';
 import { isRecord } from '../shared/guards';
+import { isPhotoData } from './backupPhotos';
 import type { Backup } from './createBackup';
 
 type BackupBook = Backup['books'][number];
 
-const VERSION = 3;
+const VERSION = 4;
 
 function check(valid: boolean): asserts valid {
   if (!valid) throw new Error('Ce fichier n’est pas une sauvegarde Libre valide.');
@@ -57,10 +58,16 @@ function parsePages(value: unknown, version: number): number | null {
   return value;
 }
 
+/** The v4 added it: older files have no photo. */
+function parsePhoto(value: unknown, version: number): string | null {
+  if (version < 4 || value === null) return null;
+  check(typeof value === 'string' && isPhotoData(value));
+  return value;
+}
+
 function parseList<T>(value: unknown, parse: (item: unknown) => T): T[] {
   check(Array.isArray(value));
-  const items: unknown[] = value;
-  return items.map((item) => parse(item));
+  return value.map((item: unknown) => parse(item));
 }
 
 function checkUnique(values: string[]): void {
@@ -102,6 +109,7 @@ function parseBook(value: unknown, version: number): BackupBook {
     genreRank: parseRank(value.genreRank),
     rankedAt: parseOptionalTime(value.rankedAt),
     pages: parsePages(value.pages, version),
+    photo: parsePhoto(value.photo, version),
     readings: parseList(value.readings, parseReading),
     notes: parseList(value.notes, parseNote),
   };
@@ -130,7 +138,7 @@ export function parseBackup(text: string): Backup {
   if (version > VERSION) {
     throw new Error('Cette sauvegarde vient d’une version plus récente de Libre.');
   }
-  check(version === 1 || version === 2 || version === VERSION);
+  check(version === 1 || version === 2 || version === 3 || version === VERSION);
   const exportedAt = parseTime(file.exportedAt);
   const books = parseList(file.books, (book) => parseBook(book, version));
   checkUnique(books.map((book) => book.id));
