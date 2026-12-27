@@ -24,7 +24,7 @@ const ARCHIVE: FileProblem = {
 };
 const BACKUP: FileProblem = {
   problem: 'C’est une sauvegarde Libre.',
-  advice: 'Pour la reprendre, allez dans le Profil, « Importer une sauvegarde ».',
+  advice: 'Pour la reprendre, allez dans les Réglages, « Importer une sauvegarde ».',
 };
 const EMPTY: FileProblem = {
   problem: 'Ce fichier ne contient aucun livre.',

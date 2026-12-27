@@ -1,30 +1,26 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AchievementPreview } from '../../achievements/AchievementPreview';
 import { computeUnlocked } from '../../achievements/compute';
-import { BackupSection } from '../../backup/BackupSection';
 import { useFinish } from '../../book3d/FinishProvider';
 import { listBooks } from '../../books/books';
 import { listCurrentBooks } from '../../home/activity';
 import { FinishPreview } from '../../profile/FinishPreview';
 import { GenreCounts } from '../../profile/GenreCounts';
+import { TotalCards } from '../../profile/TotalCards';
 import { countByGenre, readingTotals } from '../../profile/totals';
 import { finishedCounts, minutesByDate, yearStart } from '../../readings/stats';
 import { YearGrid } from '../../readings/YearGrid';
-import { APP } from '../../shared/appVersion';
-import { formatMinutes, toLocalDate } from '../../shared/dates';
+import { toLocalDate } from '../../shared/dates';
 import type { Db } from '../../shared/db';
-import { colors } from '../../shared/theme';
-import { Button } from '../../shared/ui/Button';
-import { Card } from '../../shared/ui/Card';
-import { Checkbox } from '../../shared/ui/Checkbox';
+import { space } from '../../shared/theme';
+import { IconButton } from '../../shared/ui/IconButton';
 import { Screen } from '../../shared/ui/Screen';
 import { Section } from '../../shared/ui/Section';
-import { Body, Hero, Label, Muted, Title } from '../../shared/ui/Text';
+import { SectionLink } from '../../shared/ui/SectionLink';
+import { Title } from '../../shared/ui/Text';
 import { useQuery } from '../../shared/useQuery';
 import { useReloadOnReturn } from '../../shared/useReloadOnReturn';
-import { useTypefaceChoice } from '../../shared/useTypeface';
 
 async function loadProfile(db: Db) {
   const now = new Date();
@@ -48,66 +44,66 @@ export default function Profile() {
   const { data, reload } = useQuery(loadProfile);
   useReloadOnReturn(reload);
   const { reload: reloadFinish } = useFinish();
-  const { dyslexic, toggle: toggleFont } = useTypefaceChoice();
   // Achievements may have been won or lost elsewhere: the book of the preview follows.
   useFocusEffect(reloadFinish);
-  // After an import, a finish no longer unlocked goes back to the default.
-  const imported = useCallback(() => {
-    reload();
-    reloadFinish();
-  }, [reload, reloadFinish]);
   return (
     <Screen scroll>
-      <Title numberOfLines={1} adjustsFontSizeToFit>Profil</Title>
+      <View style={styles.heading}>
+        <Title numberOfLines={1} adjustsFontSizeToFit>Profil</Title>
+        <IconButton
+          icon="settings"
+          label="Réglages"
+          tone="outlined"
+          onPress={() => router.navigate('/reglages')}
+        />
+      </View>
       {data && (
         <>
           <Section title="Douze mois">
             <YearGrid minutes={data.minutes} today={data.today} />
           </Section>
-          <Card tone="sunset">
-            {/* Muted is too pale on a colour: the label is ink, like the rest. */}
-            <Label accessibilityRole="header" style={styles.label}>En tout</Label>
-            <Hero numberOfLines={1} adjustsFontSizeToFit>{formatMinutes(data.totals.minutes)}</Hero>
-            <Body>{`${data.totals.days} ${data.totals.days > 1 ? 'jours' : 'jour'} de lecture`}</Body>
-          </Card>
-          <Card>
-            <Label accessibilityRole="header" style={styles.label}>Livres terminés</Label>
-            <Title>{data.finished.year} cette année</Title>
-            <Body>{data.finished.total} au total</Body>
-          </Card>
+          <TotalCards totals={data.totals} finished={data.finished} />
           {data.genres.length > 0 && (
             <Section title="Genres">
               <GenreCounts counts={data.genres} />
             </Section>
           )}
-          <Section title="Succès">
+          <Section
+            title="Succès"
+            action={
+              <SectionLink
+                label="Tout voir"
+                accessibilityLabel="Tout voir, succès"
+                onPress={() => router.navigate('/succes')}
+              />
+            }
+          >
             <AchievementPreview unlocked={data.unlocked} />
-            <Button label="Tout voir" onPress={() => router.navigate('/succes')} />
           </Section>
-          <Section title="Finitions">
+          <Section
+            title="Finitions"
+            action={
+              <SectionLink
+                label="Personnaliser"
+                accessibilityLabel="Personnaliser les finitions"
+                onPress={() => router.navigate('/finitions')}
+              />
+            }
+          >
             <FinishPreview book={data.preview} height={120} />
-            <Button label="Personnaliser" onPress={() => router.navigate('/finitions')} />
           </Section>
-          <Section title="Affichage">
-            <Checkbox
-              label="Police adaptée à la dyslexie"
-              hint="Des lettres plus marquées et plus espacées, dans toute l’app."
-              checked={dyslexic}
-              onPress={toggleFont}
-            />
-          </Section>
-          <Section title="Mes données">
-            <BackupSection onImported={imported} />
-          </Section>
-          <Button label="Revoir la présentation" onPress={() => router.push('/bienvenue')} />
         </>
       )}
-      {APP.version !== null && <Muted style={styles.version}>{`Libre ${APP.version}`}</Muted>}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { color: colors.ink },
-  version: { textAlign: 'center' },
+  heading: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.s,
+  },
 });

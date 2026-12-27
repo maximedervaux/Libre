@@ -12,7 +12,7 @@ export function BackupReminder({ last, onLater }: { last: string | null; onLater
     <Card style={styles.card}>
       <Body>Vos lectures n’existent que sur ce téléphone.</Body>
       {last && <Muted>Dernière sauvegarde : {formatDate(last)}.</Muted>}
-      <Button label="Sauvegarder" tone="filled" onPress={() => router.navigate('/profil')} />
+      <Button label="Sauvegarder" tone="filled" onPress={() => router.navigate('/reglages')} />
       <Button label="Plus tard" onPress={onLater} />
     </Card>
   );

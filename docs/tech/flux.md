@@ -119,9 +119,10 @@ Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `app/notes.tsx`, `app
 | Écran | Chargement | Contenu |
 |---|---|---|
 | Accueil `(tabs)/index.tsx` | `loadHome` : `hasBooks`, `listCurrentBooks`, `minutesByDate(mondayOf(today))`, `listActivity`, `backupReminder` | bibliothèque vide : « Il n'y a rien ici. C'est voulu. » + « Ajouter un livre » ; sinon carrousel des livres en cours (`CurrentBooks`), carte « Cette semaine » (`WeekChart`, lundi → dimanche ; toucher un jour passé affiche ses minutes, et aujourd'hui revient quand on quitte l'écran ou que le jour change, par `key={today}`), `BackupReminder` sous « Cette semaine » si `backupReminder` rend quelque chose (voir 8), « Activité » (3 dernières actions, 10 avec « Voir plus ») |
-| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), « En tout » (minutes, jours), « Livres terminés » (année locale, total), « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11), « Affichage » (police, voir 13), « Mes données » (`BackupSection`) |
+| Profil `(tabs)/profil.tsx` | `loadProfile` : `listBooks`, `minutesByDate(yearStart(today))`, `readingTotals`, `computeUnlocked`, `listCurrentBooks` | « Douze mois » (`YearGrid`, 53 semaines), `TotalCards` : « En tout » (minutes, jours) et « Livres terminés » (année locale, total) côte à côte ou l'une sous l'autre, « Genres » (`countByGenre`, sans genre en dernier), « Succès » (aperçu, voir 10), « Finitions » (aperçu, voir 11). L'icône à droite du titre ouvre les Réglages |
+| Réglages `reglages.tsx` | – | « Affichage » (police, voir 13), « Mes données » (`BackupSection`, voir 8), « À propos » (« Revoir la présentation », version installée) |
 
-- Les deux écrans relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
+- L'Accueil et le Profil relisent au focus (`useQuery`) et au retour au premier plan (`useReloadOnReturn`) : le jour a pu changer.
 - `listCurrentBooks` : livres « en cours », le dernier lu, annoté ou changé de page (`pageAt`) d'abord, avec leur progression.
 - `listActivity` : union SQL de ajouté, note, lecture, terminé, classé, triée par instant, puis par étape, `LIMIT 10`.
 - Niveaux de la vue annuelle (`levelOf`) : 0, 1–14, 15–29, 30–59, 60 min et plus.
@@ -138,19 +139,19 @@ Export (« Exporter mes données ») :
 Rappel de sauvegarde ([reminder.ts](../../src/backup/reminder.ts), [BackupReminder.tsx](../../src/backup/BackupReminder.tsx)) :
 1. `BackupSection` appelle `markBackedUp` (réglage `lastBackup`) après `shareAsync` (même refermée), après `saveToFolder` s'il rend `true` (un choix de dossier annulé ne compte pas) et après `restoreBackup`. Un échec est avalé : la sauvegarde a réussi.
 2. `backupReminder(db, now)`, lu par `loadHome` : `null` si `snoozeReminder` date de moins de 30 jours (une date future ne cache rien), ou si livres + lectures + notes ont gagné moins de 20 depuis `lastBackup` (20 en tout si absent ou illisible ; une bibliothèque réduite ne déclenche rien). Sinon `{ last }`, jour local de la dernière sauvegarde.
-3. « Sauvegarder » : `router.navigate('/profil')`. « Plus tard » : `snoozeReminder` puis `reload`, dans `useOnce(true)`.
+3. « Sauvegarder » : `router.navigate('/reglages')`. « Plus tard » : `snoozeReminder` puis `reload`, dans `useOnce(true)`.
 
 Import (« Importer une sauvegarde ») :
 1. Refusé si un minuteur tourne (« Terminez d'abord la lecture en cours. »), vérifié avant le choix du fichier et juste avant d'écrire.
 2. `pickBackup` (`File.pickFileAsync`, `readText`, `parseBackup`) ([importFile.ts](../../src/backup/importFile.ts), avec `confirmReplacement`) : un fichier de plus de 60 Mo (jamais lu) ou dont la lecture échoue donne « Ce fichier n’a pas pu être lu. », jamais « invalide » ; un fichier lu qui n'est pas une sauvegarde donne le message de `parseBackup`.
 3. `parseBackup` reconstruit chaque objet champ par champ et lève un message pour l'utilisateur : `app`, `version` (1 à 5 ; plus récente : message dédié), nombre de pages (`null` en v1), instants ISO exacts, état, rangs entiers > 0, jours valides, minutes 1–1440, notes avec un texte (une page ou un chapitre suffit jusqu'à la v4), page en cours (reprise des notes jusqu'à la v4), `isBookId`, titre non vide, `finishedAt` seulement si terminé, et obligatoire alors en v1 et v2, pas de rang hors « terminé », pas de `genreRank` sans genre, ids et rangs uniques.
-4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`.
-5. Pendant le remplacement : `useLeaveGuard(false, replacing)` bloque le retour, `useTabLock` bloque les onglets.
+4. Confirmation « Remplacer toutes vos données ? » avec `replaceMessage(actuel, fichier)`. Rien n'est demandé si l'écran a été quitté pendant la lecture du fichier (`navigation.isFocused()`) : plus rien ne bloquerait le retour.
+5. Pendant le remplacement : `useLeaveGuard(false, replacing)` (`reglages.tsx`, prévenu par `onReplacing`) bloque la flèche, le geste et le bouton Android ; « Revoir la présentation » est désactivé, comme les lignes de `BackupSection`. Les onglets sont sous l'écran : hors d'atteinte.
 6. `holdCovers(db)` : arrête la boucle de couvertures en cours et pose `coversAfter` à `''`. Si l'app est tuée avant l'étape 10, le lancement suivant relie quand même photos et couvertures (`resumeCovers`).
 7. `restoreBackup` : une transaction ; `DELETE FROM books` (la cascade vide le reste), puis trois `INSERT … SELECT … FROM json_each(?)`. Tout ou rien. `cover` reste NULL. Les photos ne sont pas envoyées à SQLite.
-8. `writePhotos(backup, new Date())`, onglets encore verrouillés : chaque photo du fichier est écrite dans `cache/imported/`, puis déplacée dans `document/photos/`. Un échec ne défait pas l'import : « Sauvegarde importée. » prend `notRestored(n)` en second texte.
-9. `markAllCelebrated` (voir la section 10), puis `markBackedUp`, onglets encore verrouillés ; un échec de l'un ou de l'autre est ignoré.
-10. Onglets libérés : `onImported` (relit le Profil), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
+8. `writePhotos(backup, new Date())`, retour encore bloqué : chaque photo du fichier est écrite dans `cache/imported/`, puis déplacée dans `document/photos/`. Un échec ne défait pas l'import : « Sauvegarde importée. » prend `notRestored(n)` en second texte.
+9. `markAllCelebrated` (voir la section 10), puis `markBackedUp`, retour encore bloqué ; un échec de l'un ou de l'autre est ignoré.
+10. Retour permis : `onImported` (relit la finition ; l'Accueil et le Profil relisent leurs données au focus), `reloadCovers` lancé sans attendre, `reloadTimer`, « Sauvegarde importée. ».
 
 `reloadCovers(db)` ne rejette jamais :
 1. `restorePhotos` : dans `document/photos/`, garde la photo la plus récente par id (celle du fichier, que `writePhotos` a déjà laissée seule pour son livre), efface les plus anciennes ; relie celles des livres du fichier ; laisse celles des autres livres pour un import futur.
@@ -167,7 +168,7 @@ Import (« Importer une sauvegarde ») :
 | 2 | `/bienvenue` : cinq pages plein écran en défilement horizontal paginé (`pages.ts`), une démo par page, le livre 3D pages 1 et 4 seulement (voir « La présentation » dans [ui.md](ui.md)). « Passer » (pages 1 à 4) saute à la dernière page, il ne ferme pas. | `onboarding/*`, `app/bienvenue.tsx` |
 | 3 | « Scanner mon premier livre », « J’ai déjà une liste ailleurs » et « Plus tard » : `completeOnboarding` (réglage `onboarded`, et la première fois `newsSeen` : voir 12), puis `dismissTo('/')`, puis `push('/scan')` ou `push('/importer')` pour les deux premiers. Un `useRef` empêche le double appui ; il reste pris après une réussite. | `app/bienvenue.tsx` |
 | 4 | Échec de l'écriture : verrou levé, alerte « La présentation n'a pas pu se fermer. », le réglage n'est pas posé. | idem |
-| 5 | Le Profil : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène au Profil. | `app/(tabs)/profil.tsx` |
+| 5 | Les Réglages : « Revoir la présentation » = `push('/bienvenue')`. Le retour ramène aux Réglages. | `app/reglages.tsx` |
 
 Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin du glissement). Une page sortie de l'écran revient à zéro : elle rejoue au retour. Le ruban rouge et la tranche dorée de la page 4 sont passés à `Book3D` par la propriété `finish` : la présentation ne lit ni n'écrit la finition choisie.
 
@@ -176,8 +177,8 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 1. L'Accueil lit `newlyUnlocked(db, now)` dans `loadHome` : `computeUnlocked` moins `celebrated`, dans l'ordre du catalogue.
 2. `AchievementSheet` s'ouvre seulement si l'Accueil a le focus (`useIsFocused`), que les données sont lues et qu'aucune feuille de nouveautés n'est là (`HomeSheets`, voir 12). Plusieurs succès d'un coup : une seule feuille. Elle n'apparaît donc jamais sur la présentation, un scan ou la fiche.
 3. « Plus tard » et le retour Android : `markCelebrated(db, ids)` (union avec l'existant, ordre du catalogue ; un succès perdu puis regagné n'est pas montré deux fois). « Essayer » : `choose` la récompense du premier succès (voir 11), puis célèbre. Un échec d'écriture donne une alerte et la feuille reviendra.
-4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` après `restoreBackup` et `writePhotos`, onglets encore verrouillés. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
-5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue, verrouillé, avec sa condition, seulement si rien n'est débloqué. « Tout voir » ouvre `/succes`.
+4. Après un import (`BackupSection`) : `markAllCelebrated(db, now)` après `restoreBackup` et `writePhotos`, retour encore bloqué. Ce que la sauvegarde a déjà atteint n'est pas célébré ; ce qui suit l'est. Un échec est ignoré (au pire une feuille en trop).
+5. Profil : `AchievementPreview` montre « N sur 9 », une barre, puis ce que rend `previewAchievements(unlocked)` : `shown`, les trois derniers débloqués dans l'ordre du catalogue (et non du plus récent : aucune date de déblocage n'est stockée), ou `next`, le premier du catalogue, verrouillé, avec sa condition, seulement si rien n'est débloqué. « Tout voir », sur la ligne du titre, ouvre `/succes`.
    `/succes` : `AchievementList`, les neuf succès ; débloqué, carte de couleur avec sa phrase, sa récompense et une coche ; verrouillé, simple contour, sa condition en gris et un cadenas. Chacun est un `AchievementItem` (rendu : [ui.md](ui.md) ; libellés lecteur d'écran « débloqué » / « verrouillé »). Les deux écrans relisent `computeUnlocked` au focus (`useQuery`).
 6. Une base remplie avec `celebrated` vide (mise à jour d'une installation existante) donne une seule feuille « 9 succès débloqués ».
 
@@ -186,10 +187,10 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 État : `finishEdge` et `finishRibbon` dans `settings`, + `unlocked`. Le contexte `FinishProvider` ([FinishProvider.tsx](../../src/book3d/FinishProvider.tsx)) enveloppe le `Stack` : une lecture pour tous les livres, jamais une par livre.
 
 - Lecture (`createActions.read`) : `computeUnlocked` puis `chosenFinish`. Seule la dernière lecture est livrée (compteur `latest`), sinon une ancienne annulerait un choix qui vient d'être fait. Une erreur est avalée : les livres gardent leur finition.
-- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil, du Profil et de `/finitions` (`useFocusEffect`), après un import (Profil) et après un choix (`choose`).
+- Elle se relance : au montage, au retour au premier plan (`useReloadOnReturn`), au focus de l'Accueil, du Profil et de `/finitions` (`useFocusEffect`), après un import (Réglages) et après un choix (`choose`).
 - **Repli** : `chosenFinish` ne rend un choix que si le succès qui l'offre est débloqué (`owned`). Sinon, ou si l'id est inconnu : papier / aucun. Le réglage reste stocké et revient avec le succès (un import qui retire le succès ne fait pas d'erreur).
 - `setFinish` : choisir le défaut supprime la clé.
-- `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
+- `FinishPreview({ book, height })` : le `Book3D` du livre en cours le plus récent (sinon un livre « Libre »). Au Profil, 120 pt de haut, avec « Personnaliser » sur la ligne du titre, qui ouvre `/finitions`. Un choix fait là-bas passe par le contexte : le Profil, resté monté dessous, est déjà à jour au retour.
 - `FinishPicker` (`/finitions`) : `FinishPreview` à 240 pt, puis deux rangées de `Pill`. Une pastille verrouillée est `disabled`, avec un libellé « Dorée, à débloquer avec Cent heures ». Un échec d'écriture : alerte.
 - `Book3D` lit le contexte, sauf si on lui passe `finish`. Le carrousel de l'Accueil (`BookCard`) n'a pas de `Book3D` : il pose `Ribbon` (sans `tucked`) et un liseré `Edge` de 5 pt si la tranche n'est pas papier.
 
@@ -204,7 +205,7 @@ Chaque démo part quand sa page devient la plus proche (`pageAt`, à mi-chemin d
 
 ## 13. Changer de police
 
-`Checkbox` du Profil → `toggle` de `useTypefaceChoice` → `createTypefaceChoice` : la police est chargée d'abord, puis tout l'écran change, puis `dyslexicFont` est écrit (`createChoice`, comme la progression). Police illisible ou écriture refusée : retour à l'état d'avant, et une alerte. Plusieurs appuis pendant le chargement : le dernier décide. Voir [ui.md](ui.md) pour le dessin.
+`Checkbox` des Réglages → `toggle` de `useTypefaceChoice` → `createTypefaceChoice` : la police est chargée d'abord, puis tout l'écran change, puis `dyslexicFont` est écrit (`createChoice`, comme la progression). Police illisible ou écriture refusée : retour à l'état d'avant, et une alerte. Plusieurs appuis pendant le chargement : le dernier décide. Voir [ui.md](ui.md) pour le dessin.
 
 ## 14. Importer depuis une autre app
 

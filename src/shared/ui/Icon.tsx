@@ -4,9 +4,9 @@ import { colors } from '../theme';
 
 /** The icons of the app: the only file that knows the icon library. */
 export type IconName =
-  | 'home' | 'book-open' | 'bar-chart-2' | 'user' | 'share'
+  | 'home' | 'book-open' | 'bar-chart-2' | 'user'
   | 'edit-2' | 'trash-2' | 'play' | 'pause' | 'square' | 'x' | 'plus' | 'camera' | 'check'
-  | 'lock';
+  | 'lock' | 'settings' | 'chevron-right';
 
 type Props = { name: IconName; color?: string; size?: number };
 

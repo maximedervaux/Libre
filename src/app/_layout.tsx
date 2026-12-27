@@ -85,6 +85,7 @@ function Screens() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Libre' }} />
       <Stack.Screen name="bienvenue" options={{ headerShown: false, title: 'Bienvenue' }} />
+      <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
       <Stack.Screen name="succes" options={{ title: 'Succès' }} />
       <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
       <Stack.Screen name="importer" options={{ title: 'Importer' }} />

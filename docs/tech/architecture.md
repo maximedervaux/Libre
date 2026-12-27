@@ -32,10 +32,10 @@ Règles :
 | `import/` | Bibliothèque exportée de Babelio, Goodreads ou StoryGraph | `decode` (UTF-8 ou Windows-1252), `csv`, `values`, `sources` (colonnes de chaque app), `identity` (id sans ISBN), `library` (un livre par id), `readFile` (`readImportFile`), `importBooks` (`newBooks`, `importBooks`), `summary`, `steps`, `SourceSteps`, `ImportPreview` |
 | `notes/` | Notes, page en cours et progression | `notes`, `progress`, `progressMode`, `useProgressMode`, `NoteInputs`, `NoteList`, `NoteRow`, `PageField`, `PageForm`, `BookProgress`, `ProgressBar`, `ResumeCard` |
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses`, `timing`, `clock` (démos, fonctions pures), `layout`, `shelf`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `PagerControls`, `demos/*` |
-| `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
+| `profile/` | Chiffres et finitions du Profil | `totals`, `TotalCards`, `sideBySide`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow`, `UnrankedList` |
 | `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `week`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid`, `recap` (`recapOf`), `BookRecap`, `RecapSheet` |
-| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme`, `choice` (`createChoice`), `typeface`, `typefaceChoice`, `useTypeface`, `dyslexicFont`, `appVersion` |
+| `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `leave`, `useCameraAccess`, `theme`, `choice` (`createChoice`), `typeface`, `typefaceChoice`, `useTypeface`, `dyslexicFont`, `appVersion` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `oldDatabases`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
 | `timer/` | Minuteur et fin de séance | `timer`, `timerActions` (file des actions), `session`, `saveSession` (ordre des écritures de fin), `TimerProvider`, `TimerBar`, `TimerControls`, `BookTimer`, `SessionForm`, `SessionMinutes`, `SessionDetails` ; notification : `lockScreen` (accès au module natif), `lockScreenSession`, `applyLockScreenActions`, `useLockScreen`, `FinishPressed` ; écran verrouillé : `LockedSession`, `useLocked` |
@@ -93,7 +93,7 @@ GestureHandlerRootView
 
 Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
 
-Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `FinishPressed` y attend « Terminer » de la notification ; `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus). `TabLockProvider` permet à un écran de verrouiller la barre (`useTabLock`).
+Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `FinishPressed` y attend « Terminer » de la notification ; `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus).
 
 ### Redirection vers la présentation
 
@@ -109,10 +109,11 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/bibliotheque` | `(tabs)/bibliotheque.tsx` | – | onglet ; `dismissTo` après suppression d'un livre |
 | `/classement` | `(tabs)/classement.tsx` | – | onglet |
 | `/profil` | `(tabs)/profil.tsx` | – | onglet |
-| `/bienvenue` | `bienvenue.tsx` | – | `Redirect` du layout des onglets au premier lancement ; `push` depuis « Revoir la présentation » (Profil). Sortie : `dismissTo('/')`, puis `push('/scan')` pour « Scanner mon premier livre » ou `push('/importer')` pour « J’ai déjà une liste ailleurs » |
+| `/bienvenue` | `bienvenue.tsx` | – | `Redirect` du layout des onglets au premier lancement ; `push` depuis « Revoir la présentation » (Réglages). Sortie : `dismissTo('/')`, puis `push('/scan')` pour « Scanner mon premier livre » ou `push('/importer')` pour « J’ai déjà une liste ailleurs » |
+| `/reglages` | `reglages.tsx` | – | `navigate` depuis l'icône du Profil et « Sauvegarder » de l'accueil (`BackupReminder`) |
 | `/succes` | `succes.tsx` | – | `navigate` depuis « Tout voir » (Profil) |
 | `/finitions` | `finitions.tsx` | – | `navigate` depuis « Personnaliser » (Profil) |
-| `/importer` | `importer.tsx` | – | `navigate` depuis « Importer depuis une autre app » (Profil) ; `push` après la présentation. Sortie : `dismissTo('/bibliotheque')` |
+| `/importer` | `importer.tsx` | – | `navigate` depuis « Importer depuis une autre app » (Réglages) ; `push` après la présentation. Sortie : `dismissTo('/bibliotheque')` |
 | `/scan` | `scan.tsx` | – | `push` depuis Accueil vide et Bibliothèque |
 | `/nouveau` | `nouveau.tsx` | `isbn?` (normalisé), `photo?` (nom de brouillon `draft.<ms>.jpg`) | `replace` depuis `/scan` ; `dismissTo` depuis `/couverture` |
 | `/livre/[id]` | `livre/[id].tsx` | `id` (ISBN-13 ou `local-…`) | `push` (`openBook`) ; `replace` après scan ou ajout |
@@ -175,9 +176,8 @@ Points à connaître :
 |---|---|---|
 | base SQLite | `SQLiteProvider` (expo-sqlite) | `useSQLiteContext()` donne la connexion, typée `Db` par les fonctions de domaine |
 | minuteur | [TimerProvider](../../src/timer/TimerProvider.tsx) | `useTimer()` : `timer`, `start`, `pause`, `resume`, `finish`, `discard`, `reload`, `latest`, et `finishing`, `endOpened` pour `FinishPressed` |
-| verrou des onglets | [tabLock](../../src/shared/tabLock.ts) | `useTabLock(locked)` |
 | finition | [FinishProvider](../../src/book3d/FinishProvider.tsx) | `useFinish()` : `finish`, `unlocked`, `choose`, `reload` |
-| police | [TypefaceProvider](../../src/shared/useTypeface.tsx) | `useTypeface()` : le `Typeface` en cours ; `useTypefaceChoice()` : `dyslexic`, `toggle`, pour le Profil |
+| police | [TypefaceProvider](../../src/shared/useTypeface.tsx) | `useTypeface()` : le `Typeface` en cours ; `useTypefaceChoice()` : `dyslexic`, `toggle`, pour les Réglages |
 | affichage de la progression | [ProgressModeProvider](../../src/notes/useProgressMode.tsx) | `useProgressMode()` : `mode` (`null` avant la première lecture), `toggle`, `accessibility` |
 
 Pas d'autre état global : chaque écran relit la base à chaque focus avec `useQuery` (voir [conventions.md](conventions.md)).

@@ -1,7 +1,7 @@
 import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 import { fonts } from './theme';
 
-/** How the texts of the app are drawn: everything that depends on the font chosen in the profile. */
+/** How the texts of the app are drawn: everything that depends on the font chosen in the settings. */
 export type Typeface = {
   dyslexic: boolean;
   /** Of every font size asked for by a style. */

@@ -15,10 +15,8 @@ const PADDING = 6;
 const GLIDE = { duration: 250 };
 const FADE = { duration: 200, reduceMotion: ReduceMotion.Never };
 
-type Props = BottomTabBarProps & { disabled: boolean };
-
 /** Dark and rounded; the active tab shows its name in a light pill that glides to it. */
-export function TabBar({ state, descriptors, navigateToTab, disabled }: Props) {
+export function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   // Index of the active tab, fractional while the pill glides from one tab to another.
@@ -43,7 +41,7 @@ export function TabBar({ state, descriptors, navigateToTab, disabled }: Props) {
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.bar, disabled && styles.disabled]}
+      style={styles.bar}
     >
       {state.routes.map((route, index) => {
         const options = descriptors[route.key]?.options;
@@ -55,8 +53,7 @@ export function TabBar({ state, descriptors, navigateToTab, disabled }: Props) {
             key={route.key}
             accessibilityRole="tab"
             accessibilityLabel={title}
-            accessibilityState={{ selected: state.index === index, disabled }}
-            disabled={disabled}
+            accessibilityState={{ selected: state.index === index }}
             onPress={() => navigateToTab(route.key)}
           >
             <Tab {...glide}>
@@ -93,6 +90,5 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: colors.ink,
   },
-  disabled: { opacity: 0.5 },
   name: { flexShrink: 1, fontSize: 15, color: colors.ink },
 });

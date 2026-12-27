@@ -6,7 +6,7 @@ import { Label } from './Text';
 type Props = {
   title: string;
   children: ReactNode;
-  /** A round button at the end of the title line. */
+  /** A link at the end of the title line, or under the title when large text leaves no room. */
   action?: ReactNode;
 };
 
@@ -24,5 +24,11 @@ export function Section({ title, children, action }: Props) {
 
 const styles = StyleSheet.create({
   section: { gap: space.s, marginTop: space.m },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.s,
+  },
 });

@@ -3,7 +3,7 @@ import { colors, fonts } from '../theme';
 import { dress } from '../typeface';
 import { useTypeface } from '../useTypeface';
 
-/** Every text of the app, in the font chosen in the profile. */
+/** Every text of the app, in the font chosen in the settings. */
 function make(style: TextStyle) {
   return function Styled({ style: extra, ...props }: TextProps) {
     return <RNText {...props} style={dress(useTypeface(), style, extra)} />;

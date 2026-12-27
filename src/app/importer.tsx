@@ -114,7 +114,7 @@ export default function ImportBooks() {
         }
       />
       <Muted>
-        Pas encore votre fichier ? Revenez quand vous voulez : Profil, « Importer depuis une autre app ».
+        Pas encore votre fichier ? Revenez quand vous voulez : Réglages, « Importer depuis une autre app ».
       </Muted>
     </Screen>
   );

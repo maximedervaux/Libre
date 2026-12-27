@@ -77,8 +77,9 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `Icon` | seul fichier qui connaît Feather ; noms permis : type `IconName` ; décoratif |
 | `Pill({ label, selected, onPress })` | choix dans une rangée (filtres, durées, jours, genres) |
 | `Card({ tone?, grain?, style? })` | bloc arrondi ; sans `tone` : bord `rule` ; avec un accent ou `'sunset'` : aplat à grain ; `grain={false}` dans une liste, car sur Android chaque grain est une image d'environ 30 Mo |
-| `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec bouton rond facultatif |
-| `SectionLink({ label, accessibilityLabel?, onPress })` | texte souligné (rôle `link`) pour `action` de `Section` : « Tout voir » ; 44 pt au moins, passe à la ligne à 200 % |
+| `Section({ title, action? })` | titre de section en `Label` (rôle `header`) avec lien facultatif au bout de la ligne, ou dessous si le texte est trop grand |
+| `SectionLink({ label, accessibilityLabel?, onPress })` | texte souligné (rôle `link`) pour `action` de `Section` : « Tout voir », « Personnaliser » ; 44 pt au moins, passe à la ligne à 200 % |
+| `SettingsRow({ label, hint?, disabled?, onPress })` | ligne des Réglages, qui ouvre un écran ou lance une action : libellé, explication en gris, chevron, filet dessous ; toute la ligne se touche, 44 pt au moins |
 | `Field({ label, …TextInputProps })` | champ de saisie avec libellé (aussi `accessibilityLabel`) |
 | `Empty({ mascot? })` | écran ou liste vide : phrase sobre (« Il n'y a rien ici. C'est voulu. ») ; `mascot` seulement quand il n'y a encore aucun livre |
 | `Mascot({ height? })` | le corgi de l'icône (`assets/mascotte.png`, recadré de `android-icon-foreground.png`), décoratif ; écrans vides et feuille des nouveautés seulement |
@@ -94,6 +95,8 @@ Succès : `AchievementItem` ([AchievementItem.tsx](../../src/achievements/Achiev
 
 - Débloqué : `Card` pêche sans grain, texte à l'encre, coche papier dans une pastille encre de 28 pt. Verrouillé : `Card` sans `tone` (contour sur le papier), nom non gras et condition en `muted`, cadenas gris sans pastille. Au-delà de 130 %, l'icône passe au-dessus du texte.
 - Une seule couleur pour tous les succès : la pêche est déjà dans le dégradé « En tout » du Profil, qui garde ainsi ses deux couleurs.
+
+Les totaux : `TotalCards` ([TotalCards.tsx](../../src/profile/TotalCards.tsx)), deux cartes de même hauteur. `sideBySide` ([sideBySide.ts](../../src/profile/sideBySide.ts)) les met côte à côte tant que « LIVRES TERMINÉS » tient sur une ligne : dès 360 pt avec la police habituelle ; l'une sous l'autre sur un téléphone avec la police dyslexie ou un texte très agrandi. Le grand chiffre rétrécit, il ne passe jamais à la ligne.
 
 La semaine : `WeekChart` ([WeekChart.tsx](../../src/readings/WeekChart.tsx)), logique dans [week.ts](../../src/readings/week.ts).
 
@@ -143,7 +146,7 @@ Fichiers : [src/onboarding/](../../src/onboarding/). Cinq pages plein écran (`a
 - **Cibles de 44 pt au moins** : `Button` et `Field` `minHeight: 44`, `IconButton` 48, `StatusPicker` 44, lignes de notes et d'activité 44, `SectionLink` 44 ; `Pill` fait 36 + `hitSlop` 4 ; « Retirer » d'un classement a un `hitSlop` qui l'amène à 44.
 - **Libellés** : tout `Pressable` a un `accessibilityRole` ; tout bouton sans texte a un `accessibilityLabel` précis (« Supprimer 30 min du 16 décembre 2026 »). Icônes et couvertures sont masquées au lecteur d'écran, le texte voisin dit tout. Graphiques (`YearGrid`, `Book3D`) : un seul élément `image` avec un libellé qui résume ; `WeekChart` a un bouton par jour.
 - **Messages** : erreurs en `accessibilityRole="alert"` et `accessibilityLiveRegion="polite"` ; sur iOS, `AccessibilityInfo.announceForAccessibility` (`SearchMessage`, déplacements dans `RankingList`).
-- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes, titre du dos et décor de la présentation `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
+- **Taille de police du système** : la mise en page suit `useWindowDimensions().fontScale` (`rowHeight`, `BookCard` passe le texte sous la couverture, `sideBySide`, `TimerControls`, `YearGrid`). Titres d'une ligne : `numberOfLines={1} adjustsFontSizeToFit`. Exceptions voulues : noms d'onglets `maxFontSizeMultiplier={1.2}`, icônes, titre du dos et décor de la présentation `allowFontScaling={false}`. Tester à la plus grande taille : tout bouton doit rester atteignable.
 - **Actions alternatives** : un geste a toujours un équivalent (`accessibilityActions` « Monter / Descendre d'une place / Retirer du classement » sur `RankingRow`).
 - **Animations réduites** : `useReducedMotion()` ; le mouvement est remplacé par un fondu de 200 ms avec `ReduceMotion.Never` (sinon Reanimated supprimerait aussi le fondu). Voir `Book3D`, `TabBar`, `RankingRow`. Dans le carrousel de l'accueil, `BookCard` supprime simplement la rotation des couvertures.
 
