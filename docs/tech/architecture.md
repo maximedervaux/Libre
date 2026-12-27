@@ -34,7 +34,7 @@ Règles :
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses`, `timing`, `clock` (démos, fonctions pures), `layout`, `shelf`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `PagerControls`, `demos/*` |
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow`, `UnrankedList` |
-| `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `week`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid` |
+| `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `week`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid`, `recap` (`recapOf`), `BookRecap`, `RecapSheet` |
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `tabLock`, `leave`, `useCameraAccess`, `theme`, `choice` (`createChoice`), `typeface`, `typefaceChoice`, `useTypeface`, `dyslexicFont`, `appVersion` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `oldDatabases`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
