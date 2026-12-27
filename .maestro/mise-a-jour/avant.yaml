@@ -33,21 +33,42 @@ name: Mise à jour, ancienne version remplie
 - extendedWaitUntil:
     visible: Lire
     timeout: 10000
-# A session left running, as when the phone updates the app at night. Before the note: with a
-# bookmark, « Lire » has another name in later versions.
+# A session left running, as when the phone updates the app at night. Before the page: with a
+# page, « Lire » has another name in later versions.
 - tapOn: Lire
 - extendedWaitUntil:
     visible: Mettre en pause
     timeout: 10000
+# The page, as the base version takes it. The first path is the 1.4's: a note holding a page alone.
+# It leaves « Indiquer ma page » absent, so the second path, from the 1.5 on, does not follow it.
 - scrollUntilVisible:
-    element: Ajouter une note
-- tapOn: Ajouter une note
-- tapOn: Page
-- inputText: "142"
-- hideKeyboard
-- scrollUntilVisible:
-    element: Enregistrer
-- tapOn: Enregistrer
+    element: Ajouter un temps
+    centerElement: true
+- runFlow:
+    when:
+      notVisible: Indiquer ma page
+    commands:
+      - scrollUntilVisible:
+          element: Ajouter une note
+      - tapOn: Ajouter une note
+      - tapOn: Page
+      - inputText: "142"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: Enregistrer
+      - tapOn: Enregistrer
+- runFlow:
+    when:
+      visible: Indiquer ma page
+    commands:
+      - tapOn: Indiquer ma page
+      - extendedWaitUntil:
+          visible: Où en êtes-vous \?
+          timeout: 10000
+      - tapOn: Page
+      - inputText: "142"
+      - hideKeyboard
+      - tapOn: Enregistrer
 - extendedWaitUntil:
     visible: Page 142
     timeout: 10000

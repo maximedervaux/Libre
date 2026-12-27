@@ -18,7 +18,9 @@ name: Police adaptée à la dyslexie, dans toute l'app
 - waitForAnimationToEnd
 - takeScreenshot: mascotte-accueil-vide
 
+# The settings are a screen of their own, reached by the round button of the Profile.
 - tapOn: Profil
+- tapOn: Réglages
 - scrollUntilVisible:
     element: Police adaptée à la dyslexie
     centerElement: true
@@ -32,7 +34,12 @@ name: Police adaptée à la dyslexie, dans toute l'app
       checked: true
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: police-profil
+- takeScreenshot: police-reglages
+# Back to the Profile, which has the tab bar.
+- back
+- extendedWaitUntil:
+    visible: Bibliothèque
+    timeout: 10000
 
 # A book being read, to fill the home screen and its page.
 - tapOn: Bibliothèque
@@ -74,6 +81,9 @@ name: Police adaptée à la dyslexie, dans toute l'app
 - waitForAnimationToEnd
 - takeScreenshot: police-accueil
 - tapOn: Profil
+- waitForAnimationToEnd
+- takeScreenshot: police-profil
+- tapOn: Réglages
 - scrollUntilVisible:
     element: Police adaptée à la dyslexie
     centerElement: true

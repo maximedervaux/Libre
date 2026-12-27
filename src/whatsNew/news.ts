@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.5.0',
+    news: [
+      { line: 'Touchez votre page pour la changer : plus besoin d’écrire une note.' },
+      { line: 'Vos notes sans texte ont été retirées, votre page est conservée.' },
+      { line: 'L’état d’un livre tient sur une seule ligne.' },
+      { line: 'Un Profil plus court, et un écran Réglages pour le reste.' },
+    ],
+  },
+  {
     version: '1.4.0',
     news: [
       { line: 'Vos photos de couverture sont maintenant dans la sauvegarde.' },

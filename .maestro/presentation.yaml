@@ -38,7 +38,7 @@ name: Présentation, page par page
     timeout: 10000
 - tapOn: Profil
 - scrollUntilVisible:
-    element: Personnaliser
+    element: Personnaliser les finitions
     centerElement: true
 - waitForAnimationToEnd
 - takeScreenshot: profil

@@ -9,7 +9,7 @@ npm test -- -t 'changement d’heure'       # par nom
 npm run check                             # types + lint + tests + gardes, comme le hook
 ```
 
-76 fichiers de test, 1133 tests, quelques secondes (3 s sur macOS).
+77 fichiers de test, 1149 tests, quelques secondes (3 s sur macOS).
 
 ## Configuration
 
@@ -51,7 +51,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 
 ### Parcours Maestro
 
-[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `police.yaml` coche la police adaptée et photographie l'accueil, le Profil et une fiche. `mise-a-jour/apres.yaml` reçoit la version d'origine (`ANCIENNE`, de `mise-a-jour.sh`) pour savoir si la feuille des nouveautés doit venir. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
+[.maestro/](../../.maestro/), lancés par la CI ([pipeline.md](pipeline.md)). `minuteur.yaml` pilote le minuteur depuis la notification, app ouverte puis fermée par Android (`killApp` ; `stopApp` retirerait la notification). `ecran-verrouille.yaml` verrouille le téléphone, puis pilote la séance affichée par-dessus. `police.yaml` coche la police adaptée et passe par le Profil puis l'écran Réglages, et photographie l'accueil, les Réglages, le Profil et une fiche. `mise-a-jour/apres.yaml` reçoit la version d'origine (`ANCIENNE`, de `mise-a-jour.sh`) pour savoir si la feuille des nouveautés doit venir. `launchApp` accorde tout par défaut, mais seulement ce qui est listé dès qu'il y a un bloc `permissions` : un parcours qui appuie sur « Lire » y met `notifications: allow`, sinon la fenêtre d'Android couvre l'app.
 
 ### Contrastes
 
