@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.3.0',
+    news: [
+      { line: 'Dans le Profil, importez votre liste de Babelio, Goodreads ou StoryGraph.' },
+      { line: 'Un livre laissé en route ? Marquez-le « Abandonné », sans rien perdre.' },
+      { line: 'Touchez un jour de « Cette semaine » pour voir votre temps de lecture.' },
+      { line: 'Les succès débloqués se repèrent au premier coup d’œil.' },
+    ],
+  },
+  {
     version: '1.2.0',
     news: [
       { line: 'Touchez « Reprendre » : la lecture repart de votre repère.' },
