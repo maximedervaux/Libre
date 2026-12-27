@@ -1,3 +1,4 @@
+import { isPageCount } from '../books/bookValues';
 import type { Db } from '../shared/db';
 import { getSetting } from '../shared/settings';
 
@@ -5,6 +6,23 @@ import { getSetting } from '../shared/settings';
 export type ReadingProgress = { page: number; pages: number | null };
 
 export type ProgressMode = 'pages' | 'percent';
+
+/** What the reader typed: null when left empty, undefined when it is not a page. */
+export function parsePage(text: string): number | null | undefined {
+  const typed = text.trim();
+  if (typed === '') return null;
+  const page = /^\d+$/.test(typed) ? Number(typed) : null;
+  return isPageCount(page) ? page : undefined;
+}
+
+/** Null forgets the page, and when it was set. */
+export async function setCurrentPage(db: Db, bookId: string, page: number | null, now: Date): Promise<void> {
+  const { changes } = await db.runAsync(
+    'UPDATE books SET currentPage = ?, pageAt = ? WHERE id = ?',
+    page, page === null ? null : now.toISOString(), bookId,
+  );
+  if (changes === 0) throw new Error('Ce livre n’existe plus.');
+}
 
 /** The page of the last note added with one. A note with only a chapter does not count. */
 export function getProgress(db: Db, bookId: string): Promise<ReadingProgress | null> {

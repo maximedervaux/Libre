@@ -19,7 +19,7 @@ Dans `src/test/**` et `**/*.test.ts`, `as`, `!`, `require-await` et `max-lines` 
 |---|---|---|
 | `JSON.parse(x) as Backup` | `unknown`, puis gardes de type et reconstruction champ par champ | `parseBackup`, `isRecord` ([guards.ts](../../src/shared/guards.ts)) |
 | `value as string[]` | `Array.isArray(value)` puis `const items: unknown[] = value` | `namesOf` dans `openLibrary.ts` |
-| validation qui lève | fonction `asserts` | `check(valid): asserts valid` dans `parseBackup.ts` |
+| validation qui lève | fonction `asserts` | `check(valid): asserts valid` dans `parseValues.ts` |
 | `arr[0]!` | `?.`, `??`, valeurs par défaut de déstructuration | `const [year = 0, month = 0] = …` dans `dates.ts` |
 | `row as Book` | générique de la requête | `db.getFirstAsync<Book>(…)` |
 | paramètre de route `as string` | `typeof params.id === 'string' ? params.id : ''` | tous les écrans |

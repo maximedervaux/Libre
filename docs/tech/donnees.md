@@ -22,6 +22,10 @@ Tout est sur le téléphone : une base SQLite `libre.db` et deux dossiers d'imag
 | `genreRank` | INTEGER | | place dans le classement de son genre |
 | `rankedAt` | TEXT | | instant ISO de la première mise en classement ; NULL dès qu'il n'est plus dans aucun classement |
 | `pages` | INTEGER | | nombre de pages, 1 à 99 999 (JS : `isPageCount`, `parsePages`) ; NULL = inconnu. Ajoutée par la migration 1 |
+| `currentPage` | INTEGER | | page où l'on en est, 1 à 99 999 (JS : `parsePage`, [progress.ts](../../src/notes/progress.ts)) ; NULL = pas de page. Ajoutée par la migration 3 |
+| `pageAt` | TEXT | | instant ISO UTC du dernier changement de `currentPage` ; NULL en même temps qu'elle. Ajoutée par la migration 3 |
+
+`setCurrentPage(db, bookId, page, now)` est la seule à écrire la page d'un livre en place ; `null` efface les deux colonnes, un livre disparu est refusé. `parsePage` lit la saisie : `null` si vide, `undefined` si ce n'est pas une page. Les écrans ne s'en servent pas encore : ils lisent toujours `getBookmark` et `getProgress` (voir `notes`). Un import depuis une autre app laisse les deux colonnes à NULL.
 
 ### `readings`
 
@@ -46,7 +50,7 @@ Index : `readingsByDate ON readings(date)`.
 | `chapter` | TEXT | texte libre |
 | `createdAt`, `updatedAt` | TEXT | NOT NULL, ISO UTC |
 
-Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
+Au moins un des trois (`text`, `page`, `chapter`) est rempli : vérifié par `noteProblem` ([notes.ts](../../src/notes/notes.ts)), pas par SQL. La migration 3 a supprimé les notes sans texte. Le repère est la note de plus grand `id` qui a une page ou un chapitre (`getBookmark`).
 
 La progression ([progress.ts](../../src/notes/progress.ts)) est calculée, jamais stockée. Elle diffère du repère : `getProgress` prend la note de plus grand `id` qui a une **page**, avec le total du livre, en une requête ; une note qui n'a qu'un chapitre ne compte pas. `formatProgress` (pure) donne le texte, le `ratio` de la barre (0 à 1, `null` sans total) et le texte du lecteur d'écran :
 - une page au-delà du total compte comme la dernière, dans les deux modes : 500 sur 380 donne « Page 380 sur 380 » et « 100 % » ;
@@ -102,6 +106,13 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 | 0 | la v1, ou une base neuve : `SCHEMA` seul |
 | 1 | `ALTER TABLE books ADD COLUMN pages INTEGER` |
 | 2 | `books` reconstruite, pour que le CHECK de `status` accepte `'abandoned'` |
+| 3 | `books` gagne `currentPage` et `pageAt`, puis les notes sans texte sont supprimées |
+
+**La page passe des notes au livre** (étape 3), et l'étape efface des lignes : l'ordre compte.
+1. Les deux colonnes sont ajoutées.
+2. Chaque livre reprend la `page` et le `createdAt` de sa note de plus grand `id` qui a une page, avec ou sans texte. Sans page : NULL.
+3. `lastBackup.size` baisse du nombre de notes sans texte : sinon le rappel de sauvegarde arriverait trop tard. Un réglage qui n'est pas du JSON est laissé tel quel (`json_valid`).
+4. Les notes sans texte partent, y compris celles qui n'ont qu'un chapitre. Les notes écrites ne changent pas.
 
 **Reconstruire `books` sans rien perdre** (étape 2). SQLite ne sait pas changer un CHECK. On suit sa [procédure](https://www.sqlite.org/lang_altertable.html#otheralter) : nouvelle table, copie, `DROP`, `RENAME`. Ce qui protège les données :
 - Clés étrangères actives, `DROP TABLE books` effacerait toutes les lectures, les notes et le minuteur. `applySteps` relit donc `PRAGMA foreign_keys` dans la transaction et refuse d'avancer s'il ne vaut pas 0 : une autre transaction encore ouverte l'aurait fait ignorer, sans erreur.
@@ -119,12 +130,14 @@ Règles :
 - Ajouter ou changer une colonne : une nouvelle étape **à la fin** de `STEPS`, jamais dans `SCHEMA`. Une étape livrée ne change plus. Pas de `BEGIN` ni d'`inTransaction` dans une étape.
 - `PRAGMA user_version = n` n'accepte pas de paramètre lié ; un `ROLLBACK` l'annule (testé).
 - Changer une contrainte : reconstruire la table, comme l'étape 2.
-- Tester avec une vraie ancienne base remplie, `openV1` ou `openV12` ([oldDatabases.ts](../../src/test/oldDatabases.ts), schémas figés), comparée ligne à ligne avant et après (`migrations.test.ts`).
+- Tester avec une vraie ancienne base remplie, `openV1`, `openV12` ou `openV14` ([oldDatabases.ts](../../src/test/oldDatabases.ts), schémas figés), comparée ligne à ligne avant et après (`migrations.test.ts`).
 - Penser aux requêtes qui listent les colonnes de `books` (`addBook`, `updateBook`, `createBackup`, `restoreBackup`) et au format de sauvegarde.
 
 ## Format de sauvegarde
 
-`version: 4` ([createBackup.ts](../../src/backup/createBackup.ts)). Version 2 : la version 1, plus `pages` sur chaque livre. Version 3 : un livre terminé peut avoir `finishedAt: null`, et l'état `abandoned` existe. Version 4 : chaque livre a `photo: string | null`, la couverture prise en photo, en JPEG base64 sans préfixe `data:`. `parseBackup` accepte les quatre et rend toujours le format 4, chaque fichier jugé selon sa version : `pages` vaut `null` pour un fichier v1, une valeur absente ou invalide fait refuser les autres ; un terminé sans date et un livre abandonné sont refusés en v1 et v2 ; `photo` vaut `null` pour une v1 à v3 (le champ y est ignoré), et en v4 il est obligatoire : `null`, ou un texte que `isPhotoData` accepte, sinon le fichier est refusé avant toute écriture. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans les anciennes apps aussi.
+`version: 5` ([createBackup.ts](../../src/backup/createBackup.ts)). Version 2 : la version 1, plus `pages` sur chaque livre. Version 3 : un livre terminé peut avoir `finishedAt: null`, et l'état `abandoned` existe. Version 4 : chaque livre a `photo: string | null`, la couverture prise en photo, en JPEG base64 sans préfixe `data:`. Version 5 : chaque livre a `currentPage` et `pageAt`, et toute note a un texte. `parseBackup` accepte les cinq et rend toujours le format 5, chaque fichier jugé selon sa version : `pages` vaut `null` pour un fichier v1, une valeur absente ou invalide fait refuser les autres ; un terminé sans date et un livre abandonné sont refusés en v1 et v2 ; `photo` vaut `null` pour une v1 à v3 (le champ y est ignoré), et depuis la v4 il est obligatoire : `null`, ou un texte que `isPhotoData` accepte, sinon le fichier est refusé avant toute écriture. Une version plus récente donne « Cette sauvegarde vient d'une version plus récente de Libre. », dans les anciennes apps aussi.
+
+**Page et notes** ([parseNotes.ts](../../src/backup/parseNotes.ts), `parseNotes(value, version)`) : pour une v1 à v4, même reprise que la migration 3. La page et son instant viennent de la dernière note du tableau qui a une page, puis les notes sans texte sont écartées ; une note sans texte, ni page, ni chapitre fait refuser le fichier, et `currentPage` et `pageAt` y sont ignorés. En v5, une note sans texte est refusée, la page est lue sur le livre (1 à 99 999), et `currentPage` et `pageAt` sont nuls ensemble ou pas du tout. Les gardes communes (`check`, `parseText`, `parseTime`, `parseOptionalPage`…) sont dans [parseValues.ts](../../src/backup/parseValues.ts).
 
 **Photos** ([backupPhotos.ts](../../src/backup/backupPhotos.ts)) : `createBackup` rend `photo: null` partout et garde sa signature. `addPhotos(db, backup, limit = MAX_PHOTOS)` lit les fichiers de `photos/` un par un (`File.base64()`), hors transaction, les plus récentes d'abord (le `<ms>` du nom), jusqu'à `limit` caractères base64 (40 000 000). Elle rend `{ backup, left }` : `left` compte les photos de trop, absentes du disque ou qui ne passent pas `isPhotoData`, sans lever. Une couverture téléchargée ou absente donne `null` sans compter. `isPhotoData` : commence par `/9j/` (signature JPEG), alphabet base64 et `=` final seulement, longueur multiple de 4 ; une expression linéaire, sans récursion, qui tient sur plusieurs Mo. `writePhotos(backup, now)` (import) écrit chaque `photo` non nulle en `photos/<id>.<now en ms>.jpg` (`write(data, { encoding: 'base64' })`), un seul horodatage par import. Chacune est écrite dans `cache/imported/`, puis déplacée une fois complète : une app tuée en route ne laisse jamais une photo coupée dans `photos/`, où elle gagnerait sur l'ancienne ; le brouillon abandonné part à l'import suivant. Une fois la photo en place, les autres photos du livre sont effacées : celle du fichier gagne même sur une photo du téléphone datée après `now` (horloge reculée). Une écriture ou un déplacement qui échoue ne laisse aucun fichier, garde l'ancienne photo et compte 1 ; rend le nombre d'échecs, ne lève jamais. Un livre à `photo: null` garde la photo du téléphone. [photoMessages.ts](../../src/backup/photoMessages.ts) : `leftOut(n)` et `notRestored(n)`, les phrases de la spec (`null` pour 0). La doublure de test `memoryFileSystem` garde le texte tel quel : ce qu'on écrit en base64 se relit tel quel avec `base64()`.
 

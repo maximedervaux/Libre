@@ -52,6 +52,23 @@ export async function openV12(): Promise<Db> {
     UPDATE books SET pages = rowid * 3 WHERE rowid % 2 = 0`);
   return db;
 }
+/** As the 1.3 and the 1.4 left it: the 1.2, then the second step, word for word. */
+export async function openV14(): Promise<Db> {
+  const db = await openV12();
+  await db.execAsync(`PRAGMA foreign_keys = OFF;
+  CREATE TABLE newBooks (
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, genre TEXT,
+    status TEXT NOT NULL CHECK (status IN ('toRead', 'reading', 'finished', 'abandoned')),
+    cover TEXT, addedAt TEXT NOT NULL, finishedAt TEXT,
+    overallRank INTEGER, genreRank INTEGER, rankedAt TEXT, pages INTEGER);
+  INSERT INTO newBooks (rowid, id, title, author, genre, status, cover, addedAt, finishedAt, overallRank, genreRank, rankedAt, pages)
+    SELECT rowid, id, title, author, genre, status, cover, addedAt, finishedAt, overallRank, genreRank, rankedAt, pages
+    FROM books;
+  DROP TABLE books;
+  ALTER TABLE newBooks RENAME TO books;
+  PRAGMA user_version = 2; PRAGMA foreign_keys = ON`);
+  return db;
+}
 /** Everything in the file: rows with their rowid, and the schema itself. */
 export async function dump(db: Db) {
   const tables: Record<string, unknown[]> = {};

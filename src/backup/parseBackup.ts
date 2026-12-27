@@ -1,40 +1,16 @@
 import { isBookId, type Status } from '../books/books';
-import { isPageCount } from '../books/bookValues';
-import { noteProblem } from '../notes/notes';
 import { isValidDate, parseMinutes } from '../shared/dates';
 import { isRecord } from '../shared/guards';
 import { isPhotoData } from './backupPhotos';
 import type { Backup } from './createBackup';
+import { parseNotes } from './parseNotes';
+import {
+  check, parseList, parseOptionalPage, parseOptionalText, parseOptionalTime, parseText, parseTime,
+} from './parseValues';
 
 type BackupBook = Backup['books'][number];
 
-const VERSION = 4;
-
-function check(valid: boolean): asserts valid {
-  if (!valid) throw new Error('Ce fichier n’est pas une sauvegarde Libre valide.');
-}
-
-/** Trimmed, like what the forms save. */
-function parseText(value: unknown): string {
-  check(typeof value === 'string');
-  return value.trim();
-}
-
-function parseOptionalText(value: unknown): string | null {
-  return value === null ? null : parseText(value) || null;
-}
-
-/** Exactly what `toISOString` writes: dates are sorted as text. */
-function parseTime(value: unknown): string {
-  check(typeof value === 'string');
-  const time = Date.parse(value);
-  check(!Number.isNaN(time) && new Date(time).toISOString() === value);
-  return value;
-}
-
-function parseOptionalTime(value: unknown): string | null {
-  return value === null ? null : parseTime(value);
-}
+const VERSION = 5;
 
 /** The v1 and the v2 did not know « abandoned ». */
 function parseStatus(value: unknown, version: number): Status {
@@ -53,9 +29,7 @@ function parseRank(value: unknown): number | null {
 
 /** The v1 did not know them. */
 function parsePages(value: unknown, version: number): number | null {
-  if (version === 1 || value === null) return null;
-  check(isPageCount(value));
-  return value;
+  return version === 1 ? null : parseOptionalPage(value);
 }
 
 /** The v4 added it: older files have no photo. */
@@ -63,11 +37,6 @@ function parsePhoto(value: unknown, version: number): string | null {
   if (version < 4 || value === null) return null;
   check(typeof value === 'string' && isPhotoData(value));
   return value;
-}
-
-function parseList<T>(value: unknown, parse: (item: unknown) => T): T[] {
-  check(Array.isArray(value));
-  return value.map((item: unknown) => parse(item));
 }
 
 function checkUnique(values: string[]): void {
@@ -81,18 +50,14 @@ function parseReading(value: unknown): BackupBook['readings'][number] {
   return { date: value.date, minutes, createdAt: parseTime(value.createdAt) };
 }
 
-function parseNote(value: unknown): BackupBook['notes'][number] {
-  check(isRecord(value) && (value.page === null || typeof value.page === 'number'));
-  const text = parseText(value.text);
-  const chapter = parseOptionalText(value.chapter);
-  check(noteProblem({ text, page: String(value.page ?? ''), chapter: chapter ?? '' }) === null);
-  return {
-    text,
-    page: value.page,
-    chapter,
-    createdAt: parseTime(value.createdAt),
-    updatedAt: parseTime(value.updatedAt),
-  };
+/** The v5 added the page of the book: older files have it in their notes. */
+function parseNotesAndPage(value: Record<string, unknown>, version: number) {
+  const parsed = parseNotes(value.notes, version);
+  if (version < 5) return parsed;
+  const currentPage = parseOptionalPage(value.currentPage);
+  const pageAt = parseOptionalTime(value.pageAt);
+  check((currentPage === null) === (pageAt === null));
+  return { notes: parsed.notes, currentPage, pageAt };
 }
 
 function parseBook(value: unknown, version: number): BackupBook {
@@ -111,7 +76,7 @@ function parseBook(value: unknown, version: number): BackupBook {
     pages: parsePages(value.pages, version),
     photo: parsePhoto(value.photo, version),
     readings: parseList(value.readings, parseReading),
-    notes: parseList(value.notes, parseNote),
+    ...parseNotesAndPage(value, version),
   };
   check(isBookId(book.id) && book.title !== '');
   const finished = book.status === 'finished';
@@ -138,7 +103,7 @@ export function parseBackup(text: string): Backup {
   if (version > VERSION) {
     throw new Error('Cette sauvegarde vient d’une version plus récente de Libre.');
   }
-  check(version === 1 || version === 2 || version === 3 || version === VERSION);
+  check(version === 1 || version === 2 || version === 3 || version === 4 || version === VERSION);
   const exportedAt = parseTime(file.exportedAt);
   const books = parseList(file.books, (book) => parseBook(book, version));
   checkUnique(books.map((book) => book.id));

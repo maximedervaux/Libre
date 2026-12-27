@@ -1,9 +1,9 @@
-import { addBook, updateBook } from '../books/books';
+import { addBook, getBook, updateBook } from '../books/books';
 import type { Db } from '../shared/db';
 import { setSetting } from '../shared/settings';
 import { openTestDb } from '../test/openTestDb';
 import { deleteNote, listNotes, saveNote } from './notes';
-import { formatProgress, getProgress, getProgressMode, progressView } from './progress';
+import { formatProgress, getProgress, getProgressMode, parsePage, progressView, setCurrentPage } from './progress';
 
 const now = new Date('2026-12-17T10:00:00Z');
 
@@ -104,4 +104,26 @@ test('affichage : en pages par défaut ou si la valeur est inconnue', async () =
   expect(await getProgressMode(db)).toBe('pages');
   await setSetting(db, 'progressMode', null);
   expect(await getProgressMode(db)).toBe('pages');
+});
+
+test.each([
+  ['', null], ['  ', null], ['1', 1], [' 142 ', 142], ['99999', 99_999],
+  ['0', undefined], ['100000', undefined], ['12a', undefined], ['1.5', undefined], ['-3', undefined], ['1e3', undefined],
+])('page tapée %j : %s', (typed, page) => expect(parsePage(typed)).toBe(page));
+
+test('la page s’écrit sur ce livre seulement, avec son instant, puis change', async () => {
+  const later = new Date('2026-12-18T08:30:00Z');
+  await setCurrentPage(db, bookId, 142, now);
+  expect(await getBook(db, bookId)).toMatchObject({ currentPage: 142, pageAt: now.toISOString() });
+  expect(await getBook(db, otherId)).toMatchObject({ currentPage: null, pageAt: null });
+  await setCurrentPage(db, bookId, 80, later);
+  expect(await getBook(db, bookId)).toMatchObject({ currentPage: 80, pageAt: later.toISOString() });
+});
+test('effacer la page efface aussi son instant', async () => {
+  await setCurrentPage(db, bookId, 142, now);
+  await setCurrentPage(db, bookId, null, now);
+  expect(await getBook(db, bookId)).toMatchObject({ currentPage: null, pageAt: null });
+});
+test.each([142, null])('page %s d’un livre qui n’existe plus : refusée', async (page) => {
+  await expect(setCurrentPage(db, 'inconnu', page, now)).rejects.toThrow('Ce livre n’existe plus.');
 });

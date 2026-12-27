@@ -17,6 +17,9 @@ export type Book = {
   genreRank: number | null;
   rankedAt: string | null;
   pages: number | null;
+  /** Where the reader is, and when that last changed: both null, or neither. */
+  currentPage: number | null;
+  pageAt: string | null;
 };
 
 /** `pages` as typed. Not given, a new book has none and an existing one keeps its own. */

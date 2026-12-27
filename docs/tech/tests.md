@@ -30,7 +30,7 @@ La logique, pas les écrans : réglages, succès et leur aperçu, finitions, ISB
 
 ### Base réelle en mémoire : `openTestDb`
 
-[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate`. [oldDatabases.ts](../../src/test/oldDatabases.ts) le fait : `openV1` et `openV12`, 300 livres avec lectures, notes, minuteur et réglages, et `dump` pour tout comparer.
+[src/test/openTestDb.ts](../../src/test/openTestDb.ts) ouvre une base `:memory:` avec `node:sqlite` (`DatabaseSync`), implémente l'interface `Db` et lance `migrate`. Le vrai SQL tourne : contraintes `CHECK`, `ON DELETE CASCADE`, `json_each`, `->>`. Une base neuve par test, dans `beforeEach`. `openEmptyDb` donne la même base sans aucune table, à remplir comme une ancienne version avant `migrate`. [oldDatabases.ts](../../src/test/oldDatabases.ts) le fait : `openV1`, `openV12` et `openV14`, 300 livres avec lectures, notes, minuteur et réglages, et `dump` pour tout comparer.
 
 ### Système de fichiers en mémoire : `memoryFileSystem`
 

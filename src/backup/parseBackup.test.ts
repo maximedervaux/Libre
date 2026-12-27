@@ -3,12 +3,12 @@ import { parseBackup } from './parseBackup';
 const iso = '2026-12-17T10:00:00.000Z';
 const book = {
   id: '9782070360024', title: 'T', author: '', genre: 'Roman', status: 'finished', addedAt: iso,
-  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, pages: 380, photo: null, readings: [], notes: [],
+  finishedAt: iso, overallRank: null, genreRank: null, rankedAt: null, pages: 380, photo: null, currentPage: null, pageAt: null, readings: [], notes: [],
 };
 const other = { ...book, id: 'local-mja1b2c3-x4y5z6' };
 const reading = { date: '2026-02-01', minutes: 10, createdAt: iso };
 const note = { text: 'n', page: null, chapter: null, createdAt: iso, updatedAt: iso };
-const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 4, exportedAt: iso, books });
+const file = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 5, exportedAt: iso, books });
 const without = (key: string) => Object.fromEntries(Object.entries(book).filter(([k]) => k !== key));
 
 test.each([
@@ -16,7 +16,8 @@ test.each([
   ['même rang dans deux genres', file({ ...book, genreRank: 1 }, { ...other, genre: 'Essai', genreRank: 1 })],
   ['livre retiré des classements', file({ ...book, rankedAt: iso })],
   ['identifiant local court', file({ ...book, id: 'local-mja1b2c3-i' })],
-  ['repère sans texte', file({ ...book, notes: [{ ...note, text: '', page: 1 }, { ...note, text: '', chapter: 'II' }] })],
+  ['page en cours', file({ ...book, currentPage: 142, pageAt: iso }, { ...other, currentPage: 99_999, pageAt: iso })],
+  ['note avec une page, sans page en cours', file({ ...book, notes: [{ ...note, page: 50, chapter: 'II' }] })],
   ['terminé sans date de fin', file({ ...book, finishedAt: null })],
   ['livre abandonné', file({ ...book, status: 'abandoned', finishedAt: null, readings: [reading], notes: [note] })],
   ['nombre de pages inconnu', file({ ...book, pages: null })],
@@ -54,6 +55,12 @@ test.each([
   ['minutes en texte', file({ ...book, readings: [{ ...reading, minutes: '10' }] })],
   ['plus d’une journée', file({ ...book, readings: [{ ...reading, minutes: 1441 }] })],
   ['date de lecture fausse', file({ ...book, readings: [{ ...reading, createdAt: 'hier' }] })],
+  ...[0, -1, 1.5, 100_000, '142', ''].map((currentPage): [string, string] =>
+    [`page en cours ${JSON.stringify(currentPage)}`, file({ ...book, currentPage, pageAt: iso })]),
+  ['page en cours sans son instant', file({ ...book, currentPage: 142 })],
+  ['instant sans page en cours', file({ ...book, pageAt: iso })],
+  ['instant de la page faux', file({ ...book, currentPage: 142, pageAt: 'hier' })],
+  ['note sans texte', file({ ...book, notes: [{ ...note, text: ' ', page: 1, chapter: 'II' }] })],
   ['page trop grande', file({ ...book, notes: [{ ...note, page: 100_000 }] })],
   ['page en texte', file({ ...book, notes: [{ ...note, page: '12' }] })],
   ['date de note fausse', file({ ...book, notes: [{ ...note, updatedAt: null }] })],
@@ -65,7 +72,7 @@ const v1 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 1, e
 test('une sauvegarde de la v1 s’importe, sans nombre de pages', () => {
   const old = without('pages');
   const { version, books } = parseBackup(v1({ ...old, readings: [reading], notes: [note] }));
-  expect(version).toBe(4);
+  expect(version).toBe(5);
   expect(books).toEqual([{ ...book, pages: null, readings: [reading], notes: [note] }]);
 });
 test('une sauvegarde de la v1 reste validée', () => {
@@ -74,7 +81,7 @@ test('une sauvegarde de la v1 reste validée', () => {
 const v2 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 2, exportedAt: iso, books });
 test('une sauvegarde de la v2 s’importe, avec son nombre de pages', () => {
   const { version, books } = parseBackup(v2(book, { ...other, status: 'reading', finishedAt: null }));
-  expect(version).toBe(4);
+  expect(version).toBe(5);
   expect(books).toEqual([book, { ...other, status: 'reading', finishedAt: null }]);
 });
 test.each([
@@ -88,21 +95,34 @@ test.each([
 ])('%s : l’état abandonné n’existait pas, il reste refusé', (_name, text) => {
   expect(() => parseBackup(text)).toThrow('pas une sauvegarde Libre valide.');
 });
-test.each([5, 40])('refuse la version %i, plus récente', (version) => {
+test.each([6, 40])('refuse la version %i, plus récente', (version) => {
   expect(() => parseBackup(JSON.stringify({ app: 'libre', version, exportedAt: iso, books: [] }))).toThrow(
     'Cette sauvegarde vient d’une version plus récente de Libre.');
 });
 
 const v3 = (...books: unknown[]) => JSON.stringify({ app: 'libre', version: 3, exportedAt: iso, books });
-test('une sauvegarde de la v3 s’importe, sans photo, au format 4', () => {
+test('une sauvegarde de la v3 s’importe, sans photo, au format 5', () => {
   const { version, books } = parseBackup(v3({ ...without('photo'), photo: '/9j/AAAA' }));
-  expect(version).toBe(4);
+  expect(version).toBe(5);
   expect(books).toEqual([book]);
 });
-test('une photo en v4 est gardée, ou null', () => {
+test('une photo est gardée, ou null', () => {
   const photo = `/9j/${'A'.repeat(100)}==`.slice(0, 104);
   expect(parseBackup(file({ ...book, photo })).books[0]?.photo).toBe(photo);
   expect(parseBackup(file(book)).books[0]?.photo).toBeNull();
+});
+test.each([1, 2, 3, 4])('version %i : la page vient des notes, jamais des champs qu’elle ne connaît pas', (version) => {
+  const notes = [{ ...note, page: 10 }, { ...note, text: '', page: 142, createdAt: '2026-12-18T10:00:00.000Z' }];
+  const old = { ...book, currentPage: 7, pageAt: 'hier' };
+  const text = JSON.stringify({ app: 'libre', version, exportedAt: iso, books: [{ ...old, notes }, { ...old, id: other.id }] });
+  const { version: format, books } = parseBackup(text);
+  expect(format).toBe(5);
+  expect(books[0]).toMatchObject({ currentPage: 142, pageAt: '2026-12-18T10:00:00.000Z', notes: [{ ...note, page: 10 }] });
+  expect(books[1]).toMatchObject({ currentPage: null, pageAt: null, notes: [] });
+});
+test('une photo de la v4 est gardée', () => {
+  const text = JSON.stringify({ app: 'libre', version: 4, exportedAt: iso, books: [{ ...book, photo: '/9j/AAAA' }] });
+  expect(parseBackup(text).books[0]?.photo).toBe('/9j/AAAA');
 });
 const bigPhoto = `/9j/${'A'.repeat(4_000_000)}`;
 test.each([

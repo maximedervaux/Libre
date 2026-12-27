@@ -12,10 +12,11 @@ export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
   await inTransaction(db, async () => {
     await db.runAsync('DELETE FROM books'); // the rest follows through ON DELETE CASCADE
     await db.runAsync(
-      `INSERT INTO books (id, title, author, genre, status, addedAt, finishedAt, overallRank, genreRank, rankedAt, pages)
+      `INSERT INTO books (id, title, author, genre, status, addedAt, finishedAt, overallRank, genreRank, rankedAt, pages, currentPage, pageAt)
        SELECT value ->> 'id', value ->> 'title', value ->> 'author', value ->> 'genre',
          value ->> 'status', value ->> 'addedAt', value ->> 'finishedAt',
-         value ->> 'overallRank', value ->> 'genreRank', value ->> 'rankedAt', value ->> 'pages'
+         value ->> 'overallRank', value ->> 'genreRank', value ->> 'rankedAt', value ->> 'pages',
+         value ->> 'currentPage', value ->> 'pageAt'
        FROM json_each(?) ORDER BY key`,
       books,
     );
