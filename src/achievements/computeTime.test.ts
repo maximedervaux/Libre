@@ -57,7 +57,11 @@ test('Sept sur sept : à cheval sur le changement d’heure', async () => {
 test('Plume : neuf notes et un repère sans texte non, dix notes oui', async () => {
   const id = await book();
   for (let i = 1; i <= 9; i++) await saveNote(db, { bookId: id, text: `n${i}`, page: '', chapter: '' }, now);
-  await saveNote(db, { bookId: id, text: '', page: '12', chapter: '' }, now);
+  // Such a note can no longer be saved, but an old file may hold one.
+  await db.runAsync(
+    "INSERT INTO notes (bookId, text, page, createdAt, updatedAt) VALUES (?, '', 12, ?, ?)",
+    id, now.toISOString(), now.toISOString(),
+  );
   expect(await has('quill')).toBe(false);
   await saveNote(db, { bookId: id, text: 'n10', page: '', chapter: '' }, now);
   expect(await has('quill')).toBe(true);

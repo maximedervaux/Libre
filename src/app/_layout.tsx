@@ -88,6 +88,7 @@ function Screens() {
       <Stack.Screen name="succes" options={{ title: 'Succès' }} />
       <Stack.Screen name="finitions" options={{ title: 'Finitions' }} />
       <Stack.Screen name="importer" options={{ title: 'Importer' }} />
+      <Stack.Screen name="notes" options={{ title: 'Notes' }} />
       <Stack.Screen name="temps" options={PANEL} />
       <Stack.Screen name="page" options={PANEL} />
     </Stack>

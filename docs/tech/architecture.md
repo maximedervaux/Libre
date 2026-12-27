@@ -30,7 +30,7 @@ Règles :
 | `genres/` | Deviner, lister, résoudre un genre | `guessGenre` (`DEFAULT_GENRES`), `genres`, `GenrePicker` |
 | `home/` | Accueil : livres en cours, activité, feuilles | `activity`, `cardLabel`, `carousel`, `CurrentBooks`, `BookCard`, `CarouselDots`, `ActivityList`, `HomeSheets`, `sheets` (`sheetToShow`) |
 | `import/` | Bibliothèque exportée de Babelio, Goodreads ou StoryGraph | `decode` (UTF-8 ou Windows-1252), `csv`, `values`, `sources` (colonnes de chaque app), `identity` (id sans ISBN), `library` (un livre par id), `readFile` (`readImportFile`), `importBooks` (`newBooks`, `importBooks`), `summary`, `steps`, `SourceSteps`, `ImportPreview` |
-| `notes/` | Notes, page en cours et progression | `notes`, `progress`, `progressMode`, `useProgressMode`, `NoteInputs`, `NoteList`, `PageField`, `PageForm`, `BookProgress`, `ProgressBar`, `ResumeCard` |
+| `notes/` | Notes, page en cours et progression | `notes`, `progress`, `progressMode`, `useProgressMode`, `NoteInputs`, `NoteList`, `NoteRow`, `PageField`, `PageForm`, `BookProgress`, `ProgressBar`, `ResumeCard` |
 | `onboarding/` | Présentation du premier lancement | `pages` (textes), `poses`, `timing`, `clock` (démos, fonctions pures), `layout`, `shelf`, `textFit`, `useDemo` (horloge), `Onboarding`, `OnboardingPage`, `PagerControls`, `demos/*` |
 | `profile/` | Chiffres et finitions du Profil | `totals`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow`, `UnrankedList` |
@@ -121,13 +121,14 @@ Conséquence : un lien profond vers un autre écran (`/livre/x`, `/nouveau`…) 
 | `/temps` | `temps.tsx` | `id` | `navigate` (`AddTimeButton`) |
 | `/page` | `page.tsx` | `id` | `navigate` (`BookProgress`, sur la fiche) |
 | `/seance` | `seance.tsx` | – (lit le minuteur en base) | `navigate` après « Terminer la lecture », ou « Terminer » de la notification (`FinishPressed`) |
-| `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` |
+| `/note` | `note.tsx` | `bookId`, `id?` (absent = nouvelle note) | `navigate` depuis `NoteList` et `NoteRow` |
+| `/notes` | `notes.tsx` | `id` (le livre) | `navigate` : « Tout voir » de `NoteList` ; `FlatList` de toutes les notes, la plus récente d'abord |
 | `/ranger` | `ranger.tsx` | `id`, `etape` = `general` ou `genre` | `push` quand un livre passe « terminé », ou depuis « À classer » ; `setParams({ etape: 'genre' })` entre les deux étapes |
 
 Les paramètres arrivent de `useLocalSearchParams()` sans type : chaque écran vérifie `typeof params.x === 'string'` et valide (`normalizeIsbn`, `isDraftName`, `parseId` dans `note.tsx`). Un lien peut contenir n'importe quoi.
 
 Choix de navigation :
-- `router.navigate` plutôt que `push` quand un double tap ne doit ouvrir qu'un écran (`/temps`, `/page`, `/note`, `/seance`, `/modifier`, `/succes`, `/finitions`).
+- `router.navigate` plutôt que `push` quand un double tap ne doit ouvrir qu'un écran (`/temps`, `/page`, `/note`, `/notes`, `/seance`, `/modifier`, `/succes`, `/finitions`).
 - `router.replace` pour ne pas revenir sur le scanner.
 - `router.dismissTo` pour revenir à un écran précis de la pile (`/nouveau`, `/livre/[id]`, `/bibliotheque`).
 - [`leave()`](../../src/shared/leave.ts) : `back()` si possible, sinon `replace('/')` (écran ouvert par un lien).
@@ -151,6 +152,7 @@ graph TD
   home --> books & notes & readings & timer
   timer --> readings & notes & books
   books --> timer
+  notes --> books
   backup --> books & notes & readings & timer
   books --> genres
   books --> book3d

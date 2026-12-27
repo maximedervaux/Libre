@@ -16,13 +16,9 @@ export type NoteFields = { text: string; page: string; chapter: string };
 /** Also the greatest number of pages of a book. */
 export const MAX_PAGE = 99_999;
 
-export function isBlank({ text, page, chapter }: NoteFields): boolean {
-  return (text + page + chapter).trim() === '';
-}
-
 /** What to tell the reader before saving, or null when the note can be saved. */
 export function noteProblem(fields: NoteFields): string | null {
-  if (isBlank(fields)) return 'Écrivez quelques mots, une page ou un chapitre.';
+  if (fields.text.trim() === '') return 'Écrivez quelques mots.';
   const page = fields.page.trim();
   const valid = page === '' || (/^\d+$/.test(page) && Number(page) >= 1 && Number(page) <= MAX_PAGE);
   return valid ? null : 'Cette page n’est pas valide.';

@@ -91,7 +91,6 @@ export default function BookPage() {
             <BookProgress book={book} />
             <AddTimeButton bookId={id} />
           </View>
-          <NoteList bookId={id} notes={data.notes} />
           {finished && recap && (
             <Section title="Bilan">
               <BookRecap recap={recap} />
@@ -101,6 +100,7 @@ export default function BookPage() {
             readings={data.readings}
             onDelete={(reading) => void save(() => deleteReading(db, reading))}
           />
+          <NoteList bookId={id} notes={data.notes} />
           {recap && (
             <RecapSheet
               title={book.title}

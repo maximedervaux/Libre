@@ -89,9 +89,9 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 
 ## 5. Notes et page en cours
 
-1. `NoteList` → `navigate('/note', { bookId, id? })`.
+1. Sur la fiche, sous « Temps de lecture » (ordre : actions, « Bilan », « Temps de lecture », notes), `NoteList` : sans note, seulement « Ajouter une note » (ni titre, ni « Aucune note. ») ; une ou deux, titre « Notes », `NoteRow` et le bouton ; plus de deux, les deux dernières et « Tout voir » (`SectionLink`) sur la ligne du titre, qui ouvre `/notes?id=` (toutes les notes, relues au retour). `NoteRow` et le bouton → `navigate('/note', { bookId, id? })`. Dans une ligne, le texte, puis page et chapitre en gris.
 2. `note.tsx` valide `id` (`parseId`) et vérifie que la note appartient au livre.
-3. `NoteForm` : page, chapitre, quelques mots (`NoteInputs`) ; `noteProblem` avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
+3. `NoteForm` : quelques mots, page (facultatif), chapitre (facultatif) (`NoteInputs`) ; `noteProblem` refuse un texte vide (« Écrivez quelques mots. »), à la création comme à la modification, même avec page ou chapitre ; avant d'enregistrer ; `useLeaveGuard` demande avant de perdre une saisie.
 4. `saveNote` insère ou modifie (`updatedAt`) ; `deleteNote` après confirmation.
 5. La page est sur le livre (`books.currentPage`), pas dans une note : une note avec une page ne la change pas. `progressOf(book)` la donne avec le total, `null` sans page.
    - Fiche, livre non terminé : `ResumeCard` (carte beurre « Reprendre », qui lance le minuteur) tant qu'aucune séance de ce livre ne tourne, et `BookProgress` sous l'action principale, séance comprise : la barre, « Page 142 » sans total, ou le bouton « Indiquer ma page » pour un livre « en cours » sans page.
@@ -100,7 +100,7 @@ Tout ce qui écrit la table `timer` finit par `reload()` ou passe par ces action
 6. Changer de page : toucher la progression ou « Indiquer ma page » → `navigate('/page', { id })`, en feuille comme `/temps`. `PageForm` : champ rempli, sélectionné, clavier ouvert ; vide efface la page. `setCurrentPage`, puis on quitte la feuille ; la fiche relit au retour du focus. Partir sans enregistrer ne demande rien.
 7. Appui long, avec un total seulement : `toggle` passe de « Page 142 sur 380 » à « 37 % » pour toutes les progressions. `createModeStore` (`notes/progressMode.ts`, sur `createChoice` de `shared/choice.ts`) change l'écran tout de suite, puis écrit `progressMode`, une écriture à la fois dans l'ordre des appuis : le dernier choix affiché est le dernier enregistré. Écriture refusée : retour au choix enregistré, et une alerte. Le réglage est lu une fois, au montage de `ProgressModeProvider`.
 
-Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `app/page.tsx`, `timer/SessionDetails.tsx` (fin de séance).
+Fichiers : `notes/*`, `home/cardLabel.ts`, `app/note.tsx`, `app/notes.tsx`, `app/page.tsx`, `timer/SessionDetails.tsx` (fin de séance).
 
 ## 6. Classement
 
