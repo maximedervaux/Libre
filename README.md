@@ -1,10 +1,49 @@
 # Libre
 
-Carnet de lecture mobile (iOS et Android). Aucun compte, aucun abonnement, aucun serveur.
+Un carnet de lecture pour vos livres papier. Aucun compte, aucun abonnement, aucun serveur.
 
-Spec : [docs/spec.md](docs/spec.md)
+[Le site](https://libre-six-mu.vercel.app) · [Télécharger pour Android](https://github.com/maximedervaux/Libre/releases/latest)
 
-## Lancer
+<p>
+  <img src="site/images/ecran-lire-360.webp" width="240" alt="Un livre en cours de lecture dans Libre">
+  <img src="site/images/ecran-classement-360.webp" width="240" alt="Le classement des livres terminés">
+  <img src="site/images/ecran-profil-360.webp" width="240" alt="Le Profil et ses chiffres de lecture">
+</p>
+
+## Pourquoi cette app
+
+Je suis étudiant en développement depuis quelques années, et je cherchais un moyen de suivre mes lectures. Mais entre les comptes à créer et les fuites de données à répétition, je n'avais plus envie de confier ça à un service de plus. J'ai donc fait mon app, où tout reste sur le téléphone.
+
+Au final je l'ai trouvée sympa, alors autant terminer la démarche : la publier, et apprendre comment ça marche.
+
+## Un projet développé par IA
+
+C'est un parti pris : je n'ai pas codé Libre, je l'ai fait développer par une IA. Je voulais voir ce que ça fait d'être de l'autre côté, celui du client qui a un besoin et qui doit l'expliquer.
+
+Je ne l'ai pas laissée faire n'importe quoi pour autant. J'ai plutôt joué le rôle du lead dev, en imposant une façon de travailler :
+
+- une [spec](docs/spec.md), qui décrit ce que l'app doit faire et qui fait autorité ;
+- des [règles de code](docs/tech/README.md) à respecter ;
+- des [contrôles automatiques](docs/tech/pipeline.md) avant chaque commit : types, style et tests.
+
+## Ce que fait Libre
+
+- **Scanner** un livre : le code-barres donne le titre, l'auteur et la couverture, et le livre apparaît en 3D.
+- **Suivre** son temps de lecture, avec un minuteur ou après coup, et la page où l'on en est.
+- **Noter** ce qu'on veut retenir.
+- **Classer** ses livres terminés : pas d'étoiles, une place.
+- **Débloquer** des succès, qui changent l'allure des livres.
+- **Importer** sa liste de Babelio, Goodreads ou StoryGraph, et **exporter** toutes ses données dans un fichier.
+
+L'app est disponible sur Android. Le code est prévu aussi pour iPhone, mais aucune version n'y est publiée.
+
+## Vos données
+
+Vos livres, vos notes et vos temps de lecture restent sur le téléphone. L'app n'envoie que de quoi trouver un livre et sa couverture, comme son ISBN, à Open Library et à la Bibliothèque nationale de France. Le détail est dans [réseau et vie privée](docs/tech/reseau-et-vie-privee.md).
+
+En contrepartie, la seule sauvegarde est le fichier que vous exportez : pensez-y de temps en temps.
+
+## Lancer le projet
 
 Il faut [nvm](https://github.com/nvm-sh/nvm) et l'app Expo Go sur le téléphone.
 
