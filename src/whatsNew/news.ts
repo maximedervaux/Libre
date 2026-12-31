@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.6.0',
+    news: [
+      { line: 'Libre a une nouvelle icône : un corgi plongé dans son livre.' },
+      { line: 'La police adaptée à la dyslexie change : plus douce, plus discrète.' },
+      { line: 'Un souci ? « Signaler un problème » vous attend dans les Réglages.' },
+      { line: 'Vous relisez l’e-mail avant l’envoi : rien ne part tout seul.' },
+    ],
+  },
+  {
     version: '1.5.0',
     news: [
       { line: 'Touchez votre page pour la changer : plus besoin d’écrire une note.' },
