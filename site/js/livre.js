@@ -77,11 +77,15 @@ function playArt(tl, chapter, at) {
 
 function story(tome, { leaves, chapters }, desktop) {
   const count = leaves.length;
-  const width = () => tome.querySelector('.book').offsetWidth;
+  const book = tome.querySelector('.book');
+  const text = tome.querySelector('.hero-text');
+  const width = () => book.offsetWidth;
+  /** Where the buttons end: on a phone, the closed book takes the room left under them. */
+  const textEnd = () => text.offsetTop + text.offsetHeight;
   // Closed: beside the title on a computer, under it on a phone.
   const closed = desktop
     ? { x: () => innerWidth * 0.25 - width() / 2, y: 0, scale: 0.86, rotationX: -13 }
-    : { x: 0, y: () => innerHeight * 0.2, scale: 0.62, rotationX: -13 };
+    : { x: 0, y: () => textEnd() / 2, scale: () => Math.min(0.62, (0.7 * (innerHeight - textEnd())) / book.offsetHeight), rotationX: -13 };
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },

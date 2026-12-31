@@ -252,10 +252,9 @@ footer li a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .hero h1 { font-size: min(21vw, 22rem); }
   .hero-text { position: relative; }
 
-  .scan { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 5vw; overflow: clip; }
-  .scan .say h2, .read .say h2, .rank .say h2, .testers .say h2 { white-space: nowrap; font-size: min(8.8vw, 10rem); }
-  .unlock .say { max-width: none; }
-  .unlock .lede { max-width: 34rem; }
+  .chapter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6vw; }
+  .chapter .art { margin-top: 0; }
+  .testers .say h2 { white-space: nowrap; font-size: min(8.8vw, 10rem); }
   .get h2 { font-size: min(6.4vw, 7rem); }
 
   .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 4vw; }
