@@ -84,7 +84,7 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `timer/` : le minuteur et la fin de séance.
 - `whatsNew/` : les nouveautés, montrées après une mise à jour.
 
-`assets/fonts/` contient la police OpenDyslexic (Abbie Gonzalez), sous [licence SIL OFL](assets/fonts/OpenDyslexic-OFL.txt).
+`assets/fonts/` contient la police Atkinson Hyperlegible Next (Braille Institute), sous [licence SIL OFL](assets/fonts/AtkinsonHyperlegibleNext-OFL.txt).
 
 `modules/reading-notification/` est le module natif Android de la notification du minuteur.
 

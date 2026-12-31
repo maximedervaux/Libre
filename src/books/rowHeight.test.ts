@@ -10,7 +10,7 @@ test('elle suit la taille de police du système', () => {
   expect(rowHeight(USUAL, 2, true)).toBe((25 + 22 + 22) * 2 + 16);
 });
 test('la police adaptée, plus haute, a la place de ses deux ou trois lignes', () => {
-  // Drawn lines: 1.82 times the drawn size.
-  expect(rowHeight(DYSLEXIC, 2)).toBeGreaterThanOrEqual((17 + 15) * DYSLEXIC.size * 1.82 * 2 + 16);
-  expect(rowHeight(DYSLEXIC, 2, true)).toBeGreaterThanOrEqual((17 + 15 + 15) * DYSLEXIC.size * 1.82 * 2 + 16);
+  // Drawn lines: at least the leading of the font.
+  expect(rowHeight(DYSLEXIC, 2)).toBeGreaterThanOrEqual((17 + 15) * DYSLEXIC.size * DYSLEXIC.leading * 2 + 16);
+  expect(rowHeight(DYSLEXIC, 2, true)).toBeGreaterThanOrEqual((17 + 15 + 15) * DYSLEXIC.size * DYSLEXIC.leading * 2 + 16);
 });

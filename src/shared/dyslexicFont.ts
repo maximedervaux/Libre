@@ -1,6 +1,6 @@
 import { loadAsync } from 'expo-font';
-import bold from '../../assets/fonts/OpenDyslexic-Bold.otf';
-import regular from '../../assets/fonts/OpenDyslexic-Regular.otf';
+import bold from '../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf';
+import regular from '../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf';
 import { DYSLEXIC_FONT } from './typeface';
 
 /** The app waits for its font at launch, but never longer: it would stay blank. */

@@ -170,7 +170,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 
 ### 14. Police adaptée à la dyslexie
 - **Dans les Réglages**, une case à cocher, « Police adaptée à la dyslexie », passe toute l'app dans une police plus lisible, comme sur une liseuse : tout de suite, sans redémarrer, et dès le premier écran aux lancements suivants. Par défaut : la police habituelle.
-- **La police** est OpenDyslexic (licence libre SIL OFL), livrée avec l'app : aucun téléchargement. Ses lettres gardent la hauteur habituelle ; plus larges et plus espacées, elles demandent plus de place, et les écrans s'y adaptent sans couper de mot.
+- **La police** (changée dans la 1.6) est Atkinson Hyperlegible Next (licence libre SIL OFL), livrée avec l'app : aucun téléchargement. Des lettres sobres, dessinées pour ne pas se confondre (b et d, l, I et 1, O et 0), à la hauteur habituelle et un peu plus espacées. OpenDyslexic, utilisée jusqu'à la 1.5, était trop marquée et trop large.
 - Restent dans la police du téléphone : ce que le système affiche lui-même (alertes, calendrier, notification du minuteur).
 - Si la police ne se charge pas, l'app marche avec la police habituelle.
 - Le choix reste sur le téléphone et n'est pas dans la sauvegarde.
@@ -182,7 +182,7 @@ Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pou
 - Une nouveauté propre à une plateforme n'est annoncée que sur celle-ci.
 
 ### 16. Mascotte
-- Le corgi de l'icône apparaît quand il n'y a encore aucun livre, sur l'accueil et dans la bibliothèque, et dans la feuille des nouveautés. Nulle part ailleurs : il reste une surprise.
+- Le corgi de l'icône, plongé dans un livre, apparaît quand il n'y a encore aucun livre, sur l'accueil et dans la bibliothèque, et dans la feuille des nouveautés. Nulle part ailleurs : il reste une surprise.
 - Il est décoratif : un lecteur d'écran l'ignore.
 
 ## Version 1.3
@@ -232,7 +232,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - Les anciennes sauvegardes s'importent toujours. Une version plus ancienne de Libre refuse ce fichier et le dit.
 - Un fichier trop lourd ou illisible n'est jamais dit invalide : « Ce fichier n’a pas pu être lu. », puis « Il est peut-être trop lourd pour ce téléphone. Gardez-le : vos données n’ont pas changé. »
 
-### 22. Signaler un problème (prochaine version)
+### 22. Signaler un problème (version 1.6)
 - Reporté de la 1.4.0. Adresse choisie par Maxime le 31/12/2026 : `support@libre.maximeder.fr`.
 - **Dans les Réglages, et sur l'écran d'erreur** : « Signaler un problème ». Le bouton ouvre l'app d'e-mail du téléphone avec un message prêt, que l'on relit, complète et envoie soi-même. Libre n'envoie rien.
 - **Le message** contient l'état de l'app : la version de Libre, le système et sa version, le modèle du téléphone (Android), la taille de l'écran et celle du texte. Rien sur les livres ni les lectures.
@@ -243,7 +243,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 
 ### 23. L'état du livre sur une ligne
 - Les quatre états restent en toutes lettres : « PAL » et « DNF » ne parlent qu'aux lecteurs assidus. Chaque case prend la largeur de son mot, au lieu d'un quart de la ligne.
-- Une seule ligne sur un téléphone de 360 points ou plus avec la police habituelle. Deux lignes, puis quatre, seulement quand un mot serait coupé : écran plus étroit, police agrandie ou adaptée à la dyslexie.
+- Une seule ligne sur un téléphone de 360 points ou plus avec la police habituelle. Deux lignes, puis quatre, seulement quand un mot serait coupé : écran plus étroit ou police agrandie.
 
 ### 24. La page où l'on en est
 - **Sur le livre, pas dans une note.** Une seule page par livre, de 1 à 99 999. Une page au-delà du total compte comme la dernière.
@@ -258,7 +258,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - **Réglages**, un écran de lignes simples :
   - **Affichage** : « Police adaptée à la dyslexie ».
   - **Mes données** : « Exporter mes données » (« Livres, temps, notes et photos de couverture. »), « Importer une sauvegarde » (« Remplace vos données actuelles. »), « Importer depuis une autre app » (« Babelio, Goodreads ou StoryGraph. »).
-  - **À propos** : « Revoir la présentation », puis en petit et en gris la version installée : « Libre 1.5.0 ».
+  - **À propos** : « Revoir la présentation », « Signaler un problème » (section 22), puis en petit et en gris la version installée : « Libre 1.6.0 ».
 
 ## Charte graphique
 
