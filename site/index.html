@@ -43,6 +43,7 @@
     <p class="vows">Aucun compte. Aucun abonnement. Aucun serveur.</p>
     <p class="act">
       <a class="button" href="#telecharger">Télécharger pour Android</a>
+      <a class="button ghost" href="#testeur">Devenir testeur</a>
     </p>
   </div>
 
@@ -145,6 +146,29 @@
   </div>
   <div class="shelf" aria-hidden="true">
     <span>Candide</span><span>Germinal</span><span>Le Horla</span><span>Cyrano de Bergerac</span><span>Les Fleurs du mal</span><span>Madame Bovary</span><span>Arsène Lupin</span><span>Le Fantôme de l’Opéra</span><span>Les Trois Mousquetaires</span><span>Le Comte de Monte-Cristo</span>
+  </div>
+</section>
+
+<section class="testers grain" id="testeur" aria-labelledby="t-testers">
+  <div class="say">
+    <h2 id="t-testers">Testez.</h2>
+    <p class="lede">Libre prépare son arrivée sur le Play Store, et il lui faut des testeurs.</p>
+    <p>Avant de publier une app, Google demande qu’au moins douze personnes l’essaient pendant quatorze jours d’affilée. Il suffit d’un téléphone Android et d’un compte Google.</p>
+    <p>Vous recevrez un lien pour rejoindre le test et installer Libre depuis le Play Store. Restez inscrit les quatorze jours, ouvrez l’app de temps en temps, et dites-nous ce qui cloche.</p>
+  </div>
+  <div class="apply">
+    <!-- Shown by the script, which writes the e-mail. Without it, the address below is enough. -->
+    <form id="tester" hidden>
+      <label for="tester-email">Adresse de votre compte Google</label>
+      <input id="tester-email" type="email" autocomplete="email" required aria-describedby="tester-email-help">
+      <p id="tester-email-help" class="help">Celle que vous utilisez sur le Play Store : c’est elle que Google invite.</p>
+      <label for="tester-phone">Modèle du téléphone (facultatif)</label>
+      <input id="tester-phone" type="text" autocomplete="off" maxlength="100">
+      <button class="button" type="submit">Préparer l’e-mail</button>
+      <p class="help">Votre app d’e-mail s’ouvre avec le message déjà écrit. Rien ne part tant que vous ne l’envoyez pas.</p>
+    </form>
+    <p>Vous pouvez aussi écrire directement à <a href="mailto:support@libre.maximeder.fr?subject=Devenir%20testeur%20de%20Libre">support@libre.maximeder.fr</a>, en indiquant l’adresse de votre compte Google.</p>
+    <p><a href="/vie-privee#testeurs">Ce que devient votre adresse</a></p>
   </div>
 </section>
 

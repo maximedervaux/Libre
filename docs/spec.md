@@ -203,6 +203,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - Une page en français qui présente Libre et permet de la télécharger, dans le dossier `site/`, hébergée sur Vercel. Statique : pas de serveur à nous, pas de compte.
 - **Mêmes principes que l'app** : aucun cookie, aucun suivi, aucune police ni aucun script chargés d'un autre site.
 - **Télécharger** : l'APK Android de la dernière version publiée sur GitHub, avec la version d'Android nécessaire et la marche à suivre. Pour iPhone, le site dit simplement que l'app n'est pas encore disponible.
+- **Devenir testeur** : un formulaire (adresse du compte Google, modèle du téléphone facultatif) pour le test fermé que Google demande avant le Play Store. Il prépare un e-mail que la personne envoie elle-même ; le site ne reçoit et ne garde rien.
 - Rien d'inventé : ni avis, ni chiffres d'utilisateurs, ni fonction absente de l'app.
 - Lisible sur téléphone comme sur ordinateur, au clavier et au lecteur d'écran ; animations réduites respectées.
 

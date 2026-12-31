@@ -4,7 +4,7 @@ Pages statiques écrites à la main : pas de dépendance, pas d’étape de buil
 
 - `index.html`, `vie-privee.html`, `404.html` : les pages.
 - `css/site.css` : la charte et la mise en page. `css/livre.css` : le livre 3D.
-- `js/main.js` : manipuler le livre, télécharger l’APK directement. Le site marche sans.
+- `js/main.js` : manipuler le livre, télécharger l’APK directement, préparer l’e-mail d’un futur testeur. Le site marche sans.
 - `vercel.json` : adresses sans `.html`, en-têtes de sécurité, cache d’une semaine pour les images.
 
 ## À chaque nouvelle version de l’app
