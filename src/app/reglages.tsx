@@ -25,7 +25,7 @@ export default function Settings() {
       <Section title="Affichage">
         <Checkbox
           label="Police adaptée à la dyslexie"
-          hint="Des lettres plus marquées et plus espacées, dans toute l’app."
+          hint="Des lettres faciles à distinguer et plus espacées, dans toute l’app."
           checked={dyslexic}
           onPress={toggleFont}
         />
