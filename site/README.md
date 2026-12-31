@@ -7,6 +7,7 @@ Pages statiques écrites à la main : pas d’étape de build. Rien n’est char
 - `js/livre.js` : range les chapitres (`.chapter`) sur les pages du livre et les tourne avec le défilement.
 - `js/main.js` : télécharger l’APK directement.
 - `js/gsap.min.js`, `js/ScrollTrigger.min.js` : GSAP 3.15.1, fichiers d’origine. Ils gardent leur propre licence, gratuite mais pas libre (https://gsap.com/standard-license) : la GPL du projet ne les couvre pas.
+- `js/main.js` : manipuler le livre, télécharger l’APK directement, préparer l’e-mail d’un futur testeur. Le site marche sans.
 - `vercel.json` : adresses sans `.html`, en-têtes de sécurité, cache d’une semaine pour les images.
 
 ## Le livre

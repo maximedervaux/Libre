@@ -1,8 +1,8 @@
 import { Image } from 'react-native';
 import corgi from '../../../assets/mascotte.png';
 
-/** Those of the image: 400 × 390. */
-const RATIO = 400 / 390;
+/** Those of the image: 359 × 400. */
+const RATIO = 359 / 400;
 
 /** The corgi of the app's icon. Decorative: the text beside it says everything. */
 export function Mascot({ height = 112 }: { height?: number }) {

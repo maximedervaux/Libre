@@ -39,15 +39,36 @@
 
 <main id="contenu" tabindex="-1">
 
-<!-- One book for the whole story. livre.js puts each chapter on its pages and turns them with the
-     scroll. Without JavaScript, or with reduced motion, the chapters simply follow each other. -->
-<div class="tome">
-  <div class="hero grain">
-    <div class="sky"></div>
-    <div class="hero-text">
-      <h1>Libre.</h1>
-      <p class="lede">Le carnet de bord de vos livres papier.</p>
-      <p class="act"><a class="button" href="#telecharger">Télécharger pour Android</a></p>
+<section class="hero grain">
+  <div class="hero-text">
+    <h1>Libre.</h1>
+    <p class="lede">Le carnet de bord de vos livres papier.</p>
+    <p class="vows">Aucun compte. Aucun abonnement. Aucun serveur.</p>
+    <p class="act">
+      <a class="button" href="#telecharger">Télécharger pour Android</a>
+      <a class="button ghost" href="#testeur">Devenir testeur</a>
+    </p>
+  </div>
+
+  <!-- The only 3D book of the site. Without JavaScript, it arrives and stays still. -->
+  <div class="stage">
+    <div class="book" role="img" aria-label="Un livre en 3D : Vingt mille lieues sous les mers, de Jules Verne, avec un ruban rouge.">
+      <div class="shadow"></div>
+      <div class="ribbon"></div>
+      <div class="face back"></div>
+      <div class="face leaves leaves-fore"></div>
+      <div class="face leaves leaves-top"></div>
+      <div class="face leaves leaves-bottom"></div>
+      <div class="face spine"><span>Vingt mille lieues sous les mers</span></div>
+      <div class="face page">
+        <p class="page-chapter">I</p>
+        <p class="page-title">Un écueil fuyant</p>
+        <p>L’année 1866 fut marquée par un événement bizarre, un phénomène inexpliqué et inexplicable que personne n’a sans doute oublié.</p>
+      </div>
+      <div class="cover">
+        <div class="face inside"></div>
+        <div class="face front"><img src="/images/vingt-mille-lieues.webp" width="600" height="900" alt="" fetchpriority="high" draggable="false"></div>
+      </div>
     </div>
     <div class="stage">
       <div class="place"><div class="book-tilt"><div class="spin">
@@ -122,6 +143,29 @@
   </div>
   <div class="shelf" aria-hidden="true">
     <span>Candide</span><span>Germinal</span><span>Le Horla</span><span>Cyrano de Bergerac</span><span>Les Fleurs du mal</span><span>Madame Bovary</span><span>Arsène Lupin</span><span>Le Fantôme de l’Opéra</span><span>Les Trois Mousquetaires</span><span>Le Comte de Monte-Cristo</span>
+  </div>
+</section>
+
+<section class="testers grain" id="testeur" aria-labelledby="t-testers">
+  <div class="say">
+    <h2 id="t-testers">Testez.</h2>
+    <p class="lede">Libre prépare son arrivée sur le Play Store, et il lui faut des testeurs.</p>
+    <p>Avant de publier une app, Google demande qu’au moins douze personnes l’essaient pendant quatorze jours d’affilée. Il suffit d’un téléphone Android et d’un compte Google.</p>
+    <p>Vous recevrez un lien pour rejoindre le test et installer Libre depuis le Play Store. Restez inscrit les quatorze jours, ouvrez l’app de temps en temps, et dites-nous ce qui cloche.</p>
+  </div>
+  <div class="apply">
+    <!-- Shown by the script, which writes the e-mail. Without it, the address below is enough. -->
+    <form id="tester" hidden>
+      <label for="tester-email">Adresse de votre compte Google</label>
+      <input id="tester-email" type="email" autocomplete="email" required aria-describedby="tester-email-help">
+      <p id="tester-email-help" class="help">Celle que vous utilisez sur le Play Store : c’est elle que Google invite.</p>
+      <label for="tester-phone">Modèle du téléphone (facultatif)</label>
+      <input id="tester-phone" type="text" autocomplete="off" maxlength="100">
+      <button class="button" type="submit">Préparer l’e-mail</button>
+      <p class="help">Votre app d’e-mail s’ouvre avec le message déjà écrit. Rien ne part tant que vous ne l’envoyez pas.</p>
+    </form>
+    <p>Vous pouvez aussi écrire directement à <a href="mailto:support@libre.maximeder.fr?subject=Devenir%20testeur%20de%20Libre">support@libre.maximeder.fr</a>, en indiquant l’adresse de votre compte Google.</p>
+    <p><a href="/vie-privee#testeurs">Ce que devient votre adresse</a></p>
   </div>
 </section>
 

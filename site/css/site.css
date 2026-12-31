@@ -109,6 +109,7 @@ section { padding: clamp(4.5rem, 9vw, 9rem) var(--gutter); }
 .hero h1 { margin-left: -0.05em; font-size: clamp(min(6rem, 30vw), 33vw, 13rem); line-height: 0.85; }
 .hero .lede { margin-top: 1.5rem; }
 .act { margin-top: 1.75rem; }
+.hero .act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 
 /* The chapters of the book. livre.css puts them on its pages. */
 .chapter .art { margin-top: 3rem; }
@@ -196,6 +197,16 @@ section { padding: clamp(4.5rem, 9vw, 9rem) var(--gutter); }
 .shelf span:nth-child(9) { height: 21rem; background: #a23b2a; }
 .shelf span:nth-child(10) { height: 22rem; flex-grow: 1.4; background: #2f4a7a; }
 
+.testers { background: var(--sage); }
+.apply { max-width: 34rem; margin-top: 3rem; }
+.apply > p { margin-top: 1rem; }
+.apply form { margin-bottom: 2rem; padding: clamp(1.25rem, 4vw, 2rem); border-radius: 20px; background: var(--paper); }
+.apply label { display: block; }
+.apply input { width: 100%; min-height: 3.25rem; margin-top: 0.4rem; padding: 0.5rem 1rem; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; }
+.apply .help { margin-top: 0.4rem; color: var(--muted); font-size: 1rem; }
+.apply .help + label { margin-top: 1.5rem; }
+.apply .button { width: 100%; margin-top: 1.75rem; }
+
 .get { background: var(--ink); color: var(--paper); }
 .get h2 { font-size: clamp(min(3rem, 13vw), 8vw, 7rem); }
 .get-main .lede { margin-top: 1.5rem; }
@@ -241,8 +252,10 @@ footer li a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .hero h1 { font-size: min(21vw, 22rem); }
   .hero-text { position: relative; }
 
-  .chapter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6vw; }
-  .chapter .art { margin-top: 0; }
+  .scan { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 5vw; overflow: clip; }
+  .scan .say h2, .read .say h2, .rank .say h2, .testers .say h2 { white-space: nowrap; font-size: min(8.8vw, 10rem); }
+  .unlock .say { max-width: none; }
+  .unlock .lede { max-width: 34rem; }
   .get h2 { font-size: min(6.4vw, 7rem); }
 
   .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 4vw; }
@@ -250,6 +263,9 @@ footer li a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .home .say h2 { font-size: clamp(3.25rem, 7.4vw, 8rem); }
   .shelf { margin: 0 calc(-1 * var(--gutter)) 0 0; padding: 0 var(--gutter) 0 0; }
   .shelf span { zoom: 1.25; font-size: 1rem; }
+
+  .testers { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; gap: 6vw; }
+  .apply { margin-top: 0; }
 
   .get { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem 7vw; }
   .get-side { grid-row: 1 / 3; grid-column: 2; }
