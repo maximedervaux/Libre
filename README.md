@@ -90,4 +90,4 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 
 ## Licence
 
-Libre est un logiciel libre, sous [licence GPL-3.0](LICENSE) : chacun peut l'utiliser, le modifier et le redistribuer, à condition de garder le code ouvert sous la même licence.
+Libre est un logiciel libre, sous [licence GPL-3.0](LICENSE) : chacun peut l'utiliser, le modifier et le redistribuer, à condition de garder le code ouvert sous la même licence. Exceptions : la police OpenDyslexic, et GSAP dans `site/js/`, qui gardent la leur.
