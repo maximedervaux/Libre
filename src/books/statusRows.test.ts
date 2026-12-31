@@ -1,6 +1,6 @@
 import { space } from '../shared/theme';
 import { DYSLEXIC, USUAL } from '../shared/typeface';
-import { dyslexicWidth } from '../test/openDyslexic';
+import { dyslexicWidth } from '../test/atkinson';
 import { statusRows } from './statusRows';
 
 /** The four labels, with their width in Georgia bold, the widest it gets (Noto Serif is narrower), from the size. */
@@ -36,8 +36,8 @@ test('une ligne sur un téléphone', () => {
   expect(statusRows(320, 1, USUAL)).toBe(2);
   expect(statusRows(411, 1.15, USUAL)).toBe(1);
 });
-test('deux lignes avec la police dyslexie', () => {
-  expect(statusRows(360, 1, DYSLEXIC)).toBe(2);
+test('une ligne aussi avec la police dyslexie', () => {
+  expect(statusRows(360, 1, DYSLEXIC)).toBe(1);
 });
 test('quatre lignes quand deux ne tiennent plus', () => {
   expect(statusRows(320, 2, USUAL)).toBe(4);

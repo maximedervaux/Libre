@@ -1,9 +1,9 @@
 import { space } from '../shared/theme';
 import { DYSLEXIC, USUAL } from '../shared/typeface';
-import { dyslexicWidth } from '../test/openDyslexic';
+import { dyslexicWidth } from '../test/atkinson';
 import { sideBySide } from './sideBySide';
 
-/** « Livres terminés » in capitals: Menlo and its letter spacing, or OpenDyslexic without any. */
+/** « Livres terminés » in capitals: Menlo and its letter spacing, or Atkinson Hyperlegible Next and its own. */
 const TITLE = 'LIVRES TERMINÉS';
 const usualTitle = TITLE.length * (11 * 0.602 + 1.5);
 const dyslexicTitle = dyslexicWidth(TITLE, 11 * DYSLEXIC.size);
@@ -20,12 +20,13 @@ test.each([320, 360, 375, 393, 411, 600, 1024])('%i de large : côte à côte, l
 });
 
 test('côte à côte sur un téléphone', () => {
-  for (const width of [360, 375, 393, 411]) expect(sideBySide(width, 1, USUAL)).toBe(true);
+  for (const typeface of [USUAL, DYSLEXIC]) {
+    for (const width of [360, 375, 393, 411]) expect(sideBySide(width, 1, typeface)).toBe(true);
+  }
 });
 
 test('l’une sous l’autre quand la place manque', () => {
   expect(sideBySide(320, 1, USUAL)).toBe(false);
-  expect(sideBySide(411, 1, DYSLEXIC)).toBe(false);
   expect(sideBySide(411, 2, USUAL)).toBe(false);
 });
 

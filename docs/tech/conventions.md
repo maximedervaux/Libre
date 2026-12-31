@@ -59,7 +59,7 @@ test: lecture d'un livre inconnu, tests des couvertures séparés
 | `useReloadOnReturn(reload)` | [useReloadOnReturn.ts](../../src/shared/useReloadOnReturn.ts) | le jour a pu changer pendant que l'app dormait | écrans qui affichent « aujourd'hui » ou « cette semaine » (Accueil, Profil). `reload` stable. |
 | `useCameraAccess()` | [useCameraAccess.ts](../../src/shared/useCameraAccess.ts) | demander la caméra une fois, relire au retour des réglages | scan et photo |
 | `useTimer()` | [TimerProvider.tsx](../../src/timer/TimerProvider.tsx) | un seul minuteur, actions en file, relecture après chacune | tout ce qui touche au minuteur ; `reload()` après un changement fait ailleurs (livre renommé ou supprimé, import) ; `latest()` pour lire le minuteur dans un écran, appuis de la notification compris |
-| `useTypeface()` | [useTypeface.tsx](../../src/shared/useTypeface.tsx) | la police de toute l'app, plus large et plus haute si le lecteur a coché la police adaptée | calculer une hauteur ou une largeur d'après un texte, avec `lineOf` ; `Text.tsx` et `Field` s'occupent du reste |
+| `useTypeface()` | [useTypeface.tsx](../../src/shared/useTypeface.tsx) | la police de toute l'app, habituelle ou adaptée si le lecteur l'a cochée | calculer une hauteur ou une largeur d'après un texte, avec `lineOf` ; `Text.tsx` et `Field` s'occupent du reste |
 | `useProgressMode()` | [useProgressMode.tsx](../../src/notes/useProgressMode.tsx) | un seul choix pages / pourcentage pour toutes les progressions, écran du dessous compris | afficher une progression ; `accessibility` se pose sur l'élément que lit le lecteur d'écran (la carte entière sur l'accueil) |
 
 ## Pièges déjà rencontrés

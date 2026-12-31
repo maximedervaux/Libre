@@ -47,7 +47,7 @@ test('l’écran verrouillé n’est annoncé que sur Android', () => {
   expect(locked('ios')).toEqual([]);
 });
 
-test.each(['1.2.0', '1.3.0', '1.4.0', '1.5.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
+test.each(['1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
   for (const os of ['android', 'ios']) {
     const lines = newsOf({ version, os });
     expect(lines.length).toBeGreaterThanOrEqual(4);
@@ -76,4 +76,15 @@ test('la 1.5.0 dit les mêmes choses sur Android et sur iOS', () => {
   ];
   expect(newsOf({ version: '1.5.0', os: 'ios' })).toEqual(lines);
   expect(newsOf({ version: '1.5.0', os: 'android' })).toEqual(lines);
+});
+
+test('la 1.6.0 dit les mêmes choses sur Android et sur iOS', () => {
+  const lines = [
+    'Libre a une nouvelle icône : un corgi plongé dans son livre.',
+    'La police adaptée à la dyslexie change : plus douce, plus discrète.',
+    'Un souci ? « Signaler un problème » vous attend dans les Réglages.',
+    'Vous relisez l’e-mail avant l’envoi : rien ne part tout seul.',
+  ];
+  expect(newsOf({ version: '1.6.0', os: 'ios' })).toEqual(lines);
+  expect(newsOf({ version: '1.6.0', os: 'android' })).toEqual(lines);
 });

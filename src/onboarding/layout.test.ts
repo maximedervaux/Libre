@@ -1,6 +1,6 @@
 import { type Face, faceTransform } from '../book3d/faceTransform';
 import { DYSLEXIC, USUAL } from '../shared/typeface';
-import { dyslexicWidth } from '../test/openDyslexic';
+import { dyslexicWidth } from '../test/atkinson';
 import { BOOK, bookBox, COVER_RATIO, type Scene, sheetLayout, stripHeight, timerLayout } from './layout';
 import { arrive, dressUp } from './poses';
 import { DURATIONS } from './timing';

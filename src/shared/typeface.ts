@@ -10,16 +10,20 @@ export type Typeface = {
   leading: number;
   /** How wide a text is, against the usual font. */
   width: number;
+  /** Between the letters, against the size drawn. */
+  spacing: number;
   /** Size of « Libre » on the cover of the presentation's book, against the height of the book. */
   coverTitle: number;
 };
 
-export const DYSLEXIC_FONT = 'OpenDyslexic';
+export const DYSLEXIC_FONT = 'AtkinsonHyperlegibleNext';
 
-export const USUAL: Typeface = { dyslexic: false, size: 1, leading: 0, width: 1, coverTitle: 0.17 };
-/** Its letters are larger: drawn at 85 %, they are as tall as Georgia's, and still a third wider. */
+export const USUAL: Typeface = {
+  dyslexic: false, size: 1, leading: 0, width: 1, spacing: 0, coverTitle: 0.17,
+};
+/** Drawn at 97 %, its letters are as tall as Georgia's. Spaced a little, it is no wider. */
 export const DYSLEXIC: Typeface = {
-  dyslexic: true, size: 0.85, leading: 1.82, width: 1.4, coverTitle: 0.155,
+  dyslexic: true, size: 0.97, leading: 1.3, width: 1, spacing: 0.04, coverTitle: 0.17,
 };
 
 /** Height of a line of text whose style asks for `fontSize` and `lineHeight`. */
@@ -38,8 +42,8 @@ export function dress(
     ...style,
     fontFamily: DYSLEXIC_FONT,
     fontSize: fontSize * typeface.size,
-    // Its letters are already far apart.
-    letterSpacing: 0,
+    // Instead of the spacing of the style, made for the fixed-width font.
+    letterSpacing: fontSize * typeface.size * typeface.spacing,
     ...(lineHeight !== undefined && { lineHeight: lineOf(typeface, fontSize, lineHeight) }),
     // Stands in for the fixed-width font too: the digits of the timer must not move.
     ...(fontFamily === fonts.mono && { fontVariant: ['tabular-nums'] as const }),

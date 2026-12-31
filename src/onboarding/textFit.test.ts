@@ -1,5 +1,5 @@
 import { DYSLEXIC, USUAL } from '../shared/typeface';
-import { dyslexicWidth } from '../test/openDyslexic';
+import { dyslexicWidth } from '../test/atkinson';
 import { PAGES } from './pages';
 import { COMPACT, fitText, NORMAL } from './textFit';
 
@@ -103,11 +103,11 @@ test('police adaptée : sur un écran courant, tout le texte de la page 5 se voi
   });
   const measure = (text: string, size: number) => dyslexicWidth(text, size * DYSLEXIC.size);
   const block = (text: string, size: number) =>
-    wrap(text, size, inner, measure) * size * DYSLEXIC.size * 1.82 + sizes.gap;
-  const text = 8 + 2 * title * DYSLEXIC.size * 1.82
+    wrap(text, size, inner, measure) * size * DYSLEXIC.size * DYSLEXIC.leading + sizes.gap;
+  const text = 8 + 2 * title * DYSLEXIC.size * DYSLEXIC.leading
     + block(last.line, sizes.line.fontSize) + block(last.aside!, sizes.aside.fontSize);
-  const scan = wrap(BUTTONS[0]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * 1.82 + 2;
-  const other = wrap(BUTTONS[1]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * 1.82 + 2;
+  const scan = wrap(BUTTONS[0]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * DYSLEXIC.leading + 2;
+  const other = wrap(BUTTONS[1]!, 17, inner - 60, measure) * 17 * DYSLEXIC.size * DYSLEXIC.leading + 2;
   expect(text + 16 + Math.max(44, scan) + 8 + Math.max(44, other) + 8 + 44 + minStage).toBeLessThanOrEqual(height);
   expect(title).toBeGreaterThanOrEqual(28);
 });
