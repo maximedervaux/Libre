@@ -3,10 +3,12 @@ const expo = require('eslint-config-expo/flat');
 const tseslint = require('typescript-eslint');
 
 module.exports = defineConfig([
-  { ignores: ['dist/**', '.expo/**', '.worktrees/**'] },
+  { ignores: ['dist/**', '.expo/**', '.worktrees/**', 'site/js/*.min.js'] },
   expo,
   // No comment may turn a rule off: fix the cause.
   { linterOptions: { noInlineConfig: true } },
+  // GSAP, loaded by its own file before this one.
+  { files: ['site/js/livre.js'], languageOptions: { globals: { gsap: 'readonly', ScrollTrigger: 'readonly' } } },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],

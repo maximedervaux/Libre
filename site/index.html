@@ -21,6 +21,9 @@
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/livre.css">
+<script src="/js/gsap.min.js" defer></script>
+<script src="/js/ScrollTrigger.min.js" defer></script>
+<script src="/js/livre.js" defer></script>
 <script src="/js/main.js" defer></script>
 </head>
 <body>
@@ -36,112 +39,86 @@
 
 <main id="contenu" tabindex="-1">
 
-<section class="hero grain">
-  <div class="hero-text">
-    <h1>Libre.</h1>
-    <p class="lede">Le carnet de bord de vos livres papier.</p>
-    <p class="vows">Aucun compte. Aucun abonnement. Aucun serveur.</p>
-    <p class="act">
-      <a class="button" href="#telecharger">Télécharger pour Android</a>
-    </p>
+<!-- One book for the whole story. livre.js puts each chapter on its pages and turns them with the
+     scroll. Without JavaScript, or with reduced motion, the chapters simply follow each other. -->
+<div class="tome">
+  <div class="hero grain">
+    <div class="sky"></div>
+    <div class="hero-text">
+      <h1>Libre.</h1>
+      <p class="lede">Le carnet de bord de vos livres papier.</p>
+      <p class="act"><a class="button" href="#telecharger">Télécharger pour Android</a></p>
+    </div>
+    <div class="stage">
+      <div class="place"><div class="book-tilt"><div class="spin">
+        <div class="book" role="img" aria-label="Un livre en 3D : Vingt mille lieues sous les mers, de Jules Verne, avec un ruban rouge.">
+          <div class="shadow"></div>
+          <div class="ribbon"></div>
+          <div class="face back"></div>
+          <div class="face leaves leaves-fore"></div>
+          <div class="face leaves leaves-top"></div>
+          <div class="face leaves leaves-bottom"></div>
+          <div class="face spine" aria-hidden="true"><span>Vingt mille lieues sous les mers</span></div>
+          <div class="deck">
+            <div class="side last"></div>
+            <div class="leaf cover">
+              <div class="side verso"></div>
+              <div class="side recto"><img src="/images/vingt-mille-lieues.webp" width="600" height="900" alt="" fetchpriority="high"></div>
+            </div>
+          </div>
+        </div>
+      </div></div></div>
+    </div>
   </div>
 
-  <!-- The only 3D book of the site. Without JavaScript, it arrives and stays still. -->
-  <div class="stage">
-    <div class="book" role="img" aria-label="Un livre en 3D : Vingt mille lieues sous les mers, de Jules Verne, avec un ruban rouge.">
-      <div class="shadow"></div>
-      <div class="ribbon"></div>
-      <div class="face back"></div>
-      <div class="face leaves leaves-fore"></div>
-      <div class="face leaves leaves-top"></div>
-      <div class="face leaves leaves-bottom"></div>
-      <div class="face spine"><span>Vingt mille lieues sous les mers</span></div>
-      <div class="face page">
-        <p class="page-chapter">I</p>
-        <p class="page-title">Un écueil fuyant</p>
-        <p>L’année 1866 fut marquée par un événement bizarre, un phénomène inexpliqué et inexplicable que personne n’a sans doute oublié.</p>
+  <section class="chapter scan" aria-labelledby="t-scan">
+    <div class="say">
+      <h2 id="t-scan">Scannez.</h2>
+      <p class="lede">Un code-barres, et le livre apparaît.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="barcode"><svg class="bars" viewBox="0 0 90 40" preserveAspectRatio="none"><path fill="#1f1b16" d="M0 0h2v40h-2zM4 0h1v40h-1zM8 0h3v40h-3zM12 0h1v40h-1zM15 0h4v40h-4zM20 0h2v40h-2zM25 0h1v40h-1zM27 0h3v40h-3zM32 0h2v40h-2zM35 0h1v40h-1zM40 0h2v40h-2zM44 0h1v40h-1zM46 0h3v40h-3zM51 0h1v40h-1zM55 0h2v40h-2zM58 0h2v40h-2zM62 0h1v40h-1zM66 0h1v40h-1zM69 0h4v40h-4zM74 0h2v40h-2zM77 0h3v40h-3zM82 0h1v40h-1zM84 0h3v40h-3zM88 0h2v40h-2z"/></svg><span class="beam"></span></div>
+      <div class="found">
+        <img src="/images/vingt-mille-lieues.webp" width="600" height="900" alt="">
+        <p><b>Vingt mille lieues sous les mers</b><span>Jules Verne</span></p>
       </div>
-      <div class="cover">
-        <div class="face inside"></div>
-        <div class="face front"><img src="/images/vingt-mille-lieues.webp" width="600" height="900" alt="" fetchpriority="high" draggable="false"></div>
-      </div>
     </div>
-    <div class="book-controls" hidden>
-      <label class="turn">
-        <span class="sr">Faire tourner le livre</span>
-        <input id="turn" type="range" min="-180" max="180" step="5" value="26">
-      </label>
-      <button id="open" class="button ghost" type="button" aria-expanded="false" aria-controls="page-text">Ouvrir le livre</button>
-      <p id="page-text" class="sr" hidden>Première page : « L’année 1866 fut marquée par un événement bizarre, un phénomène inexpliqué et inexplicable que personne n’a sans doute oublié. »</p>
+  </section>
+
+  <section class="chapter read" aria-labelledby="t-read">
+    <div class="say">
+      <h2 id="t-read">Lisez.</h2>
+      <p class="lede">Lancez le minuteur, posez le téléphone.</p>
     </div>
-  </div>
-</section>
+    <div class="art"><img class="phone" src="/images/ecran-lire-720.webp" srcset="/images/ecran-lire-360.webp 360w, /images/ecran-lire-720.webp 720w" sizes="(min-width: 60rem) 320px, 60vw" width="720" height="1616" alt="L’accueil de Libre : un livre à la page 142 sur 480, le minuteur en marche, et 3 h 34 de lecture cette semaine."></div>
+  </section>
 
-<section class="scan grain" aria-labelledby="t-scan">
-  <div class="say">
-    <h2 id="t-scan">Scannez.</h2>
-    <p class="lede">Un code-barres, et le livre apparaît.</p>
-    <p>Libre trouve le titre, l’auteur et la couverture chez Open Library, puis à la Bibliothèque nationale de France s’il le faut. Livre inconnu, ou plus vieux que les codes-barres ? Tapez son titre et photographiez sa couverture.</p>
-  </div>
-  <div class="barcode" aria-hidden="true">
-    <svg class="bars" viewBox="0 0 90 40" preserveAspectRatio="none"><path fill="#1f1b16" d="M0 0h2v40h-2zM4 0h1v40h-1zM8 0h3v40h-3zM12 0h1v40h-1zM15 0h4v40h-4zM20 0h2v40h-2zM25 0h1v40h-1zM27 0h3v40h-3zM32 0h2v40h-2zM35 0h1v40h-1zM40 0h2v40h-2zM44 0h1v40h-1zM46 0h3v40h-3zM51 0h1v40h-1zM55 0h2v40h-2zM58 0h2v40h-2zM62 0h1v40h-1zM66 0h1v40h-1zM69 0h4v40h-4zM74 0h2v40h-2zM77 0h3v40h-3zM82 0h1v40h-1zM84 0h3v40h-3zM88 0h2v40h-2z"/></svg>
-    <span class="beam"></span>
-    <div class="found">
-      <img src="/images/vingt-mille-lieues.webp" width="600" height="900" alt="" loading="lazy">
-      <p><b>Vingt mille lieues sous les mers</b><span>Jules Verne</span><small>Science-fiction</small></p>
+  <section class="chapter rank" aria-labelledby="t-rank">
+    <div class="say">
+      <h2 id="t-rank">Classez.</h2>
+      <p class="lede">Pas d’étoiles. Une place.</p>
     </div>
-  </div>
-</section>
+    <div class="art"><img class="phone" src="/images/ecran-classement-720.webp" srcset="/images/ecran-classement-360.webp 360w, /images/ecran-classement-720.webp 720w" sizes="(min-width: 60rem) 320px, 60vw" width="720" height="1616" alt="Le classement général : Le Comte de Monte-Cristo premier, Cyrano de Bergerac deuxième, Arsène Lupin troisième."></div>
+  </section>
 
-<section class="read grain" aria-labelledby="t-read">
-  <div class="say">
-    <h2 id="t-read">Lisez.</h2>
-    <p class="lede">Lancez le minuteur, posez le téléphone.</p>
-    <p>Verrouillez-le, oubliez-le : le temps continue de compter. Une notification garde la pause à portée de main, sans déverrouiller. À partir d’Android 8.1, la séance peut même s’afficher en grand sur l’écran verrouillé.</p>
-    <p>En refermant le livre, notez la page et quelques mots. La prochaine fois, « Reprendre » repart de là.</p>
-    <p>Et si vous avez lu sans rien lancer, ajoutez le temps après coup. Personne ne vérifiera.</p>
-  </div>
-  <div class="phones">
-    <img class="phone" src="/images/ecran-lire-720.webp" srcset="/images/ecran-lire-360.webp 360w, /images/ecran-lire-720.webp 720w" sizes="(min-width: 60rem) 300px, 56vw" width="720" height="1616" loading="lazy" alt="L’accueil de Libre : Vingt mille lieues sous les mers à la page 142 sur 480, le minuteur en marche, et 3 h 34 de lecture cette semaine.">
-    <img class="phone low" src="/images/ecran-profil-720.webp" srcset="/images/ecran-profil-360.webp 360w, /images/ecran-profil-720.webp 720w" sizes="(min-width: 60rem) 300px, 56vw" width="720" height="1616" loading="lazy" alt="Le Profil : douze mois de lecture en petites cases, une par jour, plus foncées quand on a lu davantage, et le temps total.">
-  </div>
-</section>
-
-<section class="rank grain" aria-labelledby="t-rank">
-  <div class="phones one">
-    <img class="phone" src="/images/ecran-classement-720.webp" srcset="/images/ecran-classement-360.webp 360w, /images/ecran-classement-720.webp 720w" sizes="(min-width: 60rem) 340px, 72vw" width="720" height="1616" loading="lazy" alt="Le classement général : Le Comte de Monte-Cristo premier, Cyrano de Bergerac deuxième, Arsène Lupin troisième.">
-  </div>
-  <div class="say">
-    <h2 id="t-rank">Classez.</h2>
-    <p class="lede">Pas d’étoiles. Une place.</p>
-    <p>Un livre terminé se glisse entre deux autres : au-dessus de celui-ci, en dessous de celui-là. Un classement général, un autre par genre. C’est plus difficile que de mettre quatre étoiles à tout le monde, et beaucoup plus amusant.</p>
-  </div>
-</section>
-
-<section class="unlock" aria-labelledby="t-unlock">
-  <div class="say">
-    <h2 id="t-unlock">Débloquez.</h2>
-    <p class="lede">Neuf succès, neuf façons d’habiller vos livres : un ruban, ou une couleur de tranche.</p>
-  </div>
-  <ol class="feats">
-    <li><h3>Première page</h3><p>Le début d’une belle histoire. Ou d’une pile à lire démesurée.</p><p class="tag"><i class="r red"></i>Ruban rouge</p></li>
-    <li><h3>Cocorico</h3><p>Vous aimez ? C’est français.</p><p class="tag"><i class="r tricolor"></i>Ruban tricolore</p></li>
-    <li><h3>Oiseau de nuit</h3><p>Encore un chapitre et au lit. Promis.</p><p class="tag"><i class="r midnight"></i>Ruban bleu nuit</p></li>
-    <li><h3>Le mot de la fin</h3><p>Premier livre terminé. Ça se fête… avec un autre livre.</p><p class="tag"><i class="e marbled"></i>Tranche jaspée</p></li>
-    <li><h3>Sept sur sept</h3><p>Sept jours de suite. Même le dimanche !</p><p class="tag"><i class="e blue"></i>Tranche bleue</p></li>
-    <li><h3>Jury populaire</h3><p>Trois livres classés. Le Goncourt n’a qu’à bien se tenir.</p><p class="tag"><i class="r sage"></i>Ruban sauge</p></li>
-    <li><h3>Plume</h3><p>Dix notes. Vous annotez plus que votre prof de français.</p><p class="tag"><i class="r gold"></i>Ruban or</p></li>
-    <li><h3>Rat de bibliothèque</h3><p>Dix livres terminés. Votre étagère fait des envieux.</p><p class="tag"><i class="e black"></i>Tranche noire</p></li>
-    <li><h3>Cent heures</h3><p>Cent heures de lecture. Votre canapé vous remercie.</p><p class="tag"><i class="e gilded"></i>Tranche dorée</p></li>
-  </ol>
-</section>
+  <!-- No list and no count: new achievements must not ask for a change here. -->
+  <section class="chapter unlock" aria-labelledby="t-unlock">
+    <div class="say">
+      <h2 id="t-unlock">Décorez.</h2>
+      <p class="lede">Chaque succès habille vos livres.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="ribbons"><i class="red"></i><i class="midnight"></i><i class="gold"></i><i class="tricolor"></i><i class="sage"></i></div>
+      <div class="edges"><i class="gilded"></i><i class="blue"></i><i class="marbled"></i></div>
+    </div>
+  </section>
+</div>
 
 <section class="home grain" aria-labelledby="t-home">
   <div class="say">
     <h2 id="t-home">Tout reste chez vous.</h2>
-    <p class="lede">Pas de compte, pas de serveur, pas de pub. Seul le code-barres sort du téléphone.</p>
-    <p>Vos livres, vos notes et vos heures vivent sur votre téléphone, et nulle part ailleurs. Hors ligne, tout marche, sauf la recherche d’un nouveau livre. Le revers : la seule sauvegarde, c’est le fichier que vous exportez vous-même.</p>
-    <p><a href="/vie-privee">Tout ce qui sort du téléphone, en détail</a></p>
+    <p class="lede">Aucun compte. Aucun abonnement. Aucun serveur.</p>
+    <p><a href="/vie-privee">Ce qui sort du téléphone, en détail</a></p>
   </div>
   <div class="shelf" aria-hidden="true">
     <span>Candide</span><span>Germinal</span><span>Le Horla</span><span>Cyrano de Bergerac</span><span>Les Fleurs du mal</span><span>Madame Bovary</span><span>Arsène Lupin</span><span>Le Fantôme de l’Opéra</span><span>Les Trois Mousquetaires</span><span>Le Comte de Monte-Cristo</span>
@@ -151,27 +128,29 @@
 <section class="get" id="telecharger" aria-labelledby="t-get">
   <div class="get-main">
     <h2 id="t-get">Télécharger</h2>
-    <p class="lede">Libre est gratuit, en entier. Il n’est pas sur le Play Store : l’app s’installe depuis un fichier.</p>
-    <!-- VERSION : le seul endroit à changer à chaque nouvelle version (voir README.md). -->
+    <p class="lede">Gratuit, en entier.</p>
+    <!-- VERSION : le seul endroit à changer à chaque nouvelle version (voir README.md). -->
     <p class="act"><a class="button light" id="download" href="https://github.com/maximedervaux/Libre/releases/latest">Télécharger Libre <span id="version">1.5.0</span></a></p>
     <!-- FIN VERSION -->
-    <p>Fichier APK d’environ 70 Mo. Android 7 ou plus récent, en 64 bits.</p>
-    <p><a href="https://github.com/maximedervaux/Libre/releases">Toutes les versions et leurs nouveautés, sur GitHub</a></p>
-    <h3>Et sur iPhone ?</h3>
-    <p>Libre n’est pas encore disponible sur iPhone.</p>
+    <p class="small">Android 7 ou plus récent, en 64 bits. Environ 70 Mo. Pas encore d’iPhone.</p>
   </div>
 
-  <ol class="steps">
-    <li><h3>Téléchargez depuis le téléphone</h3><p>Si une page GitHub s’ouvre, touchez le fichier qui finit par « .apk », sous « Assets ».</p></li>
-    <li><h3>Ouvrez le fichier</h3><p>Android vous arrête : l’app vient d’une source inconnue. C’est vrai, aucune boutique ne l’a contrôlée. Si vous nous faites confiance, autorisez votre navigateur à installer des apps. Dans le doute, <a href="https://github.com/maximedervaux/Libre">le code est consultable</a>.</p></li>
-    <li><h3>Installez, puis refermez la porte</h3><p>Vous pouvez retirer l’autorisation tout de suite après, dans les réglages d’Android.</p></li>
-    <li><h3>Pour les mises à jour, revenez ici</h3><p>L’app ne se met pas à jour seule et ne vous préviendra pas. La nouvelle version s’installe par-dessus l’ancienne, sans rien perdre.</p></li>
-    <li><h3>Exportez vos données de temps en temps</h3><p>Dans le Profil, ouvrez les Réglages, puis « Exporter mes données ». C’est votre seule sauvegarde : téléphone perdu ou app désinstallée, sans ce fichier, tout disparaît. Les couvertures prises en photo y sont à partir de la version 1.4, dans la limite de 40 Mo.</p></li>
-  </ol>
+  <div class="get-side">
+    <ol class="steps">
+      <li>Ouvrez le fichier téléchargé.</li>
+      <li>Android vous prévient : l’app ne vient pas du Play Store. Autorisez l’installation.</li>
+      <li>Installez. C’est tout.</li>
+    </ol>
+    <details>
+      <summary>Mises à jour et sauvegarde</summary>
+      <p>L’app ne se met pas à jour seule : revenez ici, la nouvelle version s’installe par-dessus l’ancienne sans rien perdre. <a href="https://github.com/maximedervaux/Libre/releases">Voir toutes les versions</a></p>
+      <p>Vos données n’existent que sur votre téléphone. Pour les garder en lieu sûr, exportez-les de temps en temps : Profil, Réglages, « Exporter mes données ».</p>
+    </details>
+  </div>
 
   <figure class="qr">
     <img src="/images/qr-telecharger.svg" width="180" height="180" loading="lazy" alt="QR code vers la dernière version de Libre sur GitHub">
-    <figcaption>Vous lisez ceci sur un ordinateur ? Visez ce code avec le téléphone.</figcaption>
+    <figcaption>Sur ordinateur ? Visez ce code avec le téléphone.</figcaption>
   </figure>
 </section>
 

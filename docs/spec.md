@@ -202,6 +202,7 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 ### 18. Site vitrine
 - Une page en français qui présente Libre et permet de la télécharger, dans le dossier `site/`, hébergée sur Vercel. Statique : pas de serveur à nous, pas de compte.
 - **Mêmes principes que l'app** : aucun cookie, aucun suivi, aucune police ni aucun script chargés d'un autre site.
+- **Un livre qui raconte l'app** : en défilant, il s'ouvre et ses pages se tournent, une idée par double page. Peu de texte : un mot, une phrase, une image. Les succès ne sont ni listés ni comptés.
 - **Télécharger** : l'APK Android de la dernière version publiée sur GitHub, avec la version d'Android nécessaire et la marche à suivre. Pour iPhone, le site dit simplement que l'app n'est pas encore disponible.
 - Rien d'inventé : ni avis, ni chiffres d'utilisateurs, ni fonction absente de l'app.
 - Lisible sur téléphone comme sur ordinateur, au clavier et au lecteur d'écran ; animations réduites respectées.

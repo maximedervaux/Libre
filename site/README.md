@@ -1,11 +1,19 @@
 # Site vitrine de Libre
 
-Pages statiques écrites à la main : pas de dépendance, pas d’étape de build. Rien n’est chargé d’un autre site.
+Pages statiques écrites à la main : pas d’étape de build. Rien n’est chargé d’un autre site. Seule dépendance : GSAP, copié dans `js/`.
 
 - `index.html`, `vie-privee.html`, `404.html` : les pages.
 - `css/site.css` : la charte et la mise en page. `css/livre.css` : le livre 3D.
-- `js/main.js` : manipuler le livre, télécharger l’APK directement. Le site marche sans.
+- `js/livre.js` : range les chapitres (`.chapter`) sur les pages du livre et les tourne avec le défilement.
+- `js/main.js` : télécharger l’APK directement.
+- `js/gsap.min.js`, `js/ScrollTrigger.min.js` : GSAP 3.15.1, fichiers d’origine. Ils gardent leur propre licence, gratuite mais pas libre (https://gsap.com/standard-license) : la GPL du projet ne les couvre pas.
 - `vercel.json` : adresses sans `.html`, en-têtes de sécurité, cache d’une semaine pour les images.
+
+## Le livre
+
+Sur ordinateur, une double page par chapitre : l’image à gauche, les mots à droite. Sur téléphone, une seule page avec les deux. Sans JavaScript, avec les animations réduites ou sur un écran trop bas, les chapitres se suivent simplement : garder les deux versions lisibles.
+
+Un chapitre : un mot, une phrase, une image. Ne pas y faire de liste ni y compter les succès, pour ne pas avoir à changer le site quand l’app en gagne. Pour ajouter un chapitre : une `<section class="chapter">` de plus, sa couleur dans `STAGES` (`livre.js`) et `.tint-N` (`site.css`), et la hauteur de `.tome.live`.
 
 ## À chaque nouvelle version de l’app
 
