@@ -39,6 +39,7 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 - `profile/` : temps total, livres terminés par genre et choix des finitions, pour le Profil.
 - `ranking/` : classement général et par genre.
 - `readings/` : temps de lecture, graphique de la semaine, vue annuelle.
+- `report/` : signaler un problème par e-mail, dernière erreur gardée.
 - `shared/` : base SQLite, dates, thème et composants communs.
 - `test/` : base de données en mémoire pour les tests.
 - `timer/` : le minuteur et la fin de séance.
@@ -47,3 +48,7 @@ Chaque dossier de `src/` est un domaine, avec ses tests à côté.
 `assets/fonts/` contient la police OpenDyslexic (Abbie Gonzalez), sous [licence SIL OFL](assets/fonts/OpenDyslexic-OFL.txt).
 
 `modules/reading-notification/` est le module natif Android de la notification du minuteur.
+
+## Licence
+
+Libre est un logiciel libre, sous [licence GPL-3.0](LICENSE) : chacun peut l'utiliser, le modifier et le redistribuer, à condition de garder le code ouvert sous la même licence.

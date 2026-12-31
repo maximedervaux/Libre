@@ -208,6 +208,7 @@ Dossiers d'`expo-file-system` (`Paths.document` persiste, `Paths.cache` peut êt
 | `document/covers/<id>.jpg` | couverture téléchargée par une version antérieure (héritage) | `<id>.jpg` |
 | `document/photos/<id>.<ms>.jpg` | couverture prise en photo, `<ms>` = `now.getTime()` | `photos/<id>.<ms>.jpg` |
 | `cache/covers/<id>.jpg` | couverture en cours de téléchargement ; les abandonnées sont effacées au lancement (`clearDrafts`) | – |
+| `document/last-error.txt` | dernière erreur JavaScript, avec sa date et la version ; remplacée par la suivante, absente de la sauvegarde | – |
 | `cache/photos/draft.<ms>.jpg` | brouillon de photo, pas encore attaché à un livre | – |
 | `cache/imported/<id>.<ms>.jpg` | photo d'une sauvegarde en cours d'écriture ; les abandonnées sont effacées à l'import suivant (`writePhotos`) | – |
 | `cache/exports/<ms>/libre-YYYY-MM-DD.json` | fichier d'export à partager ; dossiers de plus d'un jour effacés à l'export suivant | – |

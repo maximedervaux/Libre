@@ -6,6 +6,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FinishProvider } from '../book3d/FinishProvider';
 import { resumeCovers } from '../books/reloadCovers';
 import { ProgressModeProvider } from '../notes/useProgressMode';
+import { recordCrashes, saveError } from '../report/lastError';
+import { sendReport } from '../report/sendReport';
 import { migrate } from '../shared/migrations';
 import { colors, fonts } from '../shared/theme';
 import { DYSLEXIC_FONT } from '../shared/typeface';
@@ -16,17 +18,22 @@ import { TypefaceProvider, useTypeface } from '../shared/useTypeface';
 import { LockedSession } from '../timer/LockedSession';
 import { TimerProvider } from '../timer/TimerProvider';
 
+recordCrashes();
+
 /** Dark icons on paper. Without it, a real Android build shows them white; Expo Go hides that. */
 const DARK_ICONS = <StatusBar barStyle="dark-content" />;
 
 /** Also catches a database that cannot be opened or read. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // Still there for a report sent later, from the settings.
+  useEffect(() => saveError(error, new Date()), [error]);
   return (
     <Screen scroll>
       {DARK_ICONS}
       <Body>Un problème empêche d’afficher l’app.</Body>
       <Muted>{error.message}</Muted>
       <Button label="Réessayer" onPress={() => void retry()} />
+      <Button label="Signaler un problème" onPress={() => void sendReport(error)} />
     </Screen>
   );
 }

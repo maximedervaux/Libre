@@ -35,6 +35,7 @@ Règles :
 | `profile/` | Chiffres et finitions du Profil | `totals`, `TotalCards`, `sideBySide`, `GenreCounts`, `FinishPreview`, `FinishPicker` |
 | `ranking/` | Classements général et par genre | `ranking`, `suggestPosition`, `RankingList`, `RankingRow`, `UnrankedList` |
 | `readings/` | Temps de lecture et statistiques | `readings`, `stats`, `week`, `timeChoice`, `AddTimeForm`, `DurationPicker`, `DayPicker`, `ReadingHistory`, `WeekChart`, `YearGrid`, `recap` (`recapOf`), `BookRecap`, `RecapSheet` |
+| `report/` | Signaler un problème par e-mail | `report` (texte et adresse `mailto:`), `lastError` (`recordCrashes`, `saveError`, fichier `last-error.txt`), `sendReport` |
 | `shared/` | Base, transactions, dates, texte, réseau, hooks, thème | `db`, `migrations`, `settings`, `transaction`, `dates`, `text`, `guards`, `request`, `useQuery`, `useOnce`, `useLeaveGuard`, `useReloadOnReturn`, `leave`, `useCameraAccess`, `theme`, `choice` (`createChoice`), `typeface`, `typefaceChoice`, `useTypeface`, `dyslexicFont`, `appVersion` |
 | `shared/ui/` | Composants communs | voir [ui.md](ui.md) |
 | `test/` | Outils de test | `openTestDb`, `oldDatabases`, `memoryFileSystem`, `bnf/*.xml`, `openLibrary/dune.json` |
@@ -91,7 +92,7 @@ GestureHandlerRootView
                └─ LockedSession      (la séance par-dessus l'écran verrouillé)
 ```
 
-Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu.
+Le même fichier exporte `ErrorBoundary` : il attrape aussi une base illisible, car `useQuery` et `TimerProvider` relancent leurs erreurs de lecture pendant le rendu. Il est hors de tout contexte : `sendReport` et `saveError` n'en utilisent aucun. `recordCrashes()`, appelé au chargement de ce fichier, garde l'erreur JavaScript qui ferme l'app.
 
 Les onglets ([src/app/(tabs)/_layout.tsx](<../../src/app/(tabs)/_layout.tsx>)) utilisent `Tabs` de `expo-router/js-tabs` avec une barre maison : `FinishPressed` y attend « Terminer » de la notification ; `tabBar` rend `TimerBar` puis `TabBar` dans un bloc posé sous les écrans (pas par-dessus).
 
@@ -141,6 +142,8 @@ graph TD
   app[app/ écrans] --> books & readings & notes & ranking & home & profile & backup & timer & genres
   app --> book3d & achievements & onboarding & whatsNew
   home --> achievements & whatsNew
+  app --> report
+  report --> shared
   whatsNew --> shared
   achievements --> shared
   onboarding --> shared & book3d & achievements & home & timer

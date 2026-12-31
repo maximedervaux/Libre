@@ -32,7 +32,8 @@ Ajouter une requête de recherche : passer par `request` avec un délai explicit
 - Les photos de couverture (`makeDraft`, `savePhoto`) : recadrées et enregistrées localement, jamais envoyées.
 - La sauvegarde JSON : elle contient les photos de couverture en base64 (au plus 40 Mo), donc plus de données personnelles qu'avant ; écrite dans le cache puis donnée à la feuille de partage ou à un dossier choisi. C'est l'utilisateur qui décide où elle va.
 - La sauvegarde Google d'Android ne prend rien : `android.allowBackup` vaut `false` dans [app.json](../../app.json), choix de Maxime du 22/12/2026, vérifié par `npm run check`. Sans ce réglage, Android copierait la base et les photos.
-- Aucune statistique d'usage, aucun rapport de plantage, aucune bibliothèque d'analyse.
+- Aucune statistique d'usage, aucun rapport de plantage automatique, aucune bibliothèque d'analyse. La dernière erreur JavaScript est gardée dans `last-error.txt`, sur le téléphone.
+- « Signaler un problème » (`src/report/`) ouvre l'app d'e-mail avec un message prêt pour `support@libre.maximeder.fr` : version, système, modèle, écran, taille du texte et dernière erreur. L'utilisateur le relit et l'envoie lui-même. Ne jamais y ajouter de livres, de notes ni de lectures.
 
 La permission caméra ([app.json](../../app.json)) sert au scan et à la photo ; micro et enregistrement audio sont désactivés (`microphonePermission: false`, `recordAudioAndroid: false`).
 

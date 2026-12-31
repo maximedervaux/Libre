@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { BackupSection } from '../backup/BackupSection';
 import { useFinish } from '../book3d/FinishProvider';
+import { sendReport } from '../report/sendReport';
 import { APP } from '../shared/appVersion';
 import { Checkbox } from '../shared/ui/Checkbox';
 import { Screen } from '../shared/ui/Screen';
@@ -37,6 +38,12 @@ export default function Settings() {
           label="Revoir la présentation"
           disabled={replacing}
           onPress={() => router.push('/bienvenue')}
+        />
+        <SettingsRow
+          label="Signaler un problème"
+          hint="Ouvre un e-mail à relire, avec l’état de l’app."
+          disabled={replacing}
+          onPress={() => void sendReport()}
         />
       </Section>
       {APP.version !== null && <Muted style={styles.version}>{`Libre ${APP.version}`}</Muted>}

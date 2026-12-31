@@ -30,7 +30,7 @@ Une adresse construite par morceaux échappe à la garde : la relecture reste n�
 |---|---|
 | `check` | `npm run check` sous Linux |
 | `bundles` | `expo-doctor`, bundles iOS et Android |
-| `android` | tests Kotlin du module natif, puis APK release (arm64 et x86_64), sans trace de l’app de développement, téléchargeable dans l’artefact `apk` |
+| `android` | tests Kotlin du module natif, puis APK release (arm64 et x86_64), sans trace de l’app de développement, téléchargeable dans l’artefact `apk`, et App Bundle pour le Play Store, artefact `aab` |
 | `ios` | compilation pour le simulateur, sans signature |
 | `e2e` | l'APK sur un émulateur, mise à jour depuis l'APK de la branche de base (données intactes), puis parcours [.maestro/](../../.maestro/) ; captures dans l'artefact `maestro` |
 
@@ -46,6 +46,20 @@ La CI signe ses APK avec la clé de test du modèle Expo, publique. L'APK publi�
 4. `gh release create vX.Y.Z Libre-X.Y.Z.apk`, sur le commit construit par la CI.
 
 Android refuse une mise à jour signée par une autre clé : sans cette clé, plus aucune mise à jour possible. Un APK de la CI ne s'installe donc pas par-dessus une version publiée.
+
+### Pour le Play Store
+
+Le Play Store refuse les APK pour une nouvelle app : lui donner l'artefact `aab` du même commit, signé avec la clé de Libre. `apksigner` ne signe pas ce format ; retirer d'abord la signature de test, sinon le fichier en porte deux.
+
+```sh
+zip -d app-release.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+jarsigner -keystore <clé> -signedjar Libre-X.Y.Z.aab app-release.aab libre
+keytool -J-Duser.language=en -printcert -jarfile Libre-X.Y.Z.aab   # en français, keytool échoue ; une seule empreinte, celle ci-dessus
+```
+
+À l'inscription, choisir de fournir sa propre clé de signature à Google (Play App Signing), et non d'en laisser créer une : sinon la version du Play Store ne peut pas mettre à jour l'app installée depuis GitHub, ni l'inverse.
+
+L'app cible l'API 36, valeur par défaut du SDK 58 d'Expo : c'est le minimum de Google pour une nouvelle app depuis le 31/08/2026. Le revérifier dans la Play Console avant l'envoi.
 
 ## Agents
 

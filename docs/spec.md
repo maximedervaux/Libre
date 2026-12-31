@@ -230,10 +230,11 @@ La semaine jour par jour (section 1), la présentation allégée (section 10), l
 - Les anciennes sauvegardes s'importent toujours. Une version plus ancienne de Libre refuse ce fichier et le dit.
 - Un fichier trop lourd ou illisible n'est jamais dit invalide : « Ce fichier n’a pas pu être lu. », puis « Il est peut-être trop lourd pour ce téléphone. Gardez-le : vos données n’ont pas changé. »
 
-### 22. Signaler un problème (en attente)
-- **Pas dans la 1.4.0** : reporté par Maxime le 27/12/2026, en attendant le choix de l'adresse e-mail.
+### 22. Signaler un problème (prochaine version)
+- Reporté de la 1.4.0. Adresse choisie par Maxime le 31/12/2026 : `support@libre.maximeder.fr`.
 - **Dans les Réglages, et sur l'écran d'erreur** : « Signaler un problème ». Le bouton ouvre l'app d'e-mail du téléphone avec un message prêt, que l'on relit, complète et envoie soi-même. Libre n'envoie rien.
-- **Le message** contient la version de Libre, le système et sa version et, depuis l'écran d'erreur, le texte de l'erreur. Rien sur les livres ni les lectures.
+- **Le message** contient l'état de l'app : la version de Libre, le système et sa version, le modèle du téléphone (Android), la taille de l'écran et celle du texte. Rien sur les livres ni les lectures.
+- **La dernière erreur** est jointe, avec sa date : celle de l'écran d'erreur, ou celle qui a fermé l'app la fois d'avant. Seule la dernière est gardée, sur le téléphone. Un plantage du code natif n'est pas enregistré.
 - Si aucune app d'e-mail ne s'ouvre, l'app affiche l'adresse.
 
 ## Version 1.5

@@ -51,6 +51,14 @@ export class File {
     // The stand-in keeps the text as given: a base64 write reads back unchanged with `base64()`.
     disk.set(this.uri, text);
   }
+  writeSync(text: string) {
+    disk.set(this.uri, text);
+  }
+  textSync() {
+    const content = disk.get(this.uri);
+    if (content === undefined) throw new Error('missing');
+    return content;
+  }
   async base64() {
     const content = disk.get(this.uri);
     if (content === undefined) throw new Error('missing');
