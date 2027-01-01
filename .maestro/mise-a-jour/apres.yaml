@@ -53,12 +53,17 @@ name: Mise à jour, tout est encore là
     direction: UP
 - tapOn: Abandonné
 - waitForAnimationToEnd
-# The next launch goes straight to the home screen: the news were for once.
+# The next launch celebrates that book given up, and not the news: they were for once.
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: Accueil
+    visible: Sans rancune
     timeout: 60000
+- assertNotVisible: Nouveautés
+- tapOn: Plus tard
+- extendedWaitUntil:
+    visible: Accueil
+    timeout: 10000
 - waitForAnimationToEnd
 - assertNotVisible: Nouveautés
 - tapOn: Bibliothèque
