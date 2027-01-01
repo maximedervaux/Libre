@@ -38,10 +38,10 @@
     "typescript-eslint": "^8.76.0"
   },
   "scripts": {
-    "start": "expo start --go",
-    "android": "expo start --go --android",
+    "start": "EXPO_NO_REDIRECT_PAGE=1 expo start --go",
+    "android": "EXPO_NO_REDIRECT_PAGE=1 expo start --go --android",
     "android:dev": "expo run:android",
-    "ios": "expo start --go --ios",
+    "ios": "EXPO_NO_REDIRECT_PAGE=1 expo start --go --ios",
     "test": "jest",
     "check": "node scripts/check.mjs",
     "prepare": "git config core.hooksPath .githooks"
