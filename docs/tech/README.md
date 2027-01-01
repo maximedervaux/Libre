@@ -1,6 +1,6 @@
 # Libre : documentation technique
 
-Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est à la version 1.6.0 (signaler un problème, nouvelle police adaptée à la dyslexie, nouvelle icône).
+Pour les agents IA et pour Maxime. La spec produit fait autorité : [../spec.md](../spec.md). Cette doc décrit le code tel qu'il est à la version 1.7.0 (trente succès et leurs finitions, champs visibles au-dessus du clavier).
 
 ## L'app
 

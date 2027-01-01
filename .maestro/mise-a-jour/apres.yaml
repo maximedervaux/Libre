@@ -6,19 +6,19 @@ name: Mise à jour, tout est encore là
 # same version again has nothing to tell, and a later one will need its own condition here.
 - runFlow:
     when:
-      true: ${ANCIENNE == "1.5.0"}
+      true: ${ANCIENNE == "1.6.0"}
     commands:
       - extendedWaitUntil:
           visible: Nouveautés
           timeout: 60000
-      - assertVisible: .*nouvelle icône.*
+      - assertVisible: .*Trente succès.*
       - assertNotVisible: Succès débloqué
       - waitForAnimationToEnd
       - takeScreenshot: nouveautes
       - tapOn: Compris
-# Then the achievement, on its own sheet.
+# Then the achievements, on their own sheet. How many depends on the hour the reading was noted.
 - extendedWaitUntil:
-    visible: Succès débloqué
+    visible: (Succès débloqué|.*succès débloqués)
     timeout: 60000
 - assertNotVisible: Nouveautés
 - tapOn: Plus tard
