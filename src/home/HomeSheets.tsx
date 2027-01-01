@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -59,11 +59,12 @@ export function HomeSheets({ data }: Props) {
     }
   }
 
-  /** « Essayer » puts the finish on every book, then celebrates like « Plus tard ». */
+  /** « Essayer » puts the finish on every book, and shows it: the home screen may have no book to wear it. */
   async function tryReward(reward: Reward) {
     void celebrate();
     try {
       await (reward.kind === 'edge' ? choose('edge', reward.id) : choose('ribbon', reward.id));
+      router.navigate('/finitions');
     } catch {
       Alert.alert('Cette finition n’a pas pu être appliquée.', 'Vous la trouverez dans le Profil.');
     }

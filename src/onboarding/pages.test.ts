@@ -15,7 +15,7 @@ test('cinq pages, dans l’ordre et mot pour mot', () => {
   ]);
   expect(PAGES.map(({ aside }) => aside)).toEqual([
     undefined, undefined, undefined, undefined,
-    'Fait en France. Exportez vos données de temps en temps : c’est votre seule sauvegarde.',
+    'Exportez vos données de temps en temps : c’est votre seule sauvegarde.',
   ]);
 });
 

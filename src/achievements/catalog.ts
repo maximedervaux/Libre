@@ -1,20 +1,50 @@
+import { FIRST_STEPS } from './firstSteps';
+import { LONG_RUN } from './longRun';
+
 /** Bookmark ribbons a reader can unlock. « Aucun » is the default and needs no id. */
-export type RibbonId = 'red' | 'tricolor' | 'midnight' | 'sage' | 'gold';
+export type RibbonId =
+  | 'red' | 'tricolor' | 'midnight' | 'sage' | 'gold'
+  | 'notebook' | 'sailor' | 'ember' | 'mint' | 'copper'
+  | 'pink' | 'seasons' | 'academy' | 'corgi' | 'imperial';
 /** Page edges a reader can unlock. Plain paper is the default and needs no id. */
-export type EdgeId = 'marbled' | 'blue' | 'black' | 'gilded';
+export type EdgeId =
+  | 'marbled' | 'blue' | 'black' | 'gilded'
+  | 'gingham' | 'dawn' | 'mist' | 'brick' | 'wood' | 'rainbow'
+  | 'forest' | 'violet' | 'starry' | 'silver' | 'opal';
 
 export type Reward = { kind: 'ribbon'; id: RibbonId } | { kind: 'edge'; id: EdgeId };
 
 export type AchievementId =
   | 'firstPage'
+  | 'margin'
   | 'cocorico'
+  | 'lunchBreak'
+  | 'earlyBird'
   | 'nightOwl'
+  | 'weekend'
+  | 'twoHours'
   | 'lastWord'
+  | 'shortBook'
+  | 'noGrudge'
   | 'sevenDays'
   | 'jury'
+  | 'tenHours'
+  | 'brick'
   | 'quill'
+  | 'faithful'
+  | 'shelf'
+  | 'eclectic'
   | 'bookworm'
-  | 'hundredHours';
+  | 'twelveBooks'
+  | 'thirtyDays'
+  | 'critic'
+  | 'chronicler'
+  | 'bibliovore'
+  | 'hundredHours'
+  | 'hundredDays'
+  | 'library'
+  | 'fiveHundredHours'
+  | 'hundredBooks';
 
 export type Achievement = {
   id: AchievementId;
@@ -34,74 +64,31 @@ export const REWARD_NAMES: Record<RibbonId | EdgeId, string> = {
   blue: 'Tranche bleue',
   black: 'Tranche noire',
   gilded: 'Tranche dorée',
+  notebook: 'Ruban cahier',
+  sailor: 'Ruban marinière',
+  ember: 'Ruban braise',
+  mint: 'Ruban menthe',
+  copper: 'Ruban cuivre',
+  pink: 'Ruban rose',
+  seasons: 'Ruban quatre saisons',
+  academy: 'Ruban académie',
+  corgi: 'Ruban corgi',
+  imperial: 'Ruban impérial',
+  gingham: 'Tranche vichy',
+  dawn: 'Tranche aurore',
+  mist: 'Tranche brume',
+  brick: 'Tranche brique',
+  wood: 'Tranche bois',
+  rainbow: 'Tranche arc-en-ciel',
+  forest: 'Tranche forêt',
+  violet: 'Tranche violette',
+  starry: 'Tranche étoilée',
+  silver: 'Tranche argentée',
+  opal: 'Tranche opale',
 };
 
-/** The table of the spec, section 11, word for word and in its order. */
-export const ACHIEVEMENTS: readonly Achievement[] = [
-  {
-    id: 'firstPage',
-    name: 'Première page',
-    condition: 'Ajouter un premier livre',
-    line: 'Le début d’une belle histoire. Ou d’une pile à lire démesurée.',
-    reward: { kind: 'ribbon', id: 'red' },
-  },
-  {
-    id: 'cocorico',
-    name: 'Cocorico',
-    condition: 'Ajouter un livre dont l’ISBN commence par 9782 ou 97910',
-    line: 'Vous aimez ? C’est français.',
-    reward: { kind: 'ribbon', id: 'tricolor' },
-  },
-  {
-    id: 'nightOwl',
-    name: 'Oiseau de nuit',
-    condition: 'Enregistrer un temps entre 23 h et 4 h',
-    line: 'Encore un chapitre et au lit. Promis.',
-    reward: { kind: 'ribbon', id: 'midnight' },
-  },
-  {
-    id: 'lastWord',
-    name: 'Le mot de la fin',
-    condition: 'Terminer un premier livre',
-    line: 'Premier livre terminé. Ça se fête… avec un autre livre.',
-    reward: { kind: 'edge', id: 'marbled' },
-  },
-  {
-    id: 'sevenDays',
-    name: 'Sept sur sept',
-    condition: 'Lire sept jours d’affilée',
-    line: 'Sept jours de suite. Même le dimanche !',
-    reward: { kind: 'edge', id: 'blue' },
-  },
-  {
-    id: 'jury',
-    name: 'Jury populaire',
-    condition: 'Classer trois livres',
-    line: 'Trois livres classés. Le Goncourt n’a qu’à bien se tenir.',
-    reward: { kind: 'ribbon', id: 'sage' },
-  },
-  {
-    id: 'quill',
-    name: 'Plume',
-    condition: 'Écrire dix notes',
-    line: 'Dix notes. Vous annotez plus que votre prof de français.',
-    reward: { kind: 'ribbon', id: 'gold' },
-  },
-  {
-    id: 'bookworm',
-    name: 'Rat de bibliothèque',
-    condition: 'Terminer dix livres',
-    line: 'Dix livres terminés. Votre étagère fait des envieux.',
-    reward: { kind: 'edge', id: 'black' },
-  },
-  {
-    id: 'hundredHours',
-    name: 'Cent heures',
-    condition: 'Lire cent heures au total',
-    line: 'Cent heures de lecture. Votre canapé vous remercie.',
-    reward: { kind: 'edge', id: 'gilded' },
-  },
-];
+/** The table of the spec, section 11, word for word and in its order: the easiest first. */
+export const ACHIEVEMENTS: readonly Achievement[] = [...FIRST_STEPS, ...LONG_RUN];
 
 export function isAchievementId(value: unknown): value is AchievementId {
   return ACHIEVEMENTS.some((achievement) => achievement.id === value);

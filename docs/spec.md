@@ -116,31 +116,52 @@ Au premier lancement, cinq pages à faire glisser, avec « Passer » sur les qua
 | 4 | **Classez. Débloquez.** | « Vos préférés en haut, des finitions pour vos livres. » | Un succès se débloque ; le livre 3D reçoit un ruban rouge, puis une tranche dorée. |
 | 5 | **Tout reste chez vous.** | « Pas de compte, pas de serveur, pas de pub. Seul le code-barres sort du téléphone. » | Des dos de livres colorés viennent se ranger un à un sur une étagère. |
 
-Sur la page 5, plus petit : « Fait en France. Exportez vos données de temps en temps : c'est votre seule sauvegarde. » Puis les boutons « Scanner mon premier livre », « J'ai déjà une liste ailleurs » (section 17) et « Plus tard ».
+Sur la page 5, plus petit : « Exportez vos données de temps en temps : c'est votre seule sauvegarde. » Puis les boutons « Scanner mon premier livre », « J'ai déjà une liste ailleurs » (section 17) et « Plus tard ».
 
 La présentation ne revient plus ensuite, sauf par « Revoir la présentation » dans les Réglages.
 
 ### 11. Succès et finitions
-Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pour tous les livres 3D : un ruban marque-page ou une couleur de tranche. Ils se calculent à partir des données, donc une sauvegarde importée les rend.
+Des succès se débloquent en utilisant l'app. Chacun offre une **finition** pour tous les livres 3D : un ruban marque-page ou une tranche. Ils se calculent à partir des données, donc une sauvegarde importée les rend.
 
 | Succès | Condition | Phrase | Récompense |
 |---|---|---|---|
 | Première page | Ajouter un premier livre | « Le début d'une belle histoire. Ou d'une pile à lire démesurée. » | Ruban rouge |
+| Dans la marge | Écrire une première note | « Une note dans la marge, sans abîmer la page. » | Ruban cahier |
 | Cocorico | Ajouter un livre dont l'ISBN commence par 9782 ou 97910 | « Vous aimez ? C'est français. » | Ruban tricolore |
+| Pause déjeuner | Enregistrer un temps entre 12 h et 14 h | « Un sandwich, un chapitre. L'ordre est libre. » | Tranche vichy |
+| Lève-tôt | Enregistrer un temps entre 5 h et 8 h | « Le café refroidit, l'histoire avance. » | Tranche aurore |
 | Oiseau de nuit | Enregistrer un temps entre 23 h et 4 h | « Encore un chapitre et au lit. Promis. » | Ruban bleu nuit |
+| Week-end à la page | Lire un samedi et le dimanche qui suit | « Deux jours de repos, deux jours de lecture. » | Ruban marinière |
+| Pris dans l'histoire | Lire deux heures dans la même journée | « Deux heures en un jour. Le dîner peut attendre. » | Ruban braise |
 | Le mot de la fin | Terminer un premier livre | « Premier livre terminé. Ça se fête… avec un autre livre. » | Tranche jaspée |
+| Petit format | Terminer un livre de moins de 100 pages | « Court, mais terminé. Ça compte. » | Ruban menthe |
+| Sans rancune | Abandonner un livre | « La vie est trop courte pour un livre qui ennuie. » | Tranche brume |
 | Sept sur sept | Lire sept jours d'affilée | « Sept jours de suite. Même le dimanche ! » | Tranche bleue |
 | Jury populaire | Classer trois livres | « Trois livres classés. Le Goncourt n'a qu'à bien se tenir. » | Ruban sauge |
+| Dix heures | Lire dix heures au total | « Dix heures de lecture, et pas une seule notification. » | Ruban cuivre |
+| Pavé | Terminer un livre de 500 pages ou plus | « Il peut aussi caler une porte. » | Tranche brique |
 | Plume | Écrire dix notes | « Dix notes. Vous annotez plus que votre prof de français. » | Ruban or |
+| Fidèle | Terminer trois livres du même auteur | « Trois livres du même auteur. Vous pourriez presque lui écrire. » | Ruban rose |
+| Nouvelle étagère | Ajouter vingt-cinq livres | « Vingt-cinq livres. Il va falloir pousser les bibelots. » | Tranche bois |
+| Touche-à-tout | Terminer des livres de cinq genres différents | « Cinq genres. Votre libraire ne sait plus quoi vous conseiller. » | Tranche arc-en-ciel |
 | Rat de bibliothèque | Terminer dix livres | « Dix livres terminés. Votre étagère fait des envieux. » | Tranche noire |
+| Abonnement annuel | Terminer douze livres dans la même année | « Douze livres en un an. Sans engagement. » | Ruban quatre saisons |
+| Bonne habitude | Lire trente jours d'affilée | « Trente jours de suite. Ce n'est plus un hasard. » | Tranche forêt |
+| Critique littéraire | Classer vingt livres | « Vingt livres classés. Les étoiles, c'est pour les hôtels. » | Ruban académie |
+| Mémorialiste | Écrire cinquante notes | « Cinquante notes. Il ne manque plus que l'éditeur. » | Tranche violette |
+| Bibliovore | Terminer vingt-cinq livres | « Vingt-cinq livres terminés. À dévorer sans modération. » | Ruban corgi |
 | Cent heures | Lire cent heures au total | « Cent heures de lecture. Votre canapé vous remercie. » | Tranche dorée |
+| Les Cent-Jours | Lire cent jours en tout | « Cent jours de lecture. Napoléon, lui, s'est arrêté là. » | Ruban impérial |
+| Bibliothèque municipale | Ajouter cent livres | « Cent livres. Pensez à vérifier le plancher. » | Tranche étoilée |
+| Cinq cents heures | Lire cinq cents heures au total | « Cinq cents heures. Votre canapé a pris votre forme. » | Tranche argentée |
+| Centenaire | Terminer cent livres | « Cent livres terminés. Une rue devrait porter votre nom. » | Tranche opale |
 
-- Quand un succès se débloque, une feuille le célèbre une seule fois : son nom, sa phrase, sa récompense, et les boutons « Essayer » (appliquer la finition) et « Plus tard ». Si plusieurs se débloquent ensemble, une seule feuille les montre tous. Après un import, les succès déjà atteints ne sont pas célébrés de nouveau.
-- **Dans le Profil, un aperçu** : « 4 sur 9 », une barre de progression et les trois derniers succès débloqués dans l'ordre du tableau. Sans succès débloqué, le premier à débloquer avec sa condition, en grisé. « Tout voir » ouvre l'écran **Succès**.
-- **Écran Succès** : la liste complète. Un succès débloqué montre sa phrase et sa récompense ; un succès verrouillé, sa condition, en grisé.
-- **On les distingue d'un coup d'œil**, sans se fier à la seule couleur : un succès débloqué est une carte de couleur, texte à l'encre, avec une coche ; un succès verrouillé reste sur le papier, simple contour, texte gris et cadenas. De même dans l'aperçu du Profil.
+- Quand un succès se débloque, une feuille le célèbre une seule fois : son nom, sa phrase, sa récompense, et les boutons « Essayer » (appliquer la finition et ouvrir l'écran Finitions, pour la voir sur le livre) et « Plus tard ». Si plusieurs se débloquent ensemble, une seule feuille les montre tous. Après un import, les succès déjà atteints ne sont pas célébrés de nouveau.
+- **Dans le Profil, un aperçu** : « 4 sur 30 » et une barre de progression sur la même ligne, puis les noms des trois derniers succès débloqués dans l'ordre du tableau, en petites étiquettes côte à côte : peu de hauteur, le reste est dans l'écran Succès. Sans succès débloqué, le premier à débloquer avec sa condition, en grisé. « Tout voir » ouvre l'écran **Succès**.
+- **Écran Succès** : la liste complète. Un succès débloqué montre sa phrase et sa récompense ; un succès verrouillé, sa condition et la récompense à gagner, en grisé.
+- **On les distingue d'un coup d'œil**, sans se fier à la seule couleur : un succès débloqué est une carte de couleur, peu haute, texte à l'encre, avec une coche ; un succès verrouillé reste sur le papier, simple contour, texte gris et cadenas. De même dans l'aperçu du Profil.
 - **Finitions, dans le Profil** : un petit aperçu 3D avec la finition actuelle et le bouton « Personnaliser », qui ouvre l'écran **Finitions**.
-- **Écran Finitions** : on choisit une tranche (papier, puis celles débloquées) et un ruban (aucun, puis ceux débloqués), avec un grand aperçu en 3D. Le choix s'applique à tous les livres 3D. Il reste sur le téléphone et n'est pas dans la sauvegarde.
+- **Écran Finitions** : on choisit une tranche (papier, puis celles débloquées) et un ruban (aucun, puis ceux débloqués), avec un grand aperçu en 3D, tourné pour montrer la tranche et le ruban. Celles qui restent à débloquer sont seulement comptées, avec un bouton vers l'écran Succès. Le choix s'applique à tous les livres 3D. Il reste sur le téléphone et n'est pas dans la sauvegarde.
 
 ## Prochaine version (v1.1)
 
@@ -291,6 +312,7 @@ Inspirations : dossier « Libre charte » de Maxime. On en garde les gros titres
 - Tests sur la logique : ISBN, réponses Open Library, genres, base de données, minuteur, statistiques, classements, export/import.
 
 ### Performance
+- Quand le clavier s'ouvre, le champ où l'on écrit vient au milieu de la place qui reste. Une longue note suit le curseur.
 - Animations et gestes à 60 images par seconde, calculés hors du fil JavaScript.
 - Bibliothèque fluide avec 1 000 livres : liste virtualisée, couvertures affichées en petite taille.
 - Aucun écran n'attend le réseau pour s'afficher.

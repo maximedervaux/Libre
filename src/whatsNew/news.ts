@@ -10,6 +10,15 @@ type News = { line: string; os?: 'android' | 'ios' };
  */
 const RELEASES: { version: string; news: News[] }[] = [
   {
+    version: '1.7.0',
+    news: [
+      { line: 'Trente succès à débloquer, dont vingt et un nouveaux.' },
+      { line: 'Chacun offre sa finition : tranche arc-en-ciel, ruban corgi…' },
+      { line: '« Essayer » montre tout de suite la finition sur votre livre.' },
+      { line: 'Quand le clavier s’ouvre, le champ où vous écrivez reste bien visible.' },
+    ],
+  },
+  {
     version: '1.6.0',
     news: [
       { line: 'Libre a une nouvelle icône : un corgi plongé dans son livre.' },

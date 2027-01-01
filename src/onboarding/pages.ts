@@ -40,7 +40,7 @@ export const PAGES: readonly Page[] = [
     title: 'Tout reste chez vous.',
     titleLines: 2,
     line: 'Pas de compte, pas de serveur, pas de pub. Seul le code-barres sort du téléphone.',
-    aside: 'Fait en France. Exportez vos données de temps en temps : c’est votre seule sauvegarde.',
+    aside: 'Exportez vos données de temps en temps : c’est votre seule sauvegarde.',
     tone: 'peach',
   },
 ];

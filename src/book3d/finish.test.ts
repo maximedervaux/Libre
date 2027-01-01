@@ -55,10 +55,17 @@ test('choisir le défaut retire le réglage', async () => {
 
 test('les choix possibles, dans l’ordre du catalogue, avec leur succès', () => {
   expect(finishOptions('edge').map(({ id, achievement }) => [id, achievement])).toEqual([
-    ['marbled', 'lastWord'], ['blue', 'sevenDays'], ['black', 'bookworm'], ['gilded', 'hundredHours'],
+    ['gingham', 'lunchBreak'], ['dawn', 'earlyBird'], ['marbled', 'lastWord'], ['mist', 'noGrudge'],
+    ['blue', 'sevenDays'], ['brick', 'brick'], ['wood', 'shelf'], ['rainbow', 'eclectic'],
+    ['black', 'bookworm'], ['forest', 'thirtyDays'], ['violet', 'chronicler'],
+    ['gilded', 'hundredHours'], ['starry', 'library'], ['silver', 'fiveHundredHours'],
+    ['opal', 'hundredBooks'],
   ]);
   expect(finishOptions('ribbon').map(({ id }) => id))
-    .toEqual(['red', 'tricolor', 'midnight', 'sage', 'gold']);
+    .toEqual([
+      'red', 'notebook', 'tricolor', 'midnight', 'sailor', 'ember', 'mint', 'sage', 'copper', 'gold',
+      'pink', 'seasons', 'academy', 'corgi', 'imperial',
+    ]);
 });
 
 test('sameWorn : rien de changé, ou la tranche, le ruban, un succès', () => {

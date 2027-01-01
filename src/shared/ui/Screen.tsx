@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, space } from '../theme';
+import { useKeyboardFocus } from '../useKeyboardFocus';
 
 type Props = {
   children: ReactNode;
@@ -17,17 +18,30 @@ export function Screen({ children, scroll, belowHeader }: Props) {
       edges={[belowHeader ? 'bottom' : 'top', 'left', 'right']}
     >
       {scroll ? (
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, styles.grow]}
-        >
-          {children}
-        </ScrollView>
+        <Scrolling>{children}</Scrolling>
       ) : (
         <View style={[styles.content, styles.fill]}>{children}</View>
       )}
     </SafeAreaView>
+  );
+}
+
+/** Its height is what the keyboard leaves, and the field being typed stays in view. */
+function Scrolling({ children }: { children: ReactNode }) {
+  const { room, frame, scroll } = useKeyboardFocus();
+  return (
+    <View {...frame} style={[styles.fill, { paddingBottom: room.covered }]}>
+      <ScrollView
+        {...scroll}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content, styles.grow, room.spare > 0 && { paddingBottom: room.spare },
+        ]}
+      >
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 

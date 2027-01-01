@@ -80,8 +80,8 @@ Accès par [settings.ts](../../src/shared/settings.ts) : `getSetting(db, key)` (
 |---|---|---|
 | `onboarded` | `'1'` ; sa seule présence compte | `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
 | `celebrated` | tableau JSON d'`AchievementId` déjà célébrés ; illisible ou id inconnu = rien de célébré | `markCelebrated` |
-| `finishEdge` | `marbled`, `blue`, `black` ou `gilded` ; absente = papier | `setFinish` |
-| `finishRibbon` | `red`, `tricolor`, `midnight`, `sage` ou `gold` ; absente = aucun | `setFinish` |
+| `finishEdge` | un `EdgeId` ([catalog.ts](../../src/achievements/catalog.ts)) ; absente = papier | `setFinish` |
+| `finishRibbon` | un `RibbonId` ; absente = aucun | `setFinish` |
 | `progressMode` | `percent` ; absente ou autre valeur = pages (`getProgressMode`, [progress.ts](../../src/notes/progress.ts)) | `createModeStore` ([progressMode.ts](../../src/notes/progressMode.ts)) |
 | `dyslexicFont` | `'1'` ; sa seule présence compte ; absente = police habituelle | `createTypefaceChoice` ([typefaceChoice.ts](../../src/shared/typefaceChoice.ts)) |
 | `newsSeen` | version dont les nouveautés ont été vues, `1.2.0` ; posée aussi à la fin de la première présentation. Absente avec `onboarded` : venu de la 1.1.0 ou avant | `markNewsSeen`, `completeOnboarding` ([news.ts](../../src/whatsNew/news.ts)) |
@@ -145,17 +145,27 @@ Règles :
 
 [compute.ts](../../src/achievements/compute.ts), `computeUnlocked(db, now)` : un `Set<AchievementId>` recalculé depuis les données à chaque appel (accueil au focus, `FinishProvider`). Rien n'est écrit : une sauvegarde importée rend donc ses succès, et un succès perdu (livre supprimé) se verrouille de nouveau. Seul `celebrated` (voir `settings`) retient ce qui a déjà été montré.
 
-Une requête de comptes (`EXISTS`, `COUNT`, `SUM`) et une lecture de `SELECT DISTINCT date FROM readings WHERE date <= ?` (jusqu'à aujourd'hui, `toLocalDate(now)`) pour « Sept sur sept » (`longestRun`, par `addDays`).
+Une requête de comptes (`EXISTS`, `COUNT`, `SUM`, `MAX`) et une lecture de `SELECT DISTINCT date FROM readings WHERE date <= ?` (jusqu'à aujourd'hui, `toLocalDate(now)`) pour les jours d'affilée (`longestRun`, par `addDays`) et « Les Cent-Jours ».
 
 | Succès | Règle SQL |
 |---|---|
-| Première page | un livre existe |
+| Première page, Nouvelle étagère, Bibliothèque municipale | 1, 25 et 100 livres, quel que soit leur état |
 | Cocorico | `id LIKE '9782%' OR id LIKE '97910%'` (les ids `local-…` ne comptent pas) |
 | Oiseau de nuit | `strftime('%H', createdAt, 'localtime')` hors de 4 à 22 : de 23 h incluse à 4 h exclue |
-| Le mot de la fin, Rat de bibliothèque | 1 et 10 livres `finished` |
-| Jury populaire | 3 livres avec `overallRank` ou `genreRank` non NULL |
-| Plume | 10 notes avec `trim(text) != ''` : une note sans texte ne compte pas |
-| Cent heures | `SUM(minutes) >= 6000` |
+| Lève-tôt, Pause déjeuner | même lecture de l'heure : 5 à 7, 12 à 13 |
+| Week-end à la page | un temps un samedi et un le lendemain, au plus tard aujourd'hui |
+| Pris dans l'histoire | un jour à 120 minutes ou plus, tous livres réunis |
+| Le mot de la fin, Rat de bibliothèque, Bibliovore, Centenaire | 1, 10, 25 et 100 livres `finished` |
+| Petit format, Pavé | un livre `finished` avec `pages < 100`, `pages >= 500` ; un nombre de pages inconnu ne compte pas |
+| Sans rancune | un livre `abandoned` |
+| Fidèle | 3 livres `finished` au même `author`, écrit pareil et non vide |
+| Touche-à-tout | 5 `genre` différents parmi les livres `finished` |
+| Abonnement annuel | 12 livres `finished` dont `finishedAt` tombe la même année, en `'localtime'` ; une date inconnue ne compte pas |
+| Sept sur sept, Bonne habitude | 7 et 30 jours d'affilée |
+| Les Cent-Jours | 100 jours de lecture différents |
+| Jury populaire, Critique littéraire | 3 et 20 livres avec `overallRank` ou `genreRank` non NULL |
+| Dans la marge, Plume, Mémorialiste | 1, 10 et 50 notes avec `trim(text) != ''` : une note sans texte ne compte pas |
+| Dix heures, Cent heures, Cinq cents heures | `SUM(minutes)` à 600, 6 000 et 30 000 |
 
 **« Oiseau de nuit » et `'localtime'`.** `createdAt` est un instant UTC. `'localtime'` le convertit avec le fuseau du système au moment de la requête : 23 h 30 à Paris compte, hiver comme été. C'est l'exception aux règles de `dates.ts`, qui calcule en JS avec le calendrier local (`toLocalDate`). Écarts à connaître :
 - l'heure lue est celle de l'enregistrement (`createdAt`), pas le jour de lecture (`readings.date`, qui peut être celui d'une séance commencée la veille) ;

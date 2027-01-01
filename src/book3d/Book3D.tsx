@@ -40,12 +40,14 @@ type Props = {
   author: string;
   height: number;
   entrance?: 'scan' | 'open';
+  /** The side shown at rest: the spine, or the edge of the pages, to see its finish. */
+  side?: 'spine' | 'edge';
   /** The reader's finish by default. */
   finish?: Finish;
   driver?: BookDriver;
 };
 
-export function Book3D({ coverUri, title, author, height, entrance = 'open', finish, driver }: Props) {
+export function Book3D({ coverUri, title, author, height, entrance = 'open', side = 'spine', finish, driver }: Props) {
   const chosen = useFinish().finish;
   const worn = finish ?? chosen;
   const reduced = useReducedMotion();
@@ -53,16 +55,17 @@ export function Book3D({ coverUri, title, author, height, entrance = 'open', fin
   const coverLoaded = coverUri !== null && ratio !== null;
   const width = height * (coverLoaded ? Math.min(0.85, Math.max(0.55, ratio)) : 0.66);
   const scan = entrance === 'scan';
-  const own = useSharedValue(reduced ? REST : scan ? REST - TURN : 0);
+  const rest = side === 'edge' ? -REST : REST;
+  const own = useSharedValue(reduced ? rest : scan ? rest - TURN : 0);
   const angle = driver?.angle ?? own;
   const scale = useSharedValue(scan && !reduced ? 0.6 : 1);
   const opacity = useSharedValue(reduced ? 0 : 1);
 
   useEffect(() => {
-    own.set(withSpring(REST, ENTRANCE));
+    own.set(withSpring(rest, ENTRANCE));
     scale.set(withSpring(1, ENTRANCE));
     opacity.set(withTiming(1, FADE));
-  }, [own, scale, opacity]);
+  }, [own, scale, opacity, rest]);
 
   const pan = usePanGesture({
     enabled: !driver,
@@ -75,15 +78,15 @@ export function Book3D({ coverUri, title, author, height, entrance = 'open', fin
     onDeactivate: ({ velocityX }) => {
       'worklet';
       if (reduced) {
-        angle.set(REST);
+        angle.set(rest);
         opacity.set(0);
         opacity.set(withTiming(1, FADE));
         return;
       }
       const velocity = velocityX * RADIANS_PER_POINT;
       const landing = angle.get() + velocity * GLIDE_SECONDS;
-      const turns = Math.round((landing - REST) / TURN);
-      angle.set(withSpring(REST + turns * TURN, { ...SETTLE, velocity }));
+      const turns = Math.round((landing - rest) / TURN);
+      angle.set(withSpring(rest + turns * TURN, { ...SETTLE, velocity }));
     },
   });
   const entering = useAnimatedStyle(() => ({

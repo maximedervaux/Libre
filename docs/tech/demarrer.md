@@ -35,7 +35,7 @@ Puis scanner le QR code : avec l'appareil photo sur iPhone, avec Expo Go sur And
 Pourquoi Expo Go :
 - La spec impose de développer dans Expo Go (sauf le module de la notification, voir plus bas), donc uniquement des bibliothèques qu'il embarque (SDK 58, version de l'Expo Go de l'App Store).
 - [app.json](../../app.json) déclare `android.package` et `ios.bundleIdentifier` (`app.libre`) pour les builds natifs de la CI et l'APK. Pour développer, garder `--go` : `expo-dev-client` étant installé, `expo start` seul vise l'app de développement. La touche `s` change de mode.
-- [.env](../../.env) contient `EXPO_NO_REDIRECT_PAGE=1` : sinon, même avec `--go`, le QR code mène à une page qui demande quelle app ouvrir. Aucun secret dans ce fichier, qui est versionné.
+- Les scripts `start`, `android` et `ios` de `package.json` posent `EXPO_NO_REDIRECT_PAGE=1` : sinon, même avec `--go`, le QR code mène à une page qui demande quelle app ouvrir. Cette écriture ne marche pas dans l'invite de commandes de Windows : y définir la variable, puis lancer `npx expo start --go`.
 - `/ios` et `/android` sont dans [.gitignore](../../.gitignore) : ces dossiers sont régénérés. Le seul code natif versionné est dans `modules/`.
 
 Le lanceur de l'app est `expo-router/entry` (`main` de `package.json`). Les écrans sont dans `src/app/`.

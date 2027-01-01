@@ -47,7 +47,7 @@ test('l’écran verrouillé n’est annoncé que sur Android', () => {
   expect(locked('ios')).toEqual([]);
 });
 
-test.each(['1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
+test.each(['1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0'])('la %s tient en quatre ou cinq lignes courtes', (version) => {
   for (const os of ['android', 'ios']) {
     const lines = newsOf({ version, os });
     expect(lines.length).toBeGreaterThanOrEqual(4);
@@ -87,4 +87,15 @@ test('la 1.6.0 dit les mêmes choses sur Android et sur iOS', () => {
   ];
   expect(newsOf({ version: '1.6.0', os: 'ios' })).toEqual(lines);
   expect(newsOf({ version: '1.6.0', os: 'android' })).toEqual(lines);
+});
+
+test('la 1.7.0 dit les mêmes choses sur Android et sur iOS', () => {
+  const lines = [
+    'Trente succès à débloquer, dont vingt et un nouveaux.',
+    'Chacun offre sa finition : tranche arc-en-ciel, ruban corgi…',
+    '« Essayer » montre tout de suite la finition sur votre livre.',
+    'Quand le clavier s’ouvre, le champ où vous écrivez reste bien visible.',
+  ];
+  expect(newsOf({ version: '1.7.0', os: 'ios' })).toEqual(lines);
+  expect(newsOf({ version: '1.7.0', os: 'android' })).toEqual(lines);
 });
