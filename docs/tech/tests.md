@@ -61,7 +61,7 @@ jest.mock('expo-file-system', () => jest.requireActual<object>('../test/memoryFi
 
 Toujours passer un `now` explicite (`new Date('2026-12-17T10:00:00Z')`) aux fonctions de domaine. Ne jamais dépendre de l'horloge réelle.
 
-Succès : `TZ=Europe/Paris` donne les cas d'« Oiseau de nuit » (`computeTime.test.ts`, coupé de `compute.test.ts` pour rester sous 150 lignes).
+Succès : `TZ=Europe/Paris` donne les cas d'« Oiseau de nuit » (`computeTime.test.ts`, coupé de `compute.test.ts` pour rester sous 150 lignes). Les succès ajoutés après les neuf premiers sont dans `computeMore.test.ts`, chacun juste avant et à sa limite.
 
 ## Écrire un nouveau test
 

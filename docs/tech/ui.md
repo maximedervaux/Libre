@@ -70,7 +70,7 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 
 | Composant | Quand l'utiliser |
 |---|---|
-| `Screen({ scroll?, belowHeader? })` | racine de chaque écran ; `scroll` pour un contenu qui défile, `belowHeader` pour un écran de pile (l'en-tête couvre le haut). Sans `scroll`, hauteur bornée : une liste à l'intérieur défile. |
+| `Screen({ scroll?, belowHeader? })` | racine de chaque écran ; `scroll` pour un contenu qui défile, `belowHeader` pour un écran de pile (l'en-tête couvre le haut). Avec `scroll`, le champ où l'on écrit reste au milieu de ce que le clavier laisse libre (`useKeyboardFocus`). Sans `scroll`, hauteur bornée : une liste à l'intérieur défile. |
 | `Hero`, `Title`, `Body`, `Muted`, `Label` | tout texte ; jamais `Text` de React Native directement |
 | `Button({ label, onPress, tone?, danger?, disabled?, icon? })` | action avec libellé ; `tone="filled"` pour l'unique action principale de l'écran ; `danger` pour détruire |
 | `IconButton({ icon, label, onPress, tone? })` | bouton rond 48 pt sans texte ; `label` obligatoire (lecteur d'écran) ; `bare` pour une petite action répétée dans une liste |
@@ -89,11 +89,11 @@ Rayons : cartes 20, boutons 22, pastilles 18, barre d'onglets 30. Pas d'ombre po
 | `CameraAccessButton` | caméra refusée : redemander, puis ouvrir les réglages |
 | `TabBar`, `TabParts` | barre d'onglets ; ne servent qu'au layout des onglets |
 
-Barre de progression : `AchievementPreview`. Remplissage orange brûlé (`colors.levels[4]`) sur un voile d'encre (`progressColors.track`), sans contour ni animation. Titre et barre forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 9 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
+Barre de progression : `AchievementPreview`. Remplissage orange brûlé (`colors.levels[4]`) sur un voile d'encre (`progressColors.track`), sans contour ni animation. Texte et barre, sur la même ligne, forment un seul élément `progressbar` : `accessibilityLabel` « 4 succès sur 30 » et `accessibilityValue` `{ min, max, now }`, sans `text`, qu'Android lirait à la suite du libellé.
 
-Succès : `AchievementItem` ([AchievementItem.tsx](../../src/achievements/AchievementItem.tsx)), sur `/succes` et dans l'aperçu du Profil. Couleurs : `achievementColors`.
+Succès : `AchievementItem` ([AchievementItem.tsx](../../src/achievements/AchievementItem.tsx)), sur `/succes`, et dans l'aperçu du Profil tant que rien n'est débloqué. Ensuite, l'aperçu montre les noms seuls, en étiquettes pêche avec une coche, qui passent à la ligne : environ 90 pt de haut en tout. Couleurs : `achievementColors`.
 
-- Débloqué : `Card` pêche sans grain, texte à l'encre, coche papier dans une pastille encre de 28 pt. Verrouillé : `Card` sans `tone` (contour sur le papier), nom non gras et condition en `muted`, cadenas gris sans pastille. Au-delà de 130 %, l'icône passe au-dessus du texte.
+- Débloqué : `Card` pêche sans grain, texte à l'encre, coche papier dans une pastille encre de 28 pt, 10 pt de marge en haut et en bas. Verrouillé : `Card` sans `tone` (contour sur le papier), nom non gras et condition en `muted`, cadenas gris sans pastille. Au-delà de 130 %, l'icône passe au-dessus du texte.
 - Une seule couleur pour tous les succès : la pêche est déjà dans le dégradé « En tout » du Profil, qui garde ainsi ses deux couleurs.
 
 Les totaux : `TotalCards` ([TotalCards.tsx](../../src/profile/TotalCards.tsx)), deux cartes de même hauteur. `sideBySide` ([sideBySide.ts](../../src/profile/sideBySide.ts)) les met côte à côte tant que « LIVRES TERMINÉS » tient sur une ligne : dès 360 pt avec la police habituelle ; l'une sous l'autre sur un téléphone avec la police dyslexie ou un texte très agrandi. Le grand chiffre rétrécit, il ne passe jamais à la ligne.
@@ -186,6 +186,10 @@ Fichiers : [src/book3d/](../../src/book3d/). Pas de moteur 3D.
 
 Types et choix : [finish.ts](../../src/book3d/finish.ts) (`Finish = { edge: EdgeId | 'paper'; ribbon: RibbonId | 'none' }`). Fournisseur et recharges : [flux.md](flux.md), parcours 11. Identifiants du catalogue : `midnight` (et non `night`).
 
+Toutes les tranches sont décrites dans [edges.ts](../../src/book3d/edges.ts) (fond uni ou dégradé, mouchetures, lignes, colonnes), tous les rubans dans `STRIPES` ([Ribbon.tsx](../../src/book3d/Ribbon.tsx), bandes côte à côte, ou l'une sous l'autre pour ceux d'`ACROSS`). En ajouter : un id dans `EdgeId` ou `RibbonId`, son nom dans `REWARD_NAMES` (« Tranche … » ou « Ruban … » : Finitions en retire le premier mot), son rendu, et le succès qui l'offre. Les tableaux ci-dessous ne détaillent que les neuf premières.
+
+Au repos, un livre montre son dos : la tranche est cachée. `Book3D` avec `side="edge"` montre l'autre côté ; `FinishPreview` s'en sert, sinon choisir une tranche ne changerait rien à l'écran.
+
 | Tranche (`Edge`) | Rendu |
 |---|---|
 | `paper` (défaut) | `#EFE6D2`, six filets `rule` |
@@ -205,6 +209,6 @@ Les filets d'une tranche colorée sont `rgba(31, 27, 22, 0.18)`.
 | `gold` | `#C9A227` |
 
 - Aucune de ces couleurs n'est dans `theme.ts` : ce sont des matières, pas des couleurs d'interface, et elles n'ont pas de test de contraste.
-- `Pill` accepte `disabled` (texte `muted`, `accessibilityState.disabled`) : pastilles verrouillées du `FinishPicker`.
+- `FinishPicker` ne montre que les finitions débloquées, puis le nombre des autres et un bouton vers `/succes`.
 - Le carrousel de l'Accueil n'est pas en 3D : `BookCard` pose `Ribbon` (`tucked={false}`) sous la couverture et un liseré `Edge` de 5 pt à droite, seulement si la tranche n'est pas papier. Avec papier et aucun ruban, il est identique à la v1.
 - Vérifié à l'écran sur Android seulement. iOS (ordre de dessin du ruban, dégradé doré) : à regarder sur iPhone.

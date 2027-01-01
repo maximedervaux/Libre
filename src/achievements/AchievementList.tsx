@@ -4,7 +4,7 @@ import { Title } from '../shared/ui/Text';
 import { AchievementItem } from './AchievementItem';
 import { ACHIEVEMENTS, type AchievementId } from './catalog';
 
-/** The nine achievements, with the reward of those unlocked. */
+/** Every achievement, with its reward. */
 export function AchievementList({ unlocked }: { unlocked: Set<AchievementId> }) {
   return (
     <View style={styles.list}>
@@ -14,7 +14,6 @@ export function AchievementList({ unlocked }: { unlocked: Set<AchievementId> }) 
           key={achievement.id}
           achievement={achievement}
           unlocked={unlocked.has(achievement.id)}
-          withReward
         />
       ))}
     </View>
@@ -22,5 +21,5 @@ export function AchievementList({ unlocked }: { unlocked: Set<AchievementId> }) 
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.m },
+  list: { gap: space.s },
 });

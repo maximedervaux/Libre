@@ -90,7 +90,7 @@ test('un livre abandonné arrive abandonné, ni en cours, ni à classer, ni term
   expect(await listUnranked(db, { kind: 'overall' })).toEqual([]);
   expect(await listCurrentBooks(db)).toEqual([]);
   expect((await listActivity(db)).map(({ kind }) => kind)).toEqual(['note', 'added']);
-  expect([...(await computeUnlocked(db, now))]).toEqual(['firstPage']);
+  expect([...(await computeUnlocked(db, now))]).toEqual(['firstPage', 'margin', 'noGrudge']);
 });
 test('la séance en cours continue', async () => {
   const { id } = await addBook(db, { title: 'T', author: '', genre: null, isbn: '' }, now);

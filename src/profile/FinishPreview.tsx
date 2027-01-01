@@ -9,7 +9,7 @@ type Props = {
   height: number;
 };
 
-/** The finish chosen, on a book in 3D. */
+/** The finish chosen, on a book in 3D, turned to show its edge and its ribbon. */
 export function FinishPreview({ book, height }: Props) {
   return (
     // Room for the ribbon below and the book's turn.
@@ -20,6 +20,7 @@ export function FinishPreview({ book, height }: Props) {
         author={book?.author ?? ''}
         height={height}
         entrance="open"
+        side="edge"
       />
     </View>
   );

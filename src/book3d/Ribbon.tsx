@@ -2,14 +2,26 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import type { RibbonId } from '../achievements/catalog';
 
-/** Its stripes, side by side: one for a plain ribbon, three for the French flag. */
+/** Its stripes, side by side: one for a plain ribbon, three for the French flag. None is pale alone: it hangs on paper. */
 const STRIPES: Record<RibbonId, string[]> = {
   red: ['#9E2B25'],
   tricolor: ['#2B3A67', '#F7F2E7', '#A23B2A'],
   midnight: ['#23305A'],
   sage: ['#7E9A7A'],
   gold: ['#C9A227'],
+  notebook: ['#A9C1DE', '#C0392B', '#A9C1DE', '#A9C1DE', '#A9C1DE'],
+  sailor: ['#23305A', '#F7F2E7', '#23305A', '#F7F2E7', '#23305A', '#F7F2E7', '#23305A'],
+  ember: ['#F0B03F', '#E2762B', '#BE3B22', '#7A1F1A'],
+  mint: ['#6FB79A'],
+  copper: ['#B46A3C'],
+  pink: ['#D27C95'],
+  seasons: ['#6B9E5B', '#E5BE45', '#C4622D', '#5C87AD'],
+  academy: ['#1F4D3A', '#C9A227', '#1F4D3A'],
+  corgi: ['#E0702C', '#FFF8EC', '#E0702C'],
+  imperial: ['#C9A227', '#5B2A6E', '#5B2A6E', '#C9A227'],
 };
+/** Those whose stripes go across, one under the other. */
+const ACROSS: ReadonlySet<RibbonId> = new Set<RibbonId>(['sailor', 'ember']);
 
 // In fractions of the book: how wide, where across from the spine, how far it hangs below,
 // and how far up it starts, hidden between the pages.
@@ -37,9 +49,9 @@ export function Ribbon({ ribbon, width, height, top = 0, tucked = true }: Props)
     height: height * (RIBBON_HANG + hidden),
   };
   return (
-    <View style={[styles.ribbon, position]}>
-      {STRIPES[ribbon].map((colour) => (
-        <View key={colour} style={[styles.stripe, { backgroundColor: colour }]} />
+    <View style={[styles.ribbon, ACROSS.has(ribbon) && styles.across, position]}>
+      {STRIPES[ribbon].map((colour, index) => (
+        <View key={index} style={[styles.stripe, { backgroundColor: colour }]} />
       ))}
     </View>
   );
@@ -60,5 +72,6 @@ export function SlidingRibbon({ out, ...ribbon }: Props & { out?: SharedValue<nu
 
 const styles = StyleSheet.create({
   ribbon: { position: 'absolute', flexDirection: 'row' },
+  across: { flexDirection: 'column' },
   stripe: { flex: 1 },
 });
